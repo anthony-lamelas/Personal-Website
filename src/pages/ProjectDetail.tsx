@@ -1,28 +1,41 @@
+import type { ReactNode } from "react";
 import { useParams, Link } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { ArrowLeft, ExternalLink, Github, Code, CheckCircle, FileText, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  ExternalLink,
+  FileText,
+  Github,
+} from "lucide-react";
 import { projects } from "@/data/projects";
+import { imageFit, isPaper } from "@/lib/projectMedia";
+
+const button =
+  "inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 font-semibold transition-colors";
+const primaryButton = `${button} bg-gradient-to-r from-copper-500 to-peach-400 text-ink hover:from-copper-400 hover:to-peach-300`;
+const outlineButton = `${button} border border-copper-400/40 text-copper-300 hover:border-copper-400 hover:bg-copper-400/10`;
+
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <h2 className="mb-2 text-sm font-semibold text-sand-400">{label}</h2>
+    {children}
+  </div>
+);
 
 const ProjectDetail = () => {
   const { id } = useParams();
-  const project = projects.find(p => p.id === id);
-
-  // Add debugging
-  console.log("Project ID:", id);
-  console.log("Project found:", project);
+  const project = projects.find((p) => p.id === id);
 
   if (!project) {
     return (
-      <div className="pt-16 min-h-screen flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center pt-16">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-white mb-4">Project Not Found</h1>
-          <p className="text-gray-300 mb-6">The project you're looking for doesn't exist.</p>
-          <Link
-            to="/projects"
-            className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300"
-          >
-            <ArrowLeft className="mr-2" size={20} />
+          <h1 className="mb-4 text-4xl font-bold text-cream">Project Not Found</h1>
+          <p className="mb-6 text-sand-300">
+            The project you're looking for doesn't exist.
+          </p>
+          <Link to="/projects" className={primaryButton}>
+            <ArrowLeft size={20} aria-hidden="true" />
             Back to Projects
           </Link>
         </div>
@@ -30,406 +43,121 @@ const ProjectDetail = () => {
     );
   }
 
-  // Check if this is a research paper project (no screenshots but has arXiv demo link)
-  const isResearchPaper = project.screenshots.length === 0 && project.demo && project.demo.includes("arxiv.org");
+  const contributors = (project.contributors ?? []).map((c) =>
+    typeof c === "string" ? { name: c, linkedin: undefined } : c
+  );
+  const external = { target: "_blank", rel: "noopener noreferrer" };
 
   return (
-    <div className="pt-16 min-h-screen">
-      <div className="max-w-6xl mx-auto px-4 py-20">
-        {/* Back Button */}
+    <div className="min-h-screen pt-16">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <Link
           to="/projects"
-          className="inline-flex items-center text-sky-400 hover:text-sky-300 transition-colors mb-8"
+          className="mb-8 inline-flex items-center gap-2 text-copper-400 transition-colors hover:text-copper-300"
         >
-          <ArrowLeft className="mr-2" size={20} />
-          Back to Projects
+          <ArrowLeft size={18} aria-hidden="true" />
+          All projects
         </Link>
 
-        {/* Header */}
-        <div className="mb-12">
-          <h1 className="text-5xl font-bold text-white mb-6">{project.title}</h1>
-          <p className="text-xl text-gray-300 mb-6 max-w-4xl">{project.description}</p>
-          
-          {/* Action Buttons */}
-          <div className="flex flex-wrap gap-4">
-            {project.github && (
-              <a
-                href={project.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center px-6 py-3 bg-gray-800 text-white font-semibold rounded-lg hover:bg-gray-700 transition-all duration-300"
-              >
-                <Github className="mr-2" size={20} />
-                View Code
-              </a>
-            )}
-            {project.demo && (
-              <a
-                href={project.demo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300"
-              >
-                <ExternalLink className="mr-2" size={20} />
-                {project.demo.includes("arxiv.org") || project.demo.includes("drive.google.com") ? "View Paper" : "Live Demo"}
-              </a>
-            )}
-          </div>
-        </div>
+        {/* On phones the panel sits between the intro and the features */}
+        <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+          <header>
+            <h1 className="mb-5 font-display text-4xl font-bold text-cream sm:text-5xl">
+              {project.title}
+            </h1>
+            <p className="text-lg text-sand-300 sm:text-xl">{project.description}</p>
+          </header>
 
-        {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column - Main Info */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Project Overview */}
-            <Card className="glass-card border-white/10 bg-white/[0.04]">
-              <CardContent className="p-8">
-                <div className="flex items-center mb-6">
-                  <Code className="text-sky-400 mr-3" size={28} />
-                  <h2 className="text-3xl font-bold text-white">Project Overview</h2>
+          <aside className="glass-card self-start overflow-hidden lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <img
+              src={project.image}
+              alt=""
+              className={`aspect-video w-full ${imageFit(project)}`}
+            />
+            <div className="space-y-6 p-6">
+              {(project.demo || project.github) && (
+                <div className="flex flex-col gap-3">
+                  {project.demo && (
+                    <a href={project.demo} {...external} className={primaryButton}>
+                      {isPaper(project.demo) ? (
+                        <FileText size={18} aria-hidden="true" />
+                      ) : (
+                        <ExternalLink size={18} aria-hidden="true" />
+                      )}
+                      {isPaper(project.demo) ? "Read the paper" : "Visit live site"}
+                    </a>
+                  )}
+                  {project.github && (
+                    <a href={project.github} {...external} className={outlineButton}>
+                      <Github size={18} aria-hidden="true" />
+                      View code
+                    </a>
+                  )}
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <h3 className="text-lg font-semibold text-white mb-2">My Role</h3>
-                    <p className="text-gray-300">{project.role}</p>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-white mb-2">Technologies Used</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {project.technologies.map((tech) => (
-                        <span
-                          key={tech}
-                          className="px-3 py-1 bg-sky-500/10 text-sky-300 rounded-full font-mono text-xs"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              )}
 
-            {/* Features */}
-            <Card className="glass-card border-white/10 bg-white/[0.04]">
-              <CardContent className="p-8">
-                <div className="flex items-center mb-6">
-                  <CheckCircle className="text-sky-400 mr-3" size={28} />
-                  <h2 className="text-3xl font-bold text-white">Key Features</h2>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {project.features.map((feature, index) => (
-                    <div key={index} className="flex items-start">
-                      <CheckCircle className="text-green-400 mr-3 mt-1 flex-shrink-0" size={16} />
-                      <p className="text-gray-300">{feature}</p>
-                    </div>
+              <Fact label="My role">
+                <p className="text-cream">{project.role}</p>
+              </Fact>
+
+              <Fact label="Built with">
+                <ul className="flex flex-wrap gap-2">
+                  {project.technologies.map((tech) => (
+                    <li
+                      key={tech}
+                      className="rounded-full bg-copper-500/10 px-3 py-1 text-xs text-copper-300"
+                    >
+                      {tech}
+                    </li>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
+                </ul>
+              </Fact>
 
-            {/* Other Contributors - Dynamic Section */}
-            {project.contributors && project.contributors.length > 0 && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <Users className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Other Contributors</h2>
-                  </div>
-                  <div className={`grid grid-cols-1 gap-6 ${project.contributors.length === 1 ? "" : "md:grid-cols-2 lg:grid-cols-3"}`}>
-                    {project.contributors.map((contributor, index) => {
-                      const contributorName = typeof contributor === 'string' ? contributor : contributor.name;
-                      const contributorLinkedIn = typeof contributor === 'object' ? contributor.linkedin : undefined;
-                      
-                      return (
-                        <div key={index} className="text-center py-4">
-                          <div className="w-16 h-16 bg-gradient-to-r from-sky-500 to-cyan-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                            <Users className="text-white" size={24} />
-                          </div>
-                          <h4 className="text-lg font-semibold text-white mb-2">{contributorName}</h4>
-                          {contributorLinkedIn && (
-                            <a
-                              href={contributorLinkedIn}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300 text-sm"
-                            >
-                              <ExternalLink className="mr-2" size={16} />
-                              LinkedIn Profile
-                            </a>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+              {contributors.length > 0 && (
+                <Fact label="Worked with">
+                  <ul className="space-y-1.5">
+                    {contributors.map(({ name, linkedin }) => (
+                      <li key={name} className="text-sand-300">
+                        {linkedin ? (
+                          <a
+                            href={linkedin}
+                            {...external}
+                            className="text-copper-300 hover:underline"
+                          >
+                            {name}
+                            <ArrowUpRight
+                              className="ml-1 inline"
+                              size={15}
+                              aria-hidden="true"
+                            />
+                          </a>
+                        ) : (
+                          name
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </Fact>
+              )}
+            </div>
+          </aside>
 
-            {/* Other Contributors - For Semantic Scaling */}
-            {project.id === "scaling-semantic-categories-vision-transformers" && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <Users className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Other Contributors</h2>
-                  </div>
-                  <div className="text-center py-4">
-                    <div className="w-16 h-16 bg-gradient-to-r from-sky-500 to-cyan-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Users className="text-white" size={24} />
-                    </div>
-                    <h4 className="text-lg font-semibold text-white mb-2">Harrison Muchnic</h4>
-                    <a
-                      href="https://www.linkedin.com/in/harrisonmuchnic/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300 text-sm"
-                    >
-                      <ExternalLink className="mr-2" size={16} />
-                      LinkedIn Profile
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Other Contributors - For FaceCrime */}
-            {project.id === "facecrime" && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <Users className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Other Contributors</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="text-center py-4">
-                      <div className="w-16 h-16 bg-gradient-to-r from-sky-500 to-cyan-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Users className="text-white" size={24} />
-                      </div>
-                      <h4 className="text-lg font-semibold text-white mb-2">Harrison Muchnic</h4>
-                      <a
-                        href="https://www.linkedin.com/in/harrisonmuchnic/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300 text-sm"
-                      >
-                        <ExternalLink className="mr-2" size={16} />
-                        LinkedIn Profile
-                      </a>
-                    </div>
-                    <div className="text-center py-4">
-                      <div className="w-16 h-16 bg-gradient-to-r from-purple-600 to-purple-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Users className="text-white" size={24} />
-                      </div>
-                      <h4 className="text-lg font-semibold text-white mb-2">Mike Odnis</h4>
-                      <a
-                        href="https://www.linkedin.com/in/mikeodnis/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-500 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-purple-600 transition-all duration-300 text-sm"
-                      >
-                        <ExternalLink className="mr-2" size={16} />
-                        LinkedIn Profile
-                      </a>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Other Contributors - For FlightHub */}
-            {project.id === "flighthub" && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <Users className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Other Contributors</h2>
-                  </div>
-                  <div className="text-center py-4">
-                    <div className="w-16 h-16 bg-gradient-to-r from-green-600 to-green-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Users className="text-white" size={24} />
-                    </div>
-                    <h4 className="text-lg font-semibold text-white mb-2">Cindy Zhao</h4>
-                    <a
-                      href="https://www.linkedin.com/in/cindyzhao1127/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-green-600 to-green-500 text-white font-semibold rounded-lg hover:from-green-700 hover:to-green-600 transition-all duration-300 text-sm"
-                    >
-                      <ExternalLink className="mr-2" size={16} />
-                      LinkedIn Profile
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Other Contributors - For Window Warden */}
-            {project.id === "window-warden" && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <Users className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Other Contributors</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="text-center py-4">
-                      <div className="w-16 h-16 bg-gradient-to-r from-red-600 to-red-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Users className="text-white" size={24} />
-                      </div>
-                      <h4 className="text-lg font-semibold text-white mb-2">Rachel Hwang</h4>
-                      <a
-                        href="https://www.linkedin.com/in/rachelhwang21/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold rounded-lg hover:from-red-700 hover:to-red-600 transition-all duration-300 text-sm"
-                      >
-                        <ExternalLink className="mr-2" size={16} />
-                        LinkedIn Profile
-                      </a>
-                    </div>
-                    <div className="text-center py-4">
-                      <div className="w-16 h-16 bg-gradient-to-r from-yellow-600 to-yellow-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                        <Users className="text-white" size={24} />
-                      </div>
-                      <h4 className="text-lg font-semibold text-white mb-2">Jin Jie Guo</h4>
-                      <a
-                        href="https://www.linkedin.com/in/jin-jie-guo-832241302/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-yellow-600 to-yellow-500 text-white font-semibold rounded-lg hover:from-yellow-700 hover:to-yellow-600 transition-all duration-300 text-sm"
-                      >
-                        <ExternalLink className="mr-2" size={16} />
-                        LinkedIn Profile
-                      </a>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Other Contributors - For Paddler Improvement System */}
-            {project.id === "paddler-improvement-system" && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <Users className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Other Contributors</h2>
-                  </div>
-                  <div className="text-center py-4">
-                    <div className="w-16 h-16 bg-gradient-to-r from-orange-600 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-3">
-                      <Users className="text-white" size={24} />
-                    </div>
-                    <h4 className="text-lg font-semibold text-white mb-2">Shubham Parab</h4>
-                    <a
-                      href="https://www.linkedin.com/in/skparab1/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-orange-600 to-orange-500 text-white font-semibold rounded-lg hover:from-orange-700 hover:to-orange-600 transition-all duration-300 text-sm"
-                    >
-                      <ExternalLink className="mr-2" size={16} />
-                      LinkedIn Profile
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Test Files - For Paddler Improvement System */}
-            {project.testFiles && project.testFiles.length > 0 && (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-8">
-                  <div className="flex items-center mb-6">
-                    <FileText className="text-sky-400 mr-3" size={28} />
-                    <h2 className="text-3xl font-bold text-white">Test Files</h2>
-                  </div>
-                  <div className="text-center py-4">
-                    <FileText className="mx-auto text-gray-400 mb-3" size={40} />
-                    <p className="text-gray-300 mb-4 text-sm">Download the model test files</p>
-                    <a
-                      href={project.testFiles[0]}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300 text-sm"
-                    >
-                      <ExternalLink className="mr-2" size={16} />
-                      View Test Files
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          {/* Right Column - Screenshots or Research Paper */}
-          <div className="space-y-6">
-            {/* Research Paper Section - for projects with arXiv links and no screenshots */}
-            {isResearchPaper ? (
-              <Card className="glass-card border-white/10 bg-white/[0.04]">
-                <CardContent className="p-6">
-                  <h3 className="text-xl font-bold text-white mb-4">Research Paper</h3>
-                  <div className="text-center py-4">
-                    <FileText className="mx-auto text-gray-400 mb-3" size={40} />
-                    <p className="text-gray-300 mb-4 text-sm">Read the full research paper on arXiv</p>
-                    <a
-                      href={project.demo}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center px-4 py-2 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300 text-sm"
-                    >
-                      <ExternalLink className="mr-2" size={16} />
-                      View Paper
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              /* Screenshots Section - for projects with screenshots */
-              project.screenshots.length > 0 && (
-                <Card className="glass-card border-white/10 bg-white/[0.04]">
-                  <CardContent className="p-6">
-                    <h3 className="text-xl font-bold text-white mb-4">Project Screenshots</h3>
-                    <div className="space-y-4">
-                      {project.screenshots.map((screenshot, index) => (
-                        <Dialog key={index}>
-                          <DialogTrigger asChild>
-                            <div className="aspect-video overflow-hidden rounded-lg cursor-pointer hover:opacity-80 transition-opacity">
-                              <img
-                                src={screenshot}
-                                alt={`${project.title} screenshot ${index + 1}`}
-                                className={`w-full h-full hover:scale-105 transition-transform duration-300 ${project.id === 'rl-hls' ? 'object-contain bg-white p-2' : 'object-cover'}`}
-                              />
-                            </div>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-4xl w-full p-0 bg-transparent border-none">
-                            <div className="relative">
-                              <img
-                                src={screenshot}
-                                alt={`${project.title} screenshot ${index + 1}`}
-                                className="w-full h-auto max-h-[90vh] object-contain rounded-lg"
-                              />
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )
-            )}
-          </div>
-        </div>
-
-        {/* Navigation to Other Projects */}
-        <div className="mt-16 text-center">
-          <h3 className="text-2xl font-bold text-white mb-6">Explore More Projects</h3>
-          <Link
-            to="/projects"
-            className="inline-flex items-center px-8 py-3 bg-gradient-to-r from-sky-500 to-cyan-400 text-white font-semibold rounded-lg hover:from-sky-400 hover:to-cyan-300 transition-all duration-300"
-          >
-            View All Projects
-            <ArrowLeft className="ml-2 rotate-180" size={20} />
-          </Link>
+          <section>
+            <h2 className="mb-5 font-display text-2xl font-bold text-cream">
+              Key features
+            </h2>
+            <ul className="space-y-4">
+              {project.features.map((feature) => (
+                <li key={feature} className="flex gap-3 text-lg text-sand-300">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2.5 h-2 w-2 flex-shrink-0 rounded-full bg-copper-400"
+                  />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </div>
     </div>

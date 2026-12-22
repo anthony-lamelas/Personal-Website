@@ -18,5 +18,8 @@ export const flightHub: Project = {
     "Customer reviews and ratings for flights",
     "Comment system for customer feedback on services"
   ],
+  contributors: [
+    { name: "Cindy Zhao", linkedin: "https://www.linkedin.com/in/cindyzhao1127/" }
+  ],
   screenshots: []
 };

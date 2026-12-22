@@ -1,104 +1,100 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Mail, Linkedin, Github, MapPin, Instagram, Twitter } from "lucide-react";
+import { ArrowUpRight, Github, Instagram, Linkedin, Mail } from "lucide-react";
 import Reveal from "@/components/Reveal";
 
-interface ContactItem {
-  icon: typeof Mail;
-  label: string;
-  value: string;
-  href?: string;
-}
+const EMAIL = "anthony.lamelas23@gmail.com";
 
-const contacts: ContactItem[] = [
-  {
-    icon: Mail,
-    label: "Email",
-    value: "anthony.lamelas23@gmail.com",
-    href: "mailto:anthony.lamelas23@gmail.com",
-  },
-  {
-    icon: Twitter,
-    label: "X",
-    value: "@AnthonyLamelas",
-    href: "https://x.com/AnthonyLamelas",
-  },
+const XLogo = ({ size = 24 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
+
+const links = [
   {
     icon: Linkedin,
-    label: "LinkedIn",
-    value: "linkedin.com/in/anthonylamelas/",
-    href: "https://linkedin.com/in/anthonylamelas/",
+    name: "LinkedIn",
+    handle: "anthonylamelas",
+    href: "https://www.linkedin.com/in/anthonylamelas/",
   },
   {
     icon: Github,
-    label: "GitHub",
-    value: "github.com/anthony-lamelas",
+    name: "GitHub",
+    handle: "anthony-lamelas",
     href: "https://github.com/anthony-lamelas",
   },
   {
+    icon: XLogo,
+    name: "X",
+    handle: "@AnthonyLamelas",
+    href: "https://x.com/AnthonyLamelas",
+  },
+  {
     icon: Instagram,
-    label: "Instagram",
-    value: "@anthony__lamelas",
+    name: "Instagram",
+    handle: "@anthony__lamelas",
     href: "https://www.instagram.com/anthony__lamelas/",
   },
   {
-    icon: MapPin,
-    label: "Location",
-    value: "New York, NY",
+    icon: Mail,
+    name: "Email",
+    handle: EMAIL,
+    href: `mailto:${EMAIL}`,
   },
 ];
 
-const Contact = () => {
-  return (
-    <div className="min-h-screen pt-16">
-      <div className="mx-auto max-w-4xl px-4 py-20">
-        {/* Header */}
-        <Reveal className="mb-16 text-center">
-          <p className="eyebrow mb-3">Let's connect</p>
-          <h1 className="mb-6 font-display text-5xl font-bold text-white">
-            Contact Me
-          </h1>
-          <p className="mx-auto max-w-3xl text-xl text-gray-300">
-            Feel free to reach out for opportunities, questions, or just to say
-            hello!
-          </p>
-        </Reveal>
+const Contact = () => (
+  <div className="min-h-screen pt-16">
+    <div className="mx-auto max-w-xl px-4 py-20">
+      <Reveal className="mb-10 text-center">
+        <p className="eyebrow mb-3">Let's connect</p>
+        <h1 className="mb-6 font-display text-5xl font-bold text-cream">
+          Contact Me
+        </h1>
+        <p className="text-xl text-sand-300 [text-wrap:balance]">
+          Reach out about opportunities, questions, or just to say hello.
+        </p>
+      </Reveal>
 
-        {/* Contact Information */}
-        <div className="mb-12 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {contacts.map((contact, i) => {
-            const isExternal = contact.href?.startsWith("http");
+      {/* The whole row is the link */}
+      <Reveal>
+        <ul className="divide-y divide-white/10 border-y border-white/10">
+          {links.map(({ icon: Icon, name, handle, href }) => {
+            const external = href.startsWith("http");
             return (
-              <Reveal key={contact.label} delay={(i % 3) * 0.08}>
-                <Card className="glass-card card-hover h-full border-white/10 bg-white/[0.04]">
-                  <CardContent className="p-6">
-                    <div className="mb-4 flex items-center">
-                      <contact.icon className="mr-3 text-sky-400" size={24} />
-                      <h3 className="text-lg font-semibold text-white">
-                        {contact.label}
-                      </h3>
-                    </div>
-                    {contact.href ? (
-                      <a
-                        href={contact.href}
-                        {...(isExternal
-                          ? { target: "_blank", rel: "noopener noreferrer" }
-                          : {})}
-                        className="break-words text-gray-300 transition-colors hover:text-sky-300"
-                      >
-                        {contact.value}
-                      </a>
-                    ) : (
-                      <p className="text-gray-300">{contact.value}</p>
-                    )}
-                  </CardContent>
-                </Card>
-              </Reveal>
+              <li key={name}>
+                <a
+                  href={href}
+                  {...(external
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className="group flex items-center gap-4 px-3 py-5 transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-copper-400"
+                >
+                  <span className="flex-shrink-0 text-copper-400">
+                    <Icon size={24} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-semibold text-cream">
+                      {name}
+                    </span>
+                    <span className="block break-words text-sand-300">
+                      {handle}
+                    </span>
+                  </span>
+                  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-lg border border-copper-400/40 px-3 py-1.5 text-sm font-semibold text-copper-300 transition-colors group-hover:border-copper-500 group-hover:bg-copper-500 group-hover:text-ink">
+                    Open
+                    <ArrowUpRight size={16} aria-hidden="true" />
+                  </span>
+                  {external && (
+                    <span className="sr-only">(opens in a new tab)</span>
+                  )}
+                </a>
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ul>
+      </Reveal>
     </div>
-  );
-};
+  </div>
+);
 
 export default Contact;

@@ -20,11 +20,17 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-				display: ['Space Grotesk', 'Inter', 'ui-sans-serif', 'sans-serif'],
-				mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+				sans: ['Instrument Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				display: ['Jost', 'ui-sans-serif', 'sans-serif'],
 			},
 			colors: {
+				// Sunset palette
+				cream: '#fff3e4',
+				copper: { 300: '#f7bf86', 400: '#f2a65a', 500: '#e8873a' },
+				peach: { 300: '#ffd9a8', 400: '#f6b26b' },
+				ember: { 500: '#e06f5a', 600: '#a34a5e' },
+				sand: { 200: '#efdfcf', 300: '#dcc6b4', 400: '#b89f90' },
+				ink: '#21130c',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

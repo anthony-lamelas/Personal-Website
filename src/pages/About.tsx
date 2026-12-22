@@ -2,7 +2,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   Heart,
   Briefcase,
-  Gamepad2,
   Award,
   GraduationCap,
 } from "lucide-react";
@@ -118,34 +117,23 @@ const achievements: TimelineEntry[] = [
   },
 ];
 
-const hobbies = [
-  "Teaching",
-  "Volleyball",
-  "Basketball",
-  "Weightlifting",
-  "Movies",
-  "Anime",
-  "Trying New Foods",
-  "Travel",
-];
-
 /** Animated vertical timeline used for Experience / Education / Achievements. */
 const Timeline = ({ entries }: { entries: TimelineEntry[] }) => (
   <div className="relative space-y-8 pl-8">
     {/* The vertical rail */}
-    <div className="absolute bottom-2 left-[6px] top-2 w-px bg-gradient-to-b from-sky-400/60 via-sky-400/20 to-transparent" />
+    <div className="absolute bottom-2 left-[6px] top-2 w-px bg-gradient-to-b from-copper-400/60 via-copper-400/20 to-transparent" />
     {entries.map((entry, i) => (
       <Reveal key={entry.title} delay={i * 0.08}>
         <div className="relative">
           {/* Node */}
-          <span className="absolute -left-[30px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-sky-400 bg-background shadow-[0_0_12px_hsl(199_89%_55%/0.7)]" />
-          <h3 className="text-xl font-semibold text-white">{entry.title}</h3>
-          <p className="mb-2 font-mono text-sm text-sky-300">{entry.subtitle}</p>
-          {entry.note && <p className="mb-3 text-gray-300">{entry.note}</p>}
-          <ul className="space-y-1.5 text-gray-300">
+          <span className="absolute -left-[30px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-copper-400 bg-background shadow-[0_0_12px_hsl(27_80%_57%/0.7)]" />
+          <h3 className="text-xl font-semibold text-cream">{entry.title}</h3>
+          <p className="mb-2 text-sm text-copper-300">{entry.subtitle}</p>
+          {entry.note && <p className="mb-3 text-sand-300">{entry.note}</p>}
+          <ul className="space-y-1.5 text-sand-300">
             {entry.bullets.map((bullet, b) => (
               <li key={b} className="flex gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-sky-400/70" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-copper-400/70" />
                 <span>{bullet}</span>
               </li>
             ))}
@@ -169,8 +157,8 @@ const SectionCard = ({
     <Card className="glass-card border-white/10 bg-white/[0.04]">
       <CardContent className="p-8">
         <div className="mb-8 flex items-center">
-          <Icon className="mr-3 text-sky-400" size={28} />
-          <h2 className="font-display text-3xl font-bold text-white">{title}</h2>
+          <Icon className="mr-3 text-copper-400" size={28} />
+          <h2 className="font-display text-3xl font-bold text-cream">{title}</h2>
         </div>
         {children}
       </CardContent>
@@ -185,16 +173,16 @@ const About = () => {
         {/* Header with Profile Picture */}
         <Reveal className="mb-16 text-center">
           <p className="eyebrow mb-4">Get to know me</p>
-          <h1 className="mb-8 font-display text-5xl font-bold text-white">
+          <h1 className="mb-8 font-display text-5xl font-bold text-cream">
             About Me
           </h1>
 
           <div className="mb-8 flex justify-center">
             <div className="relative">
-              <div className="absolute -inset-2 rounded-full bg-gradient-to-r from-sky-500/40 to-cyan-400/40 blur-xl" />
-              <div className="relative h-72 w-72 overflow-hidden rounded-full border-2 border-sky-400/40">
+              <div className="absolute -inset-2 rounded-full bg-gradient-to-r from-copper-500/40 to-peach-400/40 blur-xl" />
+              <div className="relative h-72 w-72 overflow-hidden rounded-full border-2 border-copper-400/40">
                 <img
-                  src="/images/48263676-0d04-449e-9a56-570b4d44b04b.png"
+                  src="/images/anthony.png"
                   alt="Anthony Lamelas"
                   className="h-full w-full object-cover"
                 />
@@ -202,7 +190,7 @@ const About = () => {
             </div>
           </div>
 
-          <p className="mx-auto max-w-3xl text-xl text-gray-300">
+          <p className="mx-auto max-w-3xl text-xl text-sand-300">
             Learn more about my journey, passions, and what drives me in the
             world of computer science.
           </p>
@@ -212,7 +200,7 @@ const About = () => {
         <div className="space-y-12">
           {/* My Story */}
           <SectionCard icon={Heart} title="My Story">
-            <div className="space-y-4 text-lg leading-relaxed text-gray-300">
+            <div className="space-y-4 text-lg leading-relaxed text-sand-300">
               <p>
                 Unlike many of my peers, when I first started at NYU I had almost
                 no prior experience in computer science. I was majoring in
@@ -227,9 +215,7 @@ const About = () => {
                 math/statistics I was learning in school combined with my quickly
                 developing programming skills was very appealing. I also became
                 fascinated with the impressive capabilities of LLMs and machine
-                learning models when given the right data/prompting. However, as
-                of recent, I have also developed an interest in C++ development and
-                I plan on further exploring that field as well.
+                learning models when given the right data/prompting.
               </p>
             </div>
           </SectionCard>
@@ -248,33 +234,20 @@ const About = () => {
           <SectionCard icon={Award} title="Achievements">
             <Timeline entries={achievements} />
           </SectionCard>
-
-          {/* Hobbies */}
-          <SectionCard icon={Gamepad2} title="Hobbies & Interests">
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {hobbies.map((hobby, i) => (
-                <Reveal key={hobby} delay={(i % 4) * 0.06}>
-                  <div className="rounded-lg border border-white/5 bg-white/5 p-4 text-center transition-all duration-300 hover:border-sky-400/30 hover:bg-white/10">
-                    <p className="font-medium text-white">{hobby}</p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </SectionCard>
         </div>
 
         {/* Contact CTA */}
         <Reveal className="mt-16 text-center">
-          <h3 className="mb-4 font-display text-2xl font-bold text-white">
+          <h3 className="mb-4 font-display text-2xl font-bold text-cream">
             Want to know more?
           </h3>
-          <p className="mb-6 text-gray-300">
+          <p className="mb-6 text-sand-300">
             I'd love to connect and discuss opportunities, projects, or just chat
             about technology.
           </p>
           <Link
             to="/contact"
-            className="inline-block rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-6 py-3 font-semibold text-slate-950 shadow-lg shadow-sky-500/25 transition-all duration-300 hover:scale-105 hover:shadow-sky-400/40"
+            className="inline-block rounded-lg bg-gradient-to-r from-copper-500 to-peach-400 px-6 py-3 font-semibold text-ink shadow-lg shadow-copper-500/25 transition-all duration-300 hover:scale-105 hover:shadow-copper-400/40"
           >
             Get In Touch
           </Link>

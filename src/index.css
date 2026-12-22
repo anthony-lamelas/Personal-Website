@@ -45,43 +45,43 @@
   }
 
   .dark {
-    /* Refined-dark palette: deep near-black navy base, electric blue/cyan accent */
-    --background: 222 47% 5%;
-    --foreground: 210 40% 98%;
+    /* Refined-dark palette: dusk plum base, copper accent */
+    --background: 335 22% 9%;
+    --foreground: 33 60% 98%;
 
-    --card: 222 40% 8%;
-    --card-foreground: 210 40% 98%;
+    --card: 335 22% 12%;
+    --card-foreground: 33 60% 98%;
 
-    --popover: 222 44% 7%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 335 22% 11%;
+    --popover-foreground: 33 60% 98%;
 
-    --primary: 199 89% 60%;
-    --primary-foreground: 222 47% 6%;
+    --primary: 27 86% 65%;
+    --primary-foreground: 335 22% 10%;
 
-    --secondary: 217 33% 14%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 340 20% 18%;
+    --secondary-foreground: 33 60% 98%;
 
-    --muted: 217 33% 14%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 340 20% 18%;
+    --muted-foreground: 23 22% 64%;
 
-    --accent: 190 90% 55%;
-    --accent-foreground: 222 47% 6%;
+    --accent: 31 88% 69%;
+    --accent-foreground: 335 22% 10%;
 
     --destructive: 0 62.8% 45%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 33 60% 98%;
 
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 199 89% 60%;
+    --border: 340 20% 22%;
+    --input: 340 20% 22%;
+    --ring: 27 86% 65%;
 
-    --sidebar-background: 222 44% 7%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-primary: 199 89% 60%;
-    --sidebar-primary-foreground: 222 47% 6%;
-    --sidebar-accent: 217 33% 14%;
-    --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 217 33% 18%;
-    --sidebar-ring: 199 89% 60%;
+    --sidebar-background: 335 22% 11%;
+    --sidebar-foreground: 33 60% 96%;
+    --sidebar-primary: 27 86% 65%;
+    --sidebar-primary-foreground: 335 22% 10%;
+    --sidebar-accent: 340 20% 18%;
+    --sidebar-accent-foreground: 33 60% 96%;
+    --sidebar-border: 340 20% 22%;
+    --sidebar-ring: 27 86% 65%;
   }
 }
 
@@ -96,18 +96,18 @@
 
   body {
     @apply text-foreground antialiased;
-    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Instrument Sans", system-ui, sans-serif;
     /* Deep base with layered radial-gradient glows (replaces the old flat gradient) */
-    background-color: hsl(222 47% 5%);
+    background-color: hsl(335 22% 10%);
     background-image:
-      radial-gradient(60rem 60rem at 15% -10%, hsl(214 90% 22% / 0.35), transparent 60%),
-      radial-gradient(50rem 50rem at 100% 0%, hsl(190 90% 30% / 0.18), transparent 55%),
-      radial-gradient(45rem 45rem at 50% 120%, hsl(224 80% 30% / 0.22), transparent 60%);
+      radial-gradient(60rem 60rem at 15% -10%, hsl(18 70% 34% / 0.30), transparent 60%),
+      radial-gradient(50rem 50rem at 100% 0%, hsl(30 80% 42% / 0.16), transparent 55%),
+      radial-gradient(45rem 45rem at 50% 120%, hsl(340 45% 34% / 0.30), transparent 60%);
     background-attachment: fixed;
   }
 
   h1, h2, h3, h4, h5 {
-    font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-family: "Jost", ui-sans-serif, system-ui, sans-serif;
   }
 
   /* Slim, themed scrollbar */
@@ -115,14 +115,14 @@
     width: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: hsl(222 47% 6%);
+    background: hsl(335 22% 9%);
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(217 33% 22%);
+    background: hsl(340 20% 26%);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(199 60% 40%);
+    background: hsl(27 60% 45%);
   }
 }
 
@@ -138,29 +138,24 @@
 
   /* Interactive card: subtle lift + accent glow on hover */
   .card-hover {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:border-sky-400/40 hover:bg-white/[0.07]
-      hover:shadow-[0_10px_40px_-12px_hsl(199_89%_55%/0.45)];
+    @apply transition-all duration-300 hover:-translate-y-1 hover:border-copper-400/40 hover:bg-white/[0.07]
+      hover:shadow-[0_10px_40px_-12px_hsl(27_80%_57%/0.35)];
   }
 
   /* Animated gradient text for names / accents */
   .text-gradient {
-    @apply bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-500 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-copper-400 via-peach-300 to-ember-500 bg-clip-text text-transparent;
     background-size: 200% auto;
     animation: gradient-x 6s ease infinite;
   }
 
-  /* Uppercase mono eyebrow labels */
+  /* Uppercase eyebrow labels */
   .eyebrow {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    @apply text-xs font-medium uppercase tracking-[0.25em] text-sky-400/90;
+    font-family: "Instrument Sans", sans-serif;
+    @apply text-xs font-medium uppercase tracking-[0.25em] text-copper-400/90;
   }
 }
 
-@layer utilities {
-  .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-  }
-}
 
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {

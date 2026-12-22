@@ -1,15 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
-  Code,
-  Database,
   BookOpen,
-  FileCode,
-  GitBranch,
   ChevronDown,
   Briefcase,
   Github,
-  Cpu,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +14,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import ProjectCard from "@/components/ProjectCard";
 import Reveal from "@/components/Reveal";
 import { projects } from "@/data/projects";
 
@@ -45,7 +41,7 @@ const RoleRotator = () => {
 
   return (
     <>
-      <span className="text-gray-400">{article}</span>
+      <span className="text-sand-400">{article}</span>
       <span className="relative inline-flex h-[1.2em] items-center overflow-hidden align-bottom">
         <AnimatePresence mode="wait">
           <motion.span
@@ -66,17 +62,6 @@ const RoleRotator = () => {
 
 const Index = () => {
   const reduceMotion = useReducedMotion();
-
-  const skills = [
-    { name: "Python", icon: Code },
-    { name: "SQL", icon: Database },
-    { name: "C/C++", icon: Cpu },
-    { name: "Ruby", icon: Code },
-    { name: "React", icon: Code },
-    { name: "TypeScript", icon: FileCode },
-    { name: "Git/GitHub", icon: GitBranch },
-    { name: "AWS", icon: FileCode },
-  ];
 
   const experienceHighlights = [
     {
@@ -152,7 +137,7 @@ const Index = () => {
 
           <motion.h1
             variants={item}
-            className="mb-6 font-display text-5xl font-bold leading-tight text-white md:text-7xl"
+            className="mb-6 font-display text-5xl font-bold leading-tight text-cream md:text-7xl"
           >
             Hi, I'm <span className="text-gradient">Anthony Lamelas</span>
           </motion.h1>
@@ -161,13 +146,13 @@ const Index = () => {
             variants={item}
             className="mb-8 flex items-center justify-center gap-2 text-2xl md:text-3xl"
           >
-            <span className="text-gray-400">I'm</span>
+            <span className="text-sand-400">I'm</span>
             <RoleRotator />
           </motion.div>
 
           <motion.p
             variants={item}
-            className="mx-auto mb-10 max-w-2xl text-lg text-gray-300 md:text-xl"
+            className="mx-auto mb-10 max-w-2xl text-lg text-sand-300 md:text-xl"
           >
             I build AI agents, machine learning systems, and full-stack software.
           </motion.p>
@@ -178,7 +163,7 @@ const Index = () => {
           >
             <Link
               to="/projects"
-              className="group inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-8 py-3 font-semibold text-slate-950 shadow-lg shadow-sky-500/25 transition-all duration-300 hover:scale-105 hover:shadow-sky-400/40"
+              className="group inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-copper-500 to-peach-400 px-8 py-3 font-semibold text-ink shadow-lg shadow-copper-500/25 transition-all duration-300 hover:scale-105 hover:shadow-copper-400/40"
             >
               View My Work
               <ArrowRight
@@ -188,7 +173,7 @@ const Index = () => {
             </Link>
             <Link
               to="/about"
-              className="inline-flex items-center justify-center rounded-lg border border-sky-400/40 px-8 py-3 font-semibold text-sky-300 transition-all duration-300 hover:border-sky-400 hover:bg-sky-400/10"
+              className="inline-flex items-center justify-center rounded-lg border border-copper-400/40 px-8 py-3 font-semibold text-copper-300 transition-all duration-300 hover:border-copper-400 hover:bg-copper-400/10"
             >
               Learn More About Me
             </Link>
@@ -196,7 +181,7 @@ const Index = () => {
               href="https://github.com/anthony-lamelas"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center rounded-lg border border-white/10 px-8 py-3 font-semibold text-gray-200 transition-all duration-300 hover:border-white/30 hover:bg-white/5"
+              className="inline-flex items-center justify-center rounded-lg border border-white/10 px-8 py-3 font-semibold text-sand-200 transition-all duration-300 hover:border-white/30 hover:bg-white/5"
             >
               <Github className="mr-2" size={20} />
               GitHub
@@ -207,8 +192,8 @@ const Index = () => {
         {/* Scroll Indicator */}
         <div className="absolute bottom-8 flex w-full justify-center">
           <div className="flex animate-bounce flex-col items-center">
-            <span className="mb-2 text-sm text-gray-400">Scroll for More</span>
-            <ChevronDown className="text-sky-400" size={24} />
+            <span className="mb-2 text-sm text-sand-400">Scroll for More</span>
+            <ChevronDown className="text-copper-400" size={24} />
           </div>
         </div>
       </section>
@@ -218,7 +203,7 @@ const Index = () => {
         <div className="mx-auto max-w-6xl">
           <Reveal className="mb-12 text-center">
             <p className="eyebrow mb-3">Where I've worked</p>
-            <h2 className="font-display text-4xl font-bold text-white">
+            <h2 className="font-display text-4xl font-bold text-cream">
               Experience Highlights
             </h2>
           </Reveal>
@@ -227,15 +212,15 @@ const Index = () => {
               <Reveal key={exp.company} delay={i * 0.1}>
                 <Card className="glass-card card-hover h-full border-white/10 bg-white/[0.04]">
                   <CardContent className="flex h-full flex-col p-6">
-                    <Briefcase className="mb-4 text-sky-400" size={26} />
-                    <h3 className="text-lg font-semibold text-white">
+                    <Briefcase className="mb-4 text-copper-400" size={26} />
+                    <h3 className="text-lg font-semibold text-cream">
                       {exp.role}
                     </h3>
-                    <p className="mb-1 text-sky-300">{exp.company}</p>
-                    <p className="mb-4 font-mono text-xs text-gray-400">
+                    <p className="mb-1 text-copper-300">{exp.company}</p>
+                    <p className="mb-4 text-xs text-sand-400">
                       {exp.period}
                     </p>
-                    <p className="text-sm leading-relaxed text-gray-300">
+                    <p className="text-sm leading-relaxed text-sand-300">
                       {exp.blurb}
                     </p>
                   </CardContent>
@@ -246,7 +231,7 @@ const Index = () => {
           <Reveal className="mt-10 text-center">
             <Link
               to="/about"
-              className="group inline-flex items-center font-medium text-sky-400 transition-colors hover:text-sky-300"
+              className="group inline-flex items-center font-medium text-copper-400 transition-colors hover:text-copper-300"
             >
               See my full experience
               <ArrowRight
@@ -258,84 +243,26 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Skills Section */}
-      <section className="px-4 py-20">
-        <div className="mx-auto max-w-6xl">
-          <Reveal className="mb-12 text-center">
-            <p className="eyebrow mb-3">What I work with</p>
-            <h2 className="font-display text-4xl font-bold text-white">
-              Technical Competencies
-            </h2>
-          </Reveal>
-          <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
-            {skills.map((skill, index) => (
-              <Reveal key={skill.name} delay={index * 0.06}>
-                <Card className="glass-card card-hover group border-white/10 bg-white/[0.04]">
-                  <CardContent className="flex flex-col items-center p-6">
-                    <skill.icon
-                      className="mb-4 text-sky-400 transition-transform duration-300 group-hover:scale-110"
-                      size={36}
-                    />
-                    <h3 className="text-center text-lg font-semibold text-white">
-                      {skill.name}
-                    </h3>
-                  </CardContent>
-                </Card>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Featured Projects Section */}
       <section className="bg-black/20 px-4 py-20">
         <div className="mx-auto max-w-6xl">
           <Reveal className="mb-12 text-center">
             <p className="eyebrow mb-3">Selected work</p>
-            <h2 className="font-display text-4xl font-bold text-white">
+            <h2 className="font-display text-4xl font-bold text-cream">
               Featured Projects
             </h2>
           </Reveal>
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             {featuredProjects.map((project, i) => (
-              <Reveal key={project.id} delay={i * 0.1}>
-                <Link to={`/projects/${project.id}`} className="group block h-full">
-                  <Card className="glass-card card-hover h-full overflow-hidden border-white/10 bg-white/[0.04]">
-                    <div className="aspect-video overflow-hidden">
-                      <img
-                        src={project.image}
-                        alt={project.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                      />
-                    </div>
-                    <CardContent className="p-6">
-                      <h3 className="mb-2 text-lg font-bold text-white">
-                        {project.title}
-                      </h3>
-                      <p className="mb-4 line-clamp-2 text-sm text-gray-300">
-                        {project.shortDescription}
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {project.technologies.slice(0, 3).map((tech) => (
-                          <span
-                            key={tech}
-                            className="rounded-full bg-sky-500/10 px-3 py-1 font-mono text-xs text-sky-300"
-                          >
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+              <Reveal key={project.id} delay={i * 0.1} className="h-full">
+                <ProjectCard project={project} />
               </Reveal>
             ))}
           </div>
           <Reveal className="mt-10 text-center">
             <Link
               to="/projects"
-              className="group inline-flex items-center font-medium text-sky-400 transition-colors hover:text-sky-300"
+              className="group inline-flex items-center font-medium text-copper-400 transition-colors hover:text-copper-300"
             >
               Browse all projects
               <ArrowRight
@@ -352,7 +279,7 @@ const Index = () => {
         <div className="mx-auto max-w-6xl">
           <Reveal className="mb-12 text-center">
             <p className="eyebrow mb-3">Academic foundation</p>
-            <h2 className="font-display text-4xl font-bold text-white">
+            <h2 className="font-display text-4xl font-bold text-cream">
               Relevant Coursework
             </h2>
           </Reveal>
@@ -360,21 +287,21 @@ const Index = () => {
             {coursework.map((course, i) => (
               <Reveal key={course.name} delay={(i % 3) * 0.06}>
                 <Collapsible>
-                  <Card className="glass-card border-white/10 bg-white/[0.04] transition-colors hover:border-sky-400/30">
+                  <Card className="glass-card border-white/10 bg-white/[0.04] transition-colors hover:border-copper-400/30">
                     <CollapsibleTrigger className="w-full text-left">
                       <CardContent className="p-6">
                         <div className="flex items-center">
-                          <BookOpen className="mr-3 text-sky-400" size={20} />
-                          <h3 className="text-lg font-medium text-white">
+                          <BookOpen className="mr-3 text-copper-400" size={20} />
+                          <h3 className="text-lg font-medium text-cream">
                             {course.name}
                           </h3>
                         </div>
                       </CardContent>
                     </CollapsibleTrigger>
                     <CollapsibleContent>
-                      <div className="px-6 pb-4 text-gray-300">
+                      <div className="px-6 pb-4 text-sand-300">
                         Course Code:{" "}
-                        <span className="font-mono text-sky-300">
+                        <span className="text-copper-300">
                           {course.code}
                         </span>
                       </div>
@@ -390,16 +317,16 @@ const Index = () => {
       {/* CTA Section */}
       <section className="px-4 py-20">
         <Reveal className="mx-auto max-w-4xl text-center">
-          <h2 className="mb-6 font-display text-4xl font-bold text-white">
+          <h2 className="mb-6 font-display text-4xl font-bold text-cream">
             Ready to collaborate?
           </h2>
-          <p className="mb-8 text-xl text-gray-300">
+          <p className="mb-8 text-xl text-sand-300">
             I'm always open to discussing new opportunities and interesting
             projects.
           </p>
           <Link
             to="/contact"
-            className="group inline-flex items-center rounded-lg bg-gradient-to-r from-sky-500 to-cyan-400 px-8 py-3 font-semibold text-slate-950 shadow-lg shadow-sky-500/25 transition-all duration-300 hover:scale-105 hover:shadow-sky-400/40"
+            className="group inline-flex items-center rounded-lg bg-gradient-to-r from-copper-500 to-peach-400 px-8 py-3 font-semibold text-ink shadow-lg shadow-copper-500/25 transition-all duration-300 hover:scale-105 hover:shadow-copper-400/40"
           >
             Get In Touch
             <ArrowRight
