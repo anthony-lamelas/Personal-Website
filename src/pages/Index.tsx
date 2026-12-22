@@ -80,11 +80,18 @@ const Index = () => {
 
   const experienceHighlights = [
     {
+      role: "Forward Deployed Engineer Intern",
+      company: "Peri",
+      period: "Sep 2026 – Dec 2026",
+      blurb:
+        "Built recruiting tools and AI agents that helped two recruiters staff 30 roles.",
+    },
+    {
       role: "Software Engineering Intern",
       company: "Google",
       period: "May 2026 – Aug 2026",
       blurb:
-        "Building AI agents that write experiment reports from complex metrics, and optimizing SQL pipelines to cut compute costs.",
+        "Built an AI agent that writes experiment reports, and sped up a SQL pipeline that handles billions of data points.",
     },
     {
       role: "Undergraduate AI Researcher",
@@ -92,13 +99,6 @@ const Index = () => {
       period: "Jan 2026 – Present",
       blurb:
         "LLM-driven FPGA/ASIC design-space exploration; fine-tuning Qwen-7B with GRPO reinforcement learning.",
-    },
-    {
-      role: "Data Science & Applied AI Intern",
-      company: "Direct Supply",
-      period: "May 2025 – Dec 2025",
-      blurb:
-        "Developed a multi-agent system for an internal CRM app, delivered via a RESTful API and deployed to production on AWS ECS.",
     },
   ];
 
@@ -169,8 +169,7 @@ const Index = () => {
             variants={item}
             className="mx-auto mb-10 max-w-2xl text-lg text-gray-300 md:text-xl"
           >
-            Software Engineering Intern at Google, passionate about
-            building AI agents, machine learning systems, and full-stack software.
+            I build AI agents, machine learning systems, and full-stack software.
           </motion.p>
 
           <motion.div

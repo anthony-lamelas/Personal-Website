@@ -2,6 +2,8 @@
 import { Project } from "../types/project";
 import { paddlerImprovementSystem } from "./projects/paddler-improvement-system";
 import { rlHls } from "./projects/rl-hls";
+import { fedspend } from "./projects/fedspend";
+import { sleepgap } from "./projects/sleepgap";
 import { onTime } from "./projects/ontime";
 import { svgGeneration } from "./projects/svg-generation";
 import { scienceQa } from "./projects/science-qa";
@@ -22,6 +24,8 @@ export type { Project } from "../types/project";
 
 export const projects: Project[] = [
   rlHls,
+  fedspend,
+  sleepgap,
   onTime,
   paddlePrompt,
   scienceQa,

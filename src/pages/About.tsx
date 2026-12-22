@@ -18,6 +18,15 @@ interface TimelineEntry {
 
 const experience: TimelineEntry[] = [
   {
+    title: "Forward Deployed Engineer Intern",
+    subtitle: "Peri | September 2026 - December 2026",
+    bullets: [
+      "Built recruiting tools for Cognition in TypeScript and Python, including a map of every candidate interaction, a semantic layer for recruiting metrics, and alerts for stalled candidates and missing feedback",
+      "Developed autonomous agents that source candidates, run outbound campaigns, handle replies, and triage applicants, letting Peri staff 30 roles with only two recruiters",
+      "Created internal tools, including a Prime Agent-powered team chatbot, Slack automations, and parts of Peri's coding interface",
+    ],
+  },
+  {
     title: "Software Engineering Intern",
     subtitle: "Google | May 2026 - August 2026",
     bullets: [
