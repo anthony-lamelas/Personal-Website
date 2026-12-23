@@ -1,19 +1,21 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import Ledge from "@/components/pixel/Ledge";
 import TypedRoles from "@/components/pixel/TypedRoles";
+import { StartOpen } from "@/components/start/visit";
 
 const ROLES = ["Software Engineer", "AI Engineer", "Data Scientist"];
 
-/** The moving skyline is about 1 MB, so it waits until the page has loaded. */
+/** The moving skyline is about 1 MB, so it waits until the page has loaded and can be seen. */
 const useSkylineLoop = () => {
   const reduceMotion = useReducedMotion();
+  const covered = useContext(StartOpen);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-    if (reduceMotion || connection?.saveData) {
+    if (covered || reduceMotion || connection?.saveData) {
       setReady(false);
       return;
     }
@@ -24,7 +26,7 @@ const useSkylineLoop = () => {
     }
     window.addEventListener("load", show);
     return () => window.removeEventListener("load", show);
-  }, [reduceMotion]);
+  }, [covered, reduceMotion]);
 
   return ready;
 };
