@@ -1,7 +1,6 @@
 import * as THREE from "three";
-import { BOARD, FOUNTAIN, MARKET, MARKET_LAMPS, MARKET_PLANTERS, STALLS, WAY } from "./layout";
+import { FOUNTAIN, MARKET, MARKET_LAMPS, MARKET_PLANTERS, STALLS, WAY } from "./layout";
 import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TILES, TRIM, box, floor, joint, lamp, paving, planter, platform, water } from "./parts";
-import { icons } from "./icons";
 import { Kit, canvasTexture, glow, seeded } from "./toon";
 
 const CREAM = 0xf0e2c8, WOOD = 0x8a5a3a;
@@ -69,20 +68,6 @@ function stall(color: number, seed: number, lamps: { value: number }) {
   return g;
 }
 
-function board(k: Kit, lit: Kit) {
-  const { x, z } = BOARD;
-  for (const s of [-1, 1]) k.box(0.2, 2.9, 0.2, DARK, { at: [x + s * 1.6, 1.45, z] }).box(0.45, 0.2, 0.6, TRIM, { at: [x + s * 1.6, 0.1, z] });
-  k.add(box(3.2, 1.95, 0.16, 0.04), 0x2c3440, { at: [x, 1.65, z] });
-  k.add(box(3.8, 0.14, 0.75, 0.04), COPPER, { at: [x, 2.96, z + 0.1], turn: [0.18, 0, 0] });
-  // Nineteen cards, one for every project.
-  const tint = [CYAN, 0xffb45c, 0xff8a68, 0x86dfae];
-  for (let i = 0; i < 19; i++) {
-    const col = i % 5, row = Math.floor(i / 5);
-    lit.box(0.48, 0.33, 0.03, tint[(i * 3 + row) % 4], { at: [x - 1.16 + col * 0.58, 2.34 - row * 0.45, z + 0.1] });
-    k.box(0.32, 0.04, 0.02, 0x2c3440, { at: [x - 1.19 + col * 0.58, 2.38 - row * 0.45, z + 0.125] }).box(0.22, 0.03, 0.02, 0x2c3440, { at: [x - 1.24 + col * 0.58, 2.29 - row * 0.45, z + 0.125] });
-  }
-}
-
 function fountain(scene: THREE.Scene, k: Kit, lit: Kit, lamps: { value: number }) {
   const { x, z, r } = FOUNTAIN, n = 32;
   for (let i = 0; i < n; i++) {
@@ -117,14 +102,13 @@ function fountain(scene: THREE.Scene, k: Kit, lit: Kit, lamps: { value: number }
   return holo;
 }
 
-/** The Projects district: six stalls, a board of everything, and the hologram fountain. */
+/** The market: six stalls round the hologram fountain. */
 export function market(scene: THREE.Scene, lamps: { value: number }, time: { value: number }) {
   const k = new Kit(), lit = new Kit(), rnd = seeded(77);
   const base = new Kit(), baseLit = new Kit(), body = new THREE.Group();
-  platform(base, baseLit, MARKET.r, WAY.half);
+  platform(base, baseLit, MARKET.r, [{ a: -Math.PI / 2, half: WAY.half }, { a: Math.PI / 2, half: 2.2 }, { a: Math.PI, half: 2 }, { a: Math.asin((34 - MARKET.x) / MARKET.r), half: 1.7 }, { a: 0.585, half: 2.15 }]);
   body.add(base.mesh(), new THREE.Mesh(baseLit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
   body.position.set(MARKET.x, 0, MARKET.z);
-  body.rotation.y = Math.PI / 2;
   scene.add(body, floor(new THREE.CircleGeometry(MARKET.r, 96), plazaFloor(), MARKET.x, 0, MARKET.z));
 
   // Bridge from the court.
@@ -149,18 +133,15 @@ export function market(scene: THREE.Scene, lamps: { value: number }, time: { val
     if (s.side === "x") m.rotation.y = Math.PI / 2;
     scene.add(m);
   });
-  board(k, lit);
   const holo = fountain(scene, k, lit, lamps);
   scene.add(water(time, FOUNTAIN.x, FOUNTAIN.z, FOUNTAIN.r));
   for (const p of MARKET_LAMPS) lamp(k, lit, p.x, p.z, CYAN);
   for (const p of MARKET_PLANTERS) planter(k, lit, p.x, p.z, p.s, rnd);
-  const bob = icons(scene, lamps);
 
   scene.add(k.mesh(), new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
   return {
     update(dt: number) {
       holo.rotation.y += dt * 0.5;
-      bob(time.value);
     },
   };
 }

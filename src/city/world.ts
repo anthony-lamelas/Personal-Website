@@ -1,9 +1,25 @@
 import * as THREE from "three";
-import { ARCH, BRIDGE, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, PAD_R, PLANTERS, POOL, PUMP, SHIP, STALLS, WAY } from "./layout";
-import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TILES, TRIM, box, floor, joint, lamp, paving, planter, platform, tree, water } from "./parts";
+import { ARCH, BRIDGE, BRIDGES, HALT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
+import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TILES, TRIM, box, bridge, floor, joint, lamp, paving, pieces, planter, platform, tree, water } from "./parts";
 import { market } from "./market";
-import { falcon } from "./ship";
+import { buildShip } from "./arrivals";
+import { expo } from "./expo";
+import { garden } from "./garden";
+import { harbour } from "./harbour";
+import { icons } from "./icons";
+import type { CityLights } from "./lighting";
+import type { Vec } from "./movement";
+import { meadow } from "./meadow";
+import { quarter } from "./quarter";
+import { signal } from "./signal";
+import { skyport } from "./skyport";
+import { street } from "./street";
 import { skyline, traffic } from "./skyline";
+import { spire } from "./spire";
+import { sports } from "./sports";
+import { galleon, station } from "./station";
+import { letThrough } from "./seeThrough";
+import { railway } from "./train";
 import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
 
 function padFloor() {
@@ -163,15 +179,19 @@ function props(k: Kit, lit: Kit) {
   for (const s of [-1, 1]) k.add(box(0.13, 0.72, 0.2, 0.04), 0xf0ece4, { at: [x + s * 0.37, 0.48, z - s * 0.05] }).add(box(0.17, 0.16, 0.4, 0.04), 0x9aa3b5, { at: [x + s * 0.37, 0.08, z - s * 0.05] });
   k.box(0.12, 0.1, 0.06, 0x20262f, { at: [x + 0.13, 1.03, z + 0.23], turn: [0, 0.5, 0] });
   lit.box(0.05, 0.05, 0.04, 0xff5533, { at: [x + 0.2, 0.96, z + 0.24] });
-  // Fuel pump with a hose running to the ship.
+  // Fuel pump. Its hose is drawn once the ship is down.
   const p = PUMP;
   k.add(box(1.1, 1.3, 0.8, 0.1), COPPER, { at: [p.x, 0.65, p.z] }).add(box(0.9, 0.3, 0.6, 0.08), DARK, { at: [p.x, 1.4, p.z] });
   k.add(new THREE.CylinderGeometry(0.28, 0.28, 1.1, 12), PALE, { at: [p.x - 0.75, 0.6, p.z] });
   lit.box(0.5, 0.3, 0.04, CYAN, { at: [p.x, 0.92, p.z + 0.41] }).box(0.04, 0.1, 0.4, AMBER, { at: [p.x + 0.56, 0.95, p.z] });
-  const hose = new THREE.CatmullRomCurve3([[p.x + 0.3, 0.9, p.z - 0.4], [p.x + 0.9, 0.08, p.z - 1], [p.x + 0.2, 0.06, p.z - 1.9], [p.x + 1.1, 0.5, p.z - 3], [SHIP.x + 0.9, 1.6, SHIP.z + 4.4]].map((v) => new THREE.Vector3(...(v as [number, number, number]))));
-  k.add(new THREE.TubeGeometry(hose, 30, 0.065, 6), 0x2f2a33);
   // Traffic cones by the ramp.
   for (const { x: cx, z: cz } of CONES) k.add(new THREE.ConeGeometry(0.15, 0.42, 10), CORAL, { at: [cx, 0.23, cz] }).add(new THREE.CylinderGeometry(0.09, 0.12, 0.09, 10), PALE, { at: [cx, 0.25, cz] }).box(0.36, 0.04, 0.36, DARK, { at: [cx, 0.02, cz] });
+}
+
+function fuelHose() {
+  const p = PUMP, k = new Kit();
+  const line = new THREE.CatmullRomCurve3([[p.x + 0.3, 0.9, p.z - 0.4], [p.x + 0.9, 0.08, p.z - 1], [p.x + 0.2, 0.06, p.z - 1.9], [p.x + 1.1, 0.5, p.z - 3], [SHIP.x + 0.9, 1.7, SHIP.z + 3.5]].map((v) => new THREE.Vector3(...(v as [number, number, number]))));
+  return k.add(new THREE.TubeGeometry(line, 30, 0.065, 6), 0x2f2a33).mesh();
 }
 
 /** Banners that ripple in the wind. */
@@ -208,11 +228,11 @@ function banners(places: { x: number; z: number }[]) {
   };
 }
 
-export function buildWorld(scene: THREE.Scene, lamps: { value: number }) {
+export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arrival: ShipId, calm: boolean) {
   const k = new Kit(), lit = new Kit(), rnd = seeded(31), time = { value: 0 };
 
   scene.add(floor(new THREE.CircleGeometry(PAD_R, 96), padFloor(), 0, 0, 0));
-  platform(k, lit, PAD_R, BRIDGE.half);
+  platform(k, lit, PAD_R, [{ a: 0, half: BRIDGE.half }, { a: Math.PI / 2, half: 2 }, { a: Math.PI - Math.asin(1.9 / PAD_R), half: 2 }, { a: -Math.PI / 2 - 0.578, half: 2.1 }]);
 
   // Bridge, with coloured stripes leading to the court.
   const len = BRIDGE.start - BRIDGE.end + 1, mid = (BRIDGE.start + BRIDGE.end) / 2, W = BRIDGE.half * 2;
@@ -257,8 +277,8 @@ export function buildWorld(scene: THREE.Scene, lamps: { value: number }) {
       if (i % 2) k.box(0.58, 0.26, 1.7, TEAL, { at: [s * 3.12, 0.36, z] });
       else lit.box(0.03, 0.07, 1.9, AMBER, { at: [s * 3.12 - s * 0.29, 0.2, z] });
     }
-    // The right side opens where the market bridge leaves.
-    const runs = s < 0 ? [[COURT.end, COURT.start]] : [[COURT.end, WAY.z - WAY.half - 0.1], [WAY.z + WAY.half + 0.1, COURT.start]];
+    // Open where the sports park and market bridges leave.
+    const runs = s < 0 ? [[COURT.end, -38.3], [-34.1, COURT.start]] : [[COURT.end, WAY.z - WAY.half - 0.1], [WAY.z + WAY.half + 0.1, COURT.start]];
     for (const [a, b] of runs) k.add(box(0.55, 0.7, b - a, 0.05), STONE, { at: [s * COURT.half, 0.33, (a + b) / 2] }).add(box(0.72, 0.14, b - a, 0.04), PALE, { at: [s * COURT.half, 0.72, (a + b) / 2] });
     const w = COURT.half - 3;
     k.add(box(w, 0.7, 0.55, 0.05), STONE, { at: [s * (3 + w / 2), 0.33, COURT.start] }).add(box(w, 0.14, 0.72, 0.04), PALE, { at: [s * (3 + w / 2), 0.72, COURT.start] });
@@ -277,10 +297,30 @@ export function buildWorld(scene: THREE.Scene, lamps: { value: number }) {
   pool(k, lit, rnd);
   scene.add(water(time, POOL.x, POOL.z, POOL.r));
   courtBase(k, lit, rnd);
-  falcon(k, lit);
   hall(k, lit);
+  BRIDGES.forEach((b, i) => bridge(scene, k, lit, b, 60 + i));
+  for (const l of OUTER_LAMPS) lamp(k, lit, l.x, l.z);
+  for (const p of OUTER_PLANTERS) planter(k, lit, p.x, p.z, p.s, rnd);
+
+  // The ship is its own object so it can fly in.
+  const sk = new Kit(), slit = new Kit();
+  const out = new Kit(), outLit = new Kit();
+  buildShip[arrival](sk, slit, out, outLit);
+  // The hose and ramp only appear once it's parked.
+  const ship = pieces(sk, slit, lamps), parked = pieces(out, outLit, lamps);
+  parked.add(fuelHose());
+  scene.add(ship, parked);
 
   const plaza = market(scene, lamps, time);
+  const glade = garden(scene, lamps, time), mast = signal(scene, lamps), park = sports(scene, lamps, air, time);
+  const alley = quarter(scene, lamps, air, time);
+  station(scene, lamps);
+  expo(scene, lamps);
+  const port = skyport(scene, lamps, arrival, calm), road = street(scene, lamps), lake = harbour(scene, lamps, time), fields = meadow(scene, lamps, time);
+  const trains = railway(scene, lamps), signs = icons(scene, lamps);
+  scene.add(floor(new THREE.PlaneGeometry(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1), paving(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1, 87), (HALT.x0 + HALT.x1) / 2, 0.008, (HALT.z0 + HALT.z1 + 1) / 2));
+  k.box(3.6, 1.4, HALT.z1 - HALT.z0 + 0.6, DARK, { at: [(HALT.x0 + HALT.x1) / 2, -0.72, (HALT.z0 + HALT.z1) / 2] }).bar([-18.1, -46, -6], [-18.1, -1, -6], 1.6, 0.9, 0x5f4c55, 9);
+  const sails = galleon(scene, lamps), dragon = spire(scene, lamps);
 
   scene.add(k.mesh());
   scene.add(new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
@@ -296,6 +336,7 @@ export function buildWorld(scene: THREE.Scene, lamps: { value: number }) {
     ...LAMPS.map((l) => ({ ...l, s: 6, c: 0xffa550 })), { x: SHIP.x + 5.6, z: SHIP.z + 1.1, s: 5, c: 0xffa550 },
     { x: SHIP.x, z: SHIP.z + 5.6, s: 7, c: 0x5fb8ff }, { x: HALL.x, z: HALL.z + HALL.steps + 0.5, s: 14, c: 0xff9a45 }, { x: PUMP.x, z: PUMP.z + 1, s: 2.4, c: 0x6fe3ee },
     { x: MARKET.x, z: MARKET.z, s: 11, c: 0x55d8e8 }, ...STALLS.map((t) => ({ x: t.spot.x, z: t.spot.z, s: 5, c: 0xffa550 })),
+    ...[...OUTER_LAMPS, ...FAR_LAMPS].map((l) => ({ ...l, s: 6, c: 0xffa550 })), { x: 57.5, z: -76, s: 13, c: 0xffc070 }, { x: 21, z: -130, s: 12, c: 0xffa550 }, { ...MYSTERY, s: 5, c: 0xffb050 }, { x: SIGNAL.x, z: -66.6, s: 6, c: 0x55d8e8 }, { x: TORCH_HALL.x, z: TORCH_HALL.z + 5, s: 6, c: 0xffa550 },
   ];
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(lamps, 0xffffff, { map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), spots.length);
   spots.forEach((s, i) => {
@@ -304,12 +345,24 @@ export function buildWorld(scene: THREE.Scene, lamps: { value: number }) {
   });
   scene.add(pools);
 
-  scene.add(skyline(lamps));
+  const towers = skyline(lamps);
+  scene.add(towers.group);
   const cars = traffic(lamps);
   scene.add(cars.group);
+  letThrough(scene);
   return {
-    update(dt: number) {
+    trains, park, signs, rides: lake.rides, dragon: dragon.at, vans: road.vans, rain: alley.falling,
+    /** The distant part of the city, needed only when the horizon is in view. */
+    far: towers.far,
+    /** Raises the ship above the pad while it lands; 0 is parked. */
+    fly(height: number) {
+      ship.position.y = height;
+      parked.visible = height === 0;
+    },
+    update(dt: number, player: Vec, going: Vec, people: Vec[]) {
       time.value += dt;
+      const t = time.value;
+      glade(t, dt, player); mast(t); park.update(t, dt, player, going); sails(t); dragon.update(t); port(dt); road.update(t, dt, people); lake.update(t); fields(t); alley.update(dt); trains.update(dt); signs.update(t, dt, player);
       cars.update(dt);
       cloth.update(time.value);
       plaza.update(dt);

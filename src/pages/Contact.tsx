@@ -1,46 +1,6 @@
-import { ArrowUpRight, Github, Instagram, Linkedin, Mail } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Reveal from "@/components/Reveal";
-
-const EMAIL = "anthony.lamelas23@gmail.com";
-
-const XLogo = ({ size = 24 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-  </svg>
-);
-
-const links = [
-  {
-    icon: Linkedin,
-    name: "LinkedIn",
-    handle: "anthonylamelas",
-    href: "https://www.linkedin.com/in/anthonylamelas/",
-  },
-  {
-    icon: Github,
-    name: "GitHub",
-    handle: "anthony-lamelas",
-    href: "https://github.com/anthony-lamelas",
-  },
-  {
-    icon: XLogo,
-    name: "X",
-    handle: "@AnthonyLamelas",
-    href: "https://x.com/AnthonyLamelas",
-  },
-  {
-    icon: Instagram,
-    name: "Instagram",
-    handle: "@anthony__lamelas",
-    href: "https://www.instagram.com/anthony__lamelas/",
-  },
-  {
-    icon: Mail,
-    name: "Email",
-    handle: EMAIL,
-    href: `mailto:${EMAIL}`,
-  },
-];
+import { contactLinks } from "@/data/contact";
 
 const Contact = () => (
   <div className="min-h-screen pt-16">
@@ -58,7 +18,7 @@ const Contact = () => (
       {/* The whole row is the link */}
       <Reveal>
         <ul className="divide-y divide-white/10 border-y border-white/10">
-          {links.map(({ icon: Icon, name, handle, href }) => {
+          {contactLinks.map(({ icon: Icon, name, handle, href }) => {
             const external = href.startsWith("http");
             return (
               <li key={name}>

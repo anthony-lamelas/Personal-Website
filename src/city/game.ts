@@ -1,9 +1,18 @@
 import * as THREE from "three";
-import { Character, PLAYER, statues, type Outfit } from "./character";
-import { MARKET, OBSTACLES, SHOPPERS, SPAWN, STALLS, WALKABLE, heightAt, placeNear, type Place } from "./layout";
+import { Character, PLAYER } from "./character";
+import { pickShip } from "./arrivals";
+import { STANDING, WALKERS } from "./crowd";
+import { AWAY, COME, HOP, airTime, arc } from "./flight";
+import { games } from "./games";
+import { DISTRICTS, OBSTACLES, PLACES, QUARTER, RIDES, SHIP, SHIP_OBSTACLES, SHORE, SPAWN, WALKABLE, heightAt, placeNear, type Place } from "./layout";
+import { life } from "./life";
 import { CityLights, SUNSET } from "./lighting";
-import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED, ease, resolve, steer, turn, type Vec } from "./movement";
+import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED, ease, resolve, steer, turn, type Obstacles, type Vec } from "./movement";
+import { People, type Person } from "./people";
 import { PixelView } from "./pixelView";
+import { DECK_Y, STOPS, stepHeight, type StopId } from "./rail";
+import type { RideId, Ridable } from "./rides";
+import { speeder } from "./speeder";
 import { buildWorld } from "./world";
 
 const KEYS: Record<string, [number, number]> = {
@@ -11,45 +20,58 @@ const KEYS: Record<string, [number, number]> = {
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
-type Walker = { who: Character; route: Vec[]; next: number; pos: Vec; face: number; speed: number; pace: number };
-const coat = (top: number, hair: number, skin: number, more: Partial<Outfit> = {}): Outfit =>
-  ({ top, legs: 0x37333f, shoes: 0x2a2429, hair, skin, coat: true, ...more });
-const inMarket = (...pts: [number, number][]): Vec[] => pts.map(([x, z]) => ({ x: MARKET.x + x, z: MARKET.z + z }));
-const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: number }[] = [
-  { outfit: coat(0xb98246, 0x2a1d1a, 0xb97a52, { scarf: 0x8f3f35 }), route: [{ x: 1.7, z: -28 }, { x: 1.7, z: -9 }, { x: 6.6, z: -3 }, { x: 1.7, z: -9 }], pace: 1.5, height: 1.02 },
-  { outfit: coat(0x35757a, 0x6b3b22, 0xe0ab80, { pack: 0x3a3340 }), route: [{ x: -1.6, z: -10 }, { x: -1.6, z: -36 }], pace: 1.3, height: 0.98 },
-  { outfit: coat(0xc24d33, 0x17120f, 0x8a5637, { bun: true }), route: [{ x: 9, z: 5.6 }, { x: 9.3, z: 0.6 }, { x: 5.4, z: 3 }], pace: 1.4, height: 1 },
-  { outfit: coat(0xd9cdb8, 0x1d1716, 0xd99a6c, { bun: true, scarf: 0xb8472f }), route: [{ x: 6, z: -36.4 }, { x: 0.6, z: -38.4 }, { x: 8.6, z: -37.6 }], pace: 1.2, height: 0.96 },
-  { outfit: coat(0x4f6b4a, 0x241a18, 0xc98d63, { hat: 0x7a4a34 }), route: [{ x: -2, z: -38.5 }, { x: 5.4, z: -32.6 }], pace: 1.25, height: 1.04 },
-  { outfit: { top: 0xd98a3a, legs: 0x4b4450, shoes: 0x2a2429, hair: 0x2a1d1a, skin: 0x7a4a30, hat: 0xe8dcc8 }, route: [{ x: 1.2, z: 6.8 }, { x: 2.4, z: 4.6 }], pace: 0.8, height: 1 },
-  { outfit: coat(0x2f6f86, 0x2a1d1a, 0xc98d63, { scarf: 0xc24d33 }), route: [{ x: 10, z: -38.8 }, { x: 31, z: -38.8 }], pace: 1.4, height: 1.01 },
-  { outfit: coat(0xc9693a, 0x17120f, 0x9a6240, { pack: 0x2f7f86, hat: 0x3a4a55 }), route: inMarket([6, -1.4], [1, 5.4], [-5.2, 1.6], [-1.6, -5.8]), pace: 1.2, height: 1 },
-  { outfit: coat(0x5b5872, 0x3a2418, 0xe0ab80, { bun: true }), route: inMarket([-1.8, 6.2], [6, 3.4], [6.2, -2]), pace: 1.1, height: 0.96 },
-  { outfit: coat(0xb8472f, 0x1d1716, 0xd99a6c), route: inMarket([9, 1.5], [7.8, 7.4], [6.8, 3.4]), pace: 1, height: 1.03 },
-];
-/** People who stay put: one behind each counter, and a few customers. */
-const STANDING: { outfit: Outfit; at: Vec; face: number }[] = [
-  ...STALLS.map((s, i) => ({
-    outfit: { top: s.color, legs: 0x37333f, shoes: 0x2a2429, hair: [0x2a1d1a, 0x17120f, 0x5b3522][i % 3], skin: [0xd99a6c, 0x8a5637, 0xe0ab80, 0xb97a52][i % 4], hat: i % 2 ? 0xe8dcc8 : undefined, bun: i % 3 === 0 },
-    at: s.keeper, face: s.side === "x" ? Math.PI / 2 : 0,
-  })),
-  ...SHOPPERS.map((s, i) => ({ outfit: [coat(0x6b4a34, 0x17120f, 0xc98d63, { hat: 0xc98a3c }), coat(0x35757a, 0x2a1d1a, 0x8a5637, { pack: 0x5b3a30 }), coat(0x4a4a5c, 0x6b3b22, 0xe0ab80, { bun: true })][i], at: s, face: s.face })),
-];
+export type GameHud = { fps(value: number): void; moved(): void; near(place: Place | null): void; open(place: Place): void; stick(s: { x: number; y: number; dx: number; dy: number } | null): void; sprint(on: boolean): void; view(low: boolean): void; ride(news: string | null): void; aboard(on: boolean): void };
 
-export type GameHud = { fps(value: number): void; moved(): void; near(place: Place | null): void; open(place: Place): void; stick(s: { x: number; y: number; dx: number; dy: number } | null): void };
+type Walker = { who: Person; route: Vec[]; next: number; pace: number };
+
+/** A train trip: waiting on the platform, stepping aboard, then riding. */
+type Ride = { id: StopId; name: string; phase: "wait" | "board" | "go"; t: number; zoom: number; low: boolean };
+
+/** A trip in the speeder: it flies in, you jump in, it flies there, you jump out, and it leaves. */
+type Hop = { to: Vec; face: number; place?: Place; phase: "come" | "in" | "go" | "out" | "away"; t: number; from: THREE.Vector3; over: THREE.Vector3; metres: number; lag: THREE.Vector3 };
+
+/** A go on a fairground ride: up the steps, wait for a seat, climb in, go round, climb out and walk back. */
+type Trip = { id: RideId; ride: Ridable; phase: "walk" | "wait" | "in" | "go" | "out" | "back"; t: number; next: number; zoom: number; low: boolean };
+
+/** The room an easter egg's sign takes up. Matches .sign-egg in city.css. */
+const EGG_SIGN = { beside: "(min-aspect-ratio: 6/5) and (min-width: 700px)", width: 560, share: 0.46, gap: 40, below: 0.46 };
+const LAND_FROM = 26, LAND_TIME = 3.2, SEAT_Y = 0.2;
 
 export class CityGame {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private view: PixelView;
   private lights: CityLights;
-  private world: { update(dt: number): void };
+  private world: ReturnType<typeof buildWorld>;
+  private obstacles: Obstacles;
+  /** Seconds into the landing, or null once the visitor has stepped out. */
+  private landing: number | null = 0;
+  private ride: Ride | null = null;
+  private hop: Hop | null = null;
+  private trip: Trip | null = null;
+  private speeder: ReturnType<typeof speeder>;
+  private sprint = false;
+  private calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   private player = new Character(PLAYER);
   private pos: Vec = { ...SPAWN };
   private vel: Vec = { x: 0, z: 0 };
   private face = Math.PI * 0.95;
   private look = new THREE.Vector3(SPAWN.x, 0.9, SPAWN.z);
+  /** The easter egg being shown off, and how far through its glide the camera is. */
+  private shown: Place | null = null;
+  private glide = 0;
+  /** Where the camera really looks: `look`, or part of the way over to an easter egg. */
+  private eye = new THREE.Vector3();
+  private ahead = new THREE.Vector3();
+  private middle = new THREE.Vector3();
+  private spin = new THREE.Quaternion();
+  private people: People;
   private walkers: Walker[];
+  private play: ReturnType<typeof games>;
+  private live: ReturnType<typeof life>;
+  /** Whoever is in the old quarter, and puts an umbrella up when it rains there. */
+  private drenched: Person[];
+  private time = 0;
   private near: Place | null = null;
   private paused = false;
   private marker: THREE.Mesh;
@@ -75,19 +97,17 @@ export class CityGame {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.lights = new CityLights(this.scene, SUNSET);
-    this.world = buildWorld(this.scene, this.lights.lamps);
+    const ship = pickShip(), hull = SHIP_OBSTACLES[ship];
+    this.world = buildWorld(this.scene, this.lights, ship, this.calm);
+    this.obstacles = { boxes: [...OBSTACLES.boxes, ...hull.boxes], circles: [...OBSTACLES.circles, ...hull.circles] };
     this.scene.add(this.player.root);
-    this.walkers = WALKERS.map(({ outfit, route, pace, height }) => {
-      const who = new Character(outfit, height);
-      this.scene.add(who.root);
-      return { who, route, pace, next: 1, pos: { ...route[0] }, face: 0, speed: 0 };
-    });
-    this.scene.add(statues(STANDING.map(({ outfit, at, face }) => {
-      const who = new Character(outfit, 1);
-      who.root.position.set(at.x, 0, at.z);
-      who.root.rotation.y = face;
-      return who;
-    })));
+    this.speeder = speeder(this.scene, this.lights.lamps);
+    this.people = new People(this.scene);
+    this.walkers = WALKERS.map(({ outfit, route, pace, height }) => ({ who: this.people.add(outfit, height).at(route[0].x, route[0].z), route, pace, next: 1 }));
+    for (const { outfit, at, face } of STANDING) this.people.add(outfit).at(at.x, at.z, face);
+    this.play = games(this.scene, this.lights.lamps, this.people, () => this.world.park.blaze());
+    this.live = life(this.scene, this.lights.lamps, this.people);
+    this.drenched = this.people.all.filter((p) => p.x > QUARTER.x0 && p.x < QUARTER.x1 && p.z > QUARTER.z0 && p.z < QUARTER.z1);
     this.marker = new THREE.Mesh(
       new THREE.RingGeometry(0.2, 0.3, 20).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0xfff2d8, transparent: true, depthWrite: false }),
@@ -97,6 +117,14 @@ export class CityGame {
     this.scene.add(this.marker);
 
     this.view = new PixelView(this.renderer, box, this.lights.haze);
+    this.view.sun = this.lights.from;
+    if (this.calm) this.landing = null;
+    else {
+      this.world.fly(LAND_FROM);
+      this.player.root.visible = false;
+      this.view.zoom = 21;
+      this.look.set(SHIP.x, 0.9 + LAND_FROM * 0.6, SHIP.z);
+    }
     this.resizer = new ResizeObserver(() => this.view.resize());
     this.resizer.observe(box);
     this.listen();
@@ -107,13 +135,362 @@ export class CityGame {
     this.view.zoom = Math.min(23, Math.max(6, this.view.zoom * by));
   }
 
+  /** Swaps between the overhead view and the lower one that looks out over the city. */
+  switchView() {
+    const low = (this.view.low = !this.view.low);
+    this.lights.reach(low ? 42 : 27);
+    this.hud.view(low);
+  }
+
+  /** Turns the view a step, one way or the other. */
+  turn(by: 1 | -1) {
+    this.view.turn(by, this.calm);
+  }
+
   /** Stops the visitor while they read a panel; the city keeps moving behind it. */
-  pause(on: boolean) {
-    this.paused = on;
+  pause(place: Place | null) {
+    const on = (this.paused = !!place);
+    if (place?.shot) this.shown = place;
+    // Keep the visitor in view beside the sign, where there's room for both.
+    this.view.aside = on && !place?.shot && this.box.clientWidth > 1000 ? 0.18 : 0;
     this.keys.clear();
     this.goal = null;
     this.mouseDown = false;
     if (this.stick) this.setStick(null);
+  }
+
+  /** Opens whatever the visitor is standing by, gets them on a ride, or lets them off one. */
+  use() {
+    if (this.trip) this.getOff();
+    else if (this.near?.kind === "ride") this.getOn(this.near.id as RideId);
+    else if (this.near) this.hud.open(this.near);
+  }
+
+  private getOn(id: RideId) {
+    const ride = this.world.rides[id];
+    ride.call();
+    this.trip = { id, ride, phase: "walk", t: 0, next: 0, zoom: this.view.zoom, low: this.view.low };
+    this.world.signs.aboard = true;
+    this.near = null;
+    this.goal = null;
+    this.marker.visible = false;
+    this.vel = { x: 0, z: 0 };
+    this.mouseDown = false;
+    if (this.stick) this.setStick(null);
+    this.hud.near(null);
+    this.hud.aboard(true);
+    this.hud.ride(RIDES[id].news);
+  }
+
+  /** Off the ride early. In mid-air that means straight back to where they got on. */
+  private getOff() {
+    const r = this.trip!;
+    if (r.phase === "walk" || r.phase === "wait") { r.ride.free(); r.phase = "back"; r.next = Math.max(0, r.next - 1); this.hud.ride(null); this.hud.aboard(false); }
+    else if (r.phase === "go") this.endTrip();
+  }
+
+  private endTrip() {
+    const r = this.trip!;
+    r.ride.free();
+    this.sitBack(r);
+    this.world.signs.aboard = false;
+    this.trip = null;
+    this.player.seated = this.player.whoop = false;
+    this.player.root.rotation.set(0, Math.PI / 4, 0);
+    this.arrive(RIDES[r.id].spot, Math.PI / 4);
+    this.hud.ride(null);
+    this.hud.aboard(false);
+  }
+
+  /** The view goes back to how it was before the ride. */
+  private sitBack(r: Trip) {
+    if (r.phase !== "go") return;
+    this.view.zoom = r.zoom;
+    if (this.view.low !== r.low) this.switchView();
+  }
+
+  private moveTrip(dt: number) {
+    const r = this.trip!, who = this.player.root, { steps, spot, zoom } = RIDES[r.id], seat = r.ride.seat, top = steps[steps.length - 1];
+    r.t += dt;
+    let rate = 7;
+    // The coaster is seen from its far side, where the big wheel isn't in the way.
+    if (!this.calm && r.id === "coaster" && ["walk", "wait", "in"].includes(r.phase)) this.view.orbit = turn(this.view.orbit, Math.PI / 4 + 0.6, ease(2.2, dt));
+    if (r.phase === "walk" || r.phase === "back") {
+      const to = r.phase === "walk" ? steps[r.next] : r.next < 0 ? { ...spot, y: 0 } : steps[r.next], way = this.ahead.set(to.x, to.y, to.z).sub(who.position), d = way.length(), by = 2.6 * dt;
+      if (Math.hypot(way.x, way.z) > 0.02) this.face = turn(this.face, Math.atan2(way.x, way.z), ease(11, dt));
+      if (d > by) who.position.addScaledVector(way, by / d);
+      else {
+        who.position.set(to.x, to.y, to.z);
+        if (r.phase === "walk") { if (++r.next === steps.length) { r.phase = "wait"; r.next--; } }
+        else if (--r.next < -1) { const face = this.face; this.endTrip(); this.face = face; who.rotation.y = face; return; }
+      }
+      who.rotation.set(0, this.face, 0);
+      this.player.update(dt, 2.6);
+    } else if (r.phase === "wait") {
+      const at = seat.getWorldPosition(this.ahead);
+      this.face = turn(this.face, Math.atan2(at.x - who.position.x, at.z - who.position.z), ease(6, dt));
+      who.rotation.set(0, this.face, 0);
+      this.player.update(dt, 0);
+      if (r.ride.state === "ready") { r.phase = "in"; r.t = 0; }
+    } else if (r.phase === "in" || r.phase === "out") {
+      const f = Math.min(1, r.t / (HOP * 1.4)), e = r.phase === "in" ? f : 1 - f;
+      seat.getWorldPosition(this.ahead);
+      who.position.set(top.x, top.y, top.z).lerp(this.ahead, e);
+      who.position.y += Math.sin(f * Math.PI) * 0.45;
+      seat.getWorldQuaternion(this.spin);
+      who.quaternion.setFromAxisAngle(this.ahead.set(0, 1, 0), this.face).slerp(this.spin, e);
+      this.player.seated = e > 0.55;
+      this.player.update(dt, 0);
+      if (f === 1 && r.phase === "in") {
+        r.phase = "go";
+        r.ride.go();
+        r.zoom = this.view.zoom;
+        r.low = this.view.low;
+        this.view.zoom = zoom;
+        // The lower view is the one with the ocean and the skyline in it.
+        if (!r.low) this.switchView();
+        this.hud.ride(null);
+      } else if (f === 1) { r.phase = "back"; r.next = steps.length - 2; r.ride.free(); this.hud.aboard(false); }
+    } else {
+      const was = who.position.y;
+      seat.getWorldPosition(who.position);
+      seat.getWorldQuaternion(who.quaternion);
+      this.player.whoop = r.id !== "wheel" && (who.position.y - was) / dt < -2.2;
+      this.player.update(dt, 0);
+      rate = r.id === "tower" ? 26 : 9;
+      if (!this.calm && r.id === "wheel") this.view.orbit = THREE.MathUtils.smootherstep(r.ride.progress, 0.04, 0.96) * Math.PI * 2;
+      // Round to the side of the tower they're sitting on.
+      if (!this.calm && r.id === "tower") this.view.orbit += (-0.6 - this.view.orbit) * ease(1.4, dt);
+      // Follows the coaster from behind and a little to one side.
+      if (!this.calm && r.id === "coaster" && r.ride.progress > 0.02 && r.ride.progress < 0.93) {
+        const on = this.ahead.set(0, 0, 1).applyQuaternion(who.quaternion);
+        this.view.orbit = turn(this.view.orbit, Math.atan2(-on.x, -on.z) + 0.6 - Math.PI / 4, ease(1.7, dt));
+      }
+      if (r.ride.state === "back") { this.sitBack(r); this.player.whoop = false; this.face = Math.atan2(spot.x - top.x, spot.z - top.z) || Math.PI / 4; r.phase = "out"; r.t = 0; }
+    }
+    this.look.lerp(this.ahead.set(who.position.x, who.position.y + 0.9, who.position.z), ease(rate, dt));
+  }
+
+  /** Sends the speeder to take the visitor to a district, or to a place whose sign then opens. */
+  visit(id: string) {
+    const place = PLACES.find((p) => p.id === id), district = DISTRICTS.find((d) => d.id === id), spot = place?.drop ?? place?.spot ?? district?.spot;
+    if (!spot) return;
+    if (this.landing !== null) this.touchDown();
+    if (place && this.near === place && !this.ride && !this.flying) { this.hud.open(place); return; }
+    this.pause(null);
+    const to = { ...spot }, face = place ? Math.atan2(place.icon.x - spot.x, place.icon.z - spot.z) : Math.PI / 4, metres = Math.hypot(to.x - this.pos.x, to.z - this.pos.z);
+    // Already in the air, or on a train: the speeder turns off from wherever that is.
+    const aloft = this.flying && this.hop!.phase !== "come", train = !!this.ride && this.ride.phase !== "wait", perch = this.trip && ["in", "go", "out"].includes(this.trip.phase) ? this.player.root.position.clone() : null, riding = train || !!perch;
+    this.endRide();
+    if (this.trip) this.endTrip();
+    if (this.calm || (!aloft && !riding && metres < 3)) { this.setDown({ to, face, place }); return; }
+    const car = this.speeder.group;
+    this.near = null;
+    this.goal = null;
+    this.hud.near(null);
+    this.hud.ride(`Flying to ${place?.name ?? district?.name ?? "Experience"}`);
+    // It pulls up beside the visitor, on the side with a clear way in.
+    const r = this.view.right, beside = (p: Vec) => new THREE.Vector3(p.x + r.x * 1.7, heightAt(p) + 0.25, p.z + r.z * 1.7);
+    this.hop = { to, face, place, phase: "come", t: 0, from: new THREE.Vector3(), over: beside(this.pos), metres, lag: new THREE.Vector3() };
+    if (aloft || riding) {
+      if (perch) car.position.copy(perch);
+      else if (riding) car.position.set(this.look.x, DECK_Y + 2.5, this.look.z);
+      this.takeOff();
+    } else {
+      this.hop.from.copy(this.hop.over).addScaledVector(r, -26).add(new THREE.Vector3(r.z * 9, 9, -r.x * 9));
+      car.position.copy(this.hop.from);
+      car.rotation.set(0, Math.atan2(r.x, r.z), 0);
+    }
+    car.visible = true;
+  }
+
+  /** True until the visitor is back on their feet; after that the speeder is only flying away. */
+  private get flying() { return !!this.hop && this.hop.phase !== "away"; }
+
+  private takeOff() {
+    const h = this.hop!, r = this.view.right;
+    h.phase = "go";
+    h.t = 0;
+    h.from = this.speeder.group.position.clone();
+    h.over = new THREE.Vector3(h.to.x + r.x * 1.7, heightAt(h.to) + 0.25, h.to.z + r.z * 1.7);
+    h.metres = Math.hypot(h.over.x - h.from.x, h.over.z - h.from.z);
+    h.lag = this.look.clone().sub(h.from);
+    this.player.seated = true;
+    this.player.root.visible = true;
+    // Every place was laid out to be seen from this side first.
+    this.view.straighten();
+  }
+
+  /** Puts the visitor on the ground where they asked to go. */
+  private setDown({ to, face, place }: Pick<Hop, "to" | "face" | "place">) {
+    this.player.seated = false;
+    this.player.root.rotation.set(0, face, 0);
+    this.arrive(to, face);
+    // After a full trip the camera is already on its way here.
+    if (this.hop?.phase !== "out") this.look.set(to.x, heightAt(to) + 0.9, to.z);
+    this.view.straighten();
+    this.hud.ride(null);
+    if (this.hop) { this.hop.phase = "away"; this.hop.t = 0; this.hop.from = this.speeder.group.position.clone(); }
+    if (place) this.hud.open(place);
+  }
+
+  /** Any key or click jumps to the end of the trip. */
+  private skip() {
+    const h = this.hop!;
+    // The press that chose the place doesn't count.
+    if (h.phase === "come" && h.t < 0.25) return;
+    this.setDown(h);
+    this.speeder.group.visible = false;
+    this.hop = null;
+  }
+
+  private fly(dt: number) {
+    const h = this.hop!, car = this.speeder.group, was = car.position.clone(), who = this.player.root;
+    h.t += dt;
+    if (h.phase === "come") {
+      const f = Math.min(1, h.t / COME), e = 1 - Math.pow(1 - f, 3);
+      car.position.lerpVectors(h.from, h.over, e);
+      this.face = turn(this.face, Math.atan2(car.position.x - this.pos.x, car.position.z - this.pos.z), ease(8, dt));
+      who.rotation.y = this.face;
+      this.player.update(dt, 0);
+      if (f === 1) { h.phase = "in"; h.t = 0; }
+    } else if (h.phase === "in" || h.phase === "out") {
+      // A jump over the side, in or out.
+      const f = Math.min(1, h.t / HOP), e = h.phase === "in" ? f : 1 - f, foot = h.phase === "in" ? this.pos : h.to, y = heightAt(foot);
+      who.position.set(foot.x + (car.position.x - foot.x) * e, y + (car.position.y + SEAT_Y - y) * e + Math.sin(f * Math.PI) * 0.7, foot.z + (car.position.z - foot.z) * e);
+      this.player.seated = e > 0.6;
+      who.rotation.set(0, h.phase === "in" ? car.rotation.y : turn(car.rotation.y, h.face, f), 0);
+      this.player.update(dt, 0);
+      if (h.phase === "out") this.look.lerp(this.ahead.set(foot.x, y + 0.9, foot.z), ease(9, dt));
+      if (f === 1) { if (h.phase === "in") this.takeOff(); else { this.setDown(h); return; } }
+    } else if (h.phase === "go") {
+      const f = Math.min(1, h.t / airTime(h.metres)), { along, up } = arc(f, h.metres);
+      car.position.lerpVectors(h.from, h.over, along);
+      car.position.y += up;
+      if (f === 1) { h.phase = "out"; h.t = 0; }
+    } else {
+      const f = Math.min(1, h.t / AWAY), r = this.view.right;
+      car.position.copy(h.from).addScaledVector(r, 34 * f * f);
+      car.position.x += r.z * 14 * f * f;
+      car.position.z -= r.x * 14 * f * f;
+      car.position.y += 15 * f * f;
+      if (f === 1) { car.visible = false; this.hop = null; return; }
+    }
+    // Nose into the turn, lifting as it climbs.
+    const v = car.position.clone().sub(was).divideScalar(dt), flat = Math.hypot(v.x, v.z);
+    const yaw = flat > 1.5 ? turn(car.rotation.y, Math.atan2(v.x, v.z), ease(7, dt)) : car.rotation.y, bank = flat > 1.5 ? Math.sin(Math.atan2(v.x, v.z) - car.rotation.y) : 0;
+    car.rotation.y = yaw;
+    car.rotation.x += (Math.max(-0.5, Math.min(0.4, -Math.atan2(v.y, flat + 6))) - car.rotation.x) * ease(8, dt);
+    car.rotation.z += (-bank * 0.7 - car.rotation.z) * ease(8, dt);
+    car.position.y += h.phase === "go" || h.phase === "away" ? 0 : Math.sin(this.time * 5) * 0.012;
+    this.speeder.burn(v.length(), this.time);
+    if (h.phase !== "go") return;
+    who.position.copy(car.position).add(this.ahead.set(0, SEAT_Y, 0).applyEuler(car.rotation));
+    who.rotation.copy(car.rotation);
+    this.player.update(dt, 0);
+    // The camera closes in on the speeder and then keeps up with it exactly, so it can't leave a narrow screen.
+    this.look.copy(car.position).add(h.lag.multiplyScalar(1 - ease(5, dt)));
+  }
+
+  /** Glides the camera over to an easter egg while its sign is up, and back again after. */
+  private present(dt: number) {
+    const place = this.shown, shot = place?.shot;
+    this.eye.copy(this.look);
+    if (!place || !shot) return;
+    this.glide = this.calm ? Number(this.paused) : THREE.MathUtils.clamp(this.glide + (this.paused ? dt / 1.1 : -dt / 0.8), 0, 1);
+    const on = (this.view.shot.on = THREE.MathUtils.smootherstep(this.glide, 0, 1));
+    this.world.signs.frame(place.id, on, Math.min(1, this.view.shot.zoom / 15));
+    if (!this.glide) { this.shown = null; return; }
+    this.eye.lerp(place.id === "dragon" && !this.calm ? this.world.dragon : this.ahead.set(shot.x, shot.y, shot.z), on);
+    // Fits it into the space the sign leaves free, which is to its left or above it.
+    const { clientWidth: W, clientHeight: H } = this.box, side = window.matchMedia(EGG_SIGN.beside).matches;
+    const sign = Math.min(EGG_SIGN.width, W * EGG_SIGN.share) + EGG_SIGN.gap, top = 76;
+    const w = side ? W - sign : W, h = side ? H : H * EGG_SIGN.below - top;
+    // The lower view takes in more at the same zoom, so it moves closer.
+    this.view.shot.zoom = Math.min(32, shot.w * Math.max(H / w, (0.7 * H) / h)) * (this.view.low ? 0.78 : 1);
+    this.view.shot.aside = side ? sign / W / 2 : 0;
+    this.view.shot.raise = side ? 0 : 0.5 - (top + h / 2) / H;
+  }
+
+  /** Marks these easter eggs as found, with a cheer for a new one. */
+  found(ids: string[], fresh?: string) {
+    this.world.signs.mark(ids);
+    if (fresh && !this.calm) this.world.signs.cheer(fresh);
+  }
+
+  /** Calls a train to this platform, to ride to another stop. */
+  travel(id: StopId) {
+    const stop = STOPS.find((s) => s.id === id), here = placeNear(this.pos);
+    if (!stop || this.flying || (this.ride && this.ride.phase !== "wait") || here?.kind !== "train") return;
+    this.pause(null);
+    if (this.calm) { this.arrive(stop.spot, Math.PI / 4); this.look.set(stop.spot.x, DECK_Y + 0.9, stop.spot.z); return; }
+    this.world.trains.summon(here.id);
+    this.ride = { id, name: stop.name, phase: "wait", t: 0, zoom: this.view.zoom, low: this.view.low };
+    this.hud.ride(`Your train to ${stop.name} is on its way`);
+  }
+
+  private arrive(at: Vec, face: number) {
+    this.pos = { ...at };
+    this.vel = { x: 0, z: 0 };
+    this.face = face;
+    this.player.root.visible = true;
+    this.player.root.position.set(at.x, heightAt(at), at.z);
+  }
+
+  private endRide() {
+    if (!this.ride) return;
+    // The ride is seen from the lower view, for the skyline. Afterwards it goes back to how it was.
+    if (this.ride.phase === "go") { this.view.zoom = this.ride.zoom; if (this.view.low !== this.ride.low) this.switchView(); }
+    this.ride = null;
+    this.world.trains.release();
+    this.hud.ride(null);
+  }
+
+  private moveRide(dt: number) {
+    const r = this.ride!, { trains } = this.world;
+    r.t += dt;
+    if (r.phase === "wait") {
+      // Walking off the platform calls the trip off.
+      if (stepHeight(this.pos) < DECK_Y) { this.endRide(); return; }
+      if (trains.here) { r.phase = "board"; r.t = 0; this.goal = null; this.near = null; this.hud.near(null); this.hud.ride(`Next stop: ${r.name}`); }
+      return;
+    }
+    const spot = trains.spot!;
+    if (r.phase === "board") {
+      // A couple of steps to the doors.
+      const x = spot.x - this.pos.x, z = spot.z - this.pos.z, across = Math.abs(spot.dx) > 0.5, d = Math.abs(across ? z : x), going = d > 1.15 && r.t < 1.4;
+      if (going) this.pos = across ? { x: this.pos.x, z: this.pos.z + Math.sign(z) * 2.2 * dt } : { x: this.pos.x + Math.sign(x) * 2.2 * dt, z: this.pos.z };
+      this.face = turn(this.face, across ? Math.atan2(0, z) : Math.atan2(x, 0), ease(12, dt));
+      this.player.root.position.set(this.pos.x, DECK_Y, this.pos.z);
+      this.player.root.rotation.y = this.face;
+      this.player.update(dt, going ? 2.2 : 0);
+      if (!going) { this.player.root.visible = false; trains.summon(r.id, true); r.zoom = this.view.zoom; r.low = this.view.low; this.view.zoom = 21; if (!r.low) this.switchView(); r.phase = "go"; r.t = 0; }
+      return;
+    }
+    const k = ease(5, dt);
+    this.look.x += (spot.x + spot.dx * spot.v * 0.35 - this.look.x) * k;
+    this.look.z += (spot.z + spot.dz * spot.v * 0.35 - this.look.z) * k;
+    this.look.y += (DECK_Y + 0.9 - this.look.y) * k;
+    if (r.t > 0.6 && trains.here) { this.arrive(STOPS.find((s) => s.id === r.id)!.spot, Math.PI / 4); this.endRide(); }
+  }
+
+  /** Brings the ship down onto the pad, then lets the visitor out. Any key or click skips it. */
+  private land(dt: number) {
+    this.landing! += dt;
+    const f = Math.min(1, this.landing! / LAND_TIME);
+    const height = LAND_FROM * Math.pow(1 - f, 2.4);
+    this.world.fly(height);
+    // Watch it come down, staying a little below it so the pad comes into view first.
+    this.look.set(SHIP.x + 2, 0.9 + height * 0.6, SHIP.z + 2);
+    if (f === 1) this.touchDown();
+  }
+
+  private touchDown() {
+    this.landing = null;
+    this.look.y = 0.9;
+    this.view.zoom = 15;
+    this.world.fly(0);
+    this.player.root.visible = true;
   }
 
   /** For checks: where the player is and what the graphics card is asked to draw. */
@@ -125,10 +502,16 @@ export class CityGame {
   private listen() {
     const o = { signal: this.stop.signal }, release = () => { this.keys.clear(); this.mouseDown = false; this.setStick(null); };
     window.addEventListener("keydown", (e) => {
+      if (this.landing !== null && !e.metaKey) this.touchDown();
       if (this.paused || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (this.flying) { if (!e.repeat) this.skip(); return; }
+      if (this.trip && (e.code === "KeyE" || e.code === "Escape")) { e.preventDefault(); if (!e.repeat) this.getOff(); return; }
       if (KEYS[e.code]) { e.preventDefault(); this.keys.add(e.code); this.goal = null; }
-      if (e.code.startsWith("Shift")) this.keys.add(e.code);
-      if (e.code === "KeyE" && this.near && !e.repeat) { e.preventDefault(); this.hud.open(this.near); return; }
+      if (e.code.startsWith("Shift") && !e.repeat) { this.sprint = !this.sprint; this.hud.sprint(this.sprint); }
+      if (e.code === "KeyE" && this.near && !e.repeat) { e.preventDefault(); this.use(); return; }
+      if (e.code === "KeyQ" && !e.repeat) this.turn(1);
+      if (e.code === "KeyR" && !e.repeat) this.turn(-1);
+      if (e.code === "KeyV" && !e.repeat) this.switchView();
       if (e.code === "Equal") this.zoom(0.85);
       if (e.code === "Minus") this.zoom(1 / 0.85);
     }, o);
@@ -142,6 +525,9 @@ export class CityGame {
     this.box.addEventListener("wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.0015)); }, { ...o, passive: false });
     this.box.addEventListener("pointerdown", (e) => {
       if (e.button || !e.isPrimary) return;
+      if (this.landing !== null) this.touchDown();
+      if (this.flying) { this.skip(); return; }
+      if (this.trip) return;
       this.box.setPointerCapture(e.pointerId);
       if (e.pointerType === "touch") this.setStick({ id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
       else { this.mouseDown = true; this.aim(e); }
@@ -163,14 +549,15 @@ export class CityGame {
   }
 
   private aim(e: PointerEvent) {
-    const p = this.view.ground(e.clientX, e.clientY);
+    // Platforms are above the ground, so a click on one means that height.
+    const high = this.view.ground(e.clientX, e.clientY, DECK_Y), p = stepHeight(high) === DECK_Y ? high : this.view.ground(e.clientX, e.clientY, stepHeight(this.pos) === DECK_Y ? DECK_Y : 0);
     this.goal = { x: p.x, z: p.z };
     this.stuck = 0;
   }
 
   /** The velocity the visitor is asking for, from keys, touch stick or a clicked spot. */
   private wish(): Vec {
-    let sx = 0, sy = 0, speed = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") ? RUN_SPEED : WALK_SPEED;
+    let sx = 0, sy = 0, speed = this.sprint ? RUN_SPEED : WALK_SPEED;
     for (const k of this.keys) if (KEYS[k]) { sx += KEYS[k][0]; sy += KEYS[k][1]; }
     if (this.stick) {
       sx = this.stick.dx; sy = -this.stick.dy;
@@ -187,14 +574,16 @@ export class CityGame {
     const n = Math.hypot(sx, sy);
     if (!n) return { x: 0, z: 0 };
     // Screen directions laid onto the ground, at the same walking speed whichever way you go.
-    const r = this.view.right, c = Math.SQRT1_2;
-    return { x: ((r.x * sx - c * sy) / n) * speed, z: ((r.z * sx - c * sy) / n) * speed };
+    const r = this.view.right;
+    return { x: ((r.x * sx + r.z * sy) / n) * speed, z: ((r.z * sx - r.x * sy) / n) * speed };
   }
 
   private movePlayer(dt: number) {
     const wish = this.wish(), before = this.pos;
     this.vel = steer(this.vel, wish, dt);
-    const obstacles = { boxes: OBSTACLES.boxes, circles: [...OBSTACLES.circles, ...this.walkers.map((w) => ({ ...w.pos, r: 0.3 }))] };
+    const obstacles = { boxes: this.obstacles.boxes, circles: [...this.obstacles.circles] }, y = this.player.root.position.y;
+    for (const o of this.people.all) if (Math.abs(o.x - before.x) < 3 && Math.abs(o.z - before.z) < 3 && Math.abs(o.y - y) < 1.2) obstacles.circles.push({ x: o.x, z: o.z, r: 0.3 });
+    for (const v of this.world.vans) obstacles.circles.push({ x: v.x, z: v.z, r: 1.35 });
     // Small steps, so a slow frame can't carry you through something thin.
     const steps = Math.max(1, Math.ceil((Math.hypot(this.vel.x, this.vel.z) * dt) / 0.15));
     let p = this.pos;
@@ -220,25 +609,28 @@ export class CityGame {
     this.player.root.rotation.y = this.face;
     this.player.update(dt, speed);
     this.marker.visible = !!this.goal;
-    if (this.goal) this.marker.position.set(this.goal.x, 0.04, this.goal.z);
+    if (this.goal) this.marker.position.set(this.goal.x, heightAt(this.goal) + 0.04, this.goal.z);
   }
 
   private moveWalkers(dt: number) {
-    for (const w of this.walkers) {
-      const to = w.route[w.next], x = to.x - w.pos.x, z = to.z - w.pos.z, d = Math.hypot(x, z);
-      if (d < 0.15) w.next = (w.next + 1) % w.route.length;
-      const px = this.pos.x - w.pos.x, pz = this.pos.z - w.pos.z, near = Math.hypot(px, pz);
+    for (const walk of this.walkers) {
+      const w = walk.who;
+      // Nobody can see people this far away, so they wait.
+      if (Math.abs(w.x - this.look.x) + Math.abs(w.z - this.look.z) > (this.view.low ? 120 : 70)) continue;
+      const to = walk.route[walk.next], x = to.x - w.x, z = to.z - w.z, d = Math.hypot(x, z);
+      if (d < 0.15) walk.next = (walk.next + 1) % walk.route.length;
+      const px = this.pos.x - w.x, pz = this.pos.z - w.z, near = Math.hypot(px, pz);
       const blocked = near < 1.3 && (px * x + pz * z) / (near * d || 1) > 0.3;
-      w.speed += ((blocked ? 0 : w.pace) - w.speed) * ease(7, dt);
+      w.speed += ((blocked ? 0 : walk.pace) - w.speed) * ease(7, dt);
       if (d > 0.01) {
-        w.pos.x += (x / d) * w.speed * dt;
-        w.pos.z += (z / d) * w.speed * dt;
+        w.x += (x / d) * w.speed * dt;
+        w.z += (z / d) * w.speed * dt;
+        if (w.x < SHORE.x1) w.y = heightAt(w);
         w.face = turn(w.face, blocked ? Math.atan2(px, pz) : Math.atan2(x, z), ease(6, dt));
       }
-      w.who.root.position.set(w.pos.x, 0, w.pos.z);
-      w.who.root.rotation.y = w.face;
-      w.who.update(dt, w.speed);
     }
+    const wet = this.world.rain.value > 0.12;
+    for (const p of this.drenched) p.umbrella = wet;
   }
 
   private frame = (now: number) => {
@@ -246,18 +638,41 @@ export class CityGame {
     const real = this.last ? (now - this.last) / 1000 : 1 / 60;
     this.last = now;
     const dt = Math.min(Math.max(real, 0.001), 0.05);
+    this.time += dt;
     this.moveWalkers(dt);
-    this.movePlayer(dt);
-    this.world.update(dt);
+    if (this.ride) this.moveRide(dt);
+    if (this.hop) this.fly(dt);
+    // Also true for the whole of a speeder trip: the visitor isn't the one steering.
+    const aboard = this.flying || !!this.trip || (!!this.ride && this.ride.phase !== "wait");
+    this.view.least = this.hop?.phase === "go" ? 24 : 0;
+    if (this.landing !== null) this.land(dt);
+    else if (!aboard) this.movePlayer(dt);
+    this.world.update(dt, this.pos, this.vel, [this.pos, ...this.walkers.map((w) => w.who)]);
+    // After the rides have moved, so the visitor stays in their seat.
+    if (this.trip) this.moveTrip(dt);
+    if (this.view.orbit && (!this.trip || this.trip.phase === "out" || this.trip.phase === "back")) { const o = turn(0, this.view.orbit, 1) * (1 - ease(3.5, dt)); this.view.orbit = Math.abs(o) < 0.002 ? 0 : o; }
+    this.play(this.time, dt, this.look);
+    this.live(this.time, dt, this.pos, this.look);
+    this.people.update(dt, this.look, this.view.low ? 115 : 44);
 
     // The camera trails slightly and looks a little ahead of where you're going.
     const k = ease(7, dt);
-    this.look.x += (this.pos.x + this.vel.x * 0.22 - this.look.x) * k;
-    this.look.z += (this.pos.z + this.vel.z * 0.22 - this.look.z) * k;
-    this.lights.follow(this.look);
+    if (!aboard && this.landing === null) {
+      this.look.x += (this.pos.x + this.vel.x * 0.22 - this.look.x) * k;
+      this.look.z += (this.pos.z + this.vel.z * 0.22 - this.look.z) * k;
+      // Some places are taller than the overhead view, so lift the camera to fit them in.
+      const rise = !this.view.low && this.view.forward.z < -0.1 ? this.near?.rise ?? 0 : 0;
+      if (rise) this.view.least = this.near?.wide ?? 21;
+      this.look.y += (stepHeight(this.pos) + (rise || 0.9) - this.look.y) * ease(5, dt);
+    }
+    this.present(dt);
+    // The lower view sees much further ahead than behind, so its shadows sit further forward.
+    this.lights.follow(this.view.low ? this.ahead.set(this.eye.x + this.view.right.z * 20, this.eye.y, this.eye.z - this.view.right.x * 20) : this.eye);
     this.renderer.info.autoReset = false;
     this.renderer.info.reset();
-    this.view.render(this.scene, this.look, ease(10, dt));
+    this.world.far.visible = this.view.horizon;
+    const out = this.player.root;
+    this.view.render(this.scene, this.eye, ease(10, dt), this.calm ? 1 : dt / 0.9, dt, out.visible ? this.middle.set(out.position.x, out.position.y + 0.9, out.position.z) : null);
     this.draws = this.renderer.info.render.calls;
 
     this.frames++;
@@ -274,7 +689,7 @@ export class CityGame {
     this.resizer.disconnect();
     this.view.dispose();
     this.scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
+      if (!(o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Line)) return;
       o.geometry.dispose();
       const m = o.material as THREE.MeshToonMaterial;
       m.map?.dispose();

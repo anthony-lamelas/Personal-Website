@@ -105,6 +105,7 @@ export class Kit {
   }
 
   geometry() {
+    if (!this.parts.length) return new THREE.BufferGeometry();
     const g = mergeGeometries(this.parts);
     this.parts.forEach((p) => p.dispose());
     this.parts = [];

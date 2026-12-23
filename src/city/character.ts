@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { myHead } from "./face";
 import { RUN_SPEED, ease } from "./movement";
 import { Kit, canvasTexture, toon } from "./toon";
 
 export type Outfit = { top: number; legs: number; shoes: number; hair: number; skin: number; coat?: boolean; turtles?: boolean; bun?: boolean; pack?: number; scarf?: number; hat?: number };
 
-export const PLAYER: Outfit = { top: 0x24232c, legs: 0x2c5fa6, shoes: 0xf4efe6, hair: 0x1d1716, skin: 0xd99a6c, turtles: true };
+export const PLAYER: Outfit = { top: 0x24232c, legs: 0x2c5fa6, shoes: 0xf4efe6, hair: 0x35231d, skin: 0xe2a884, turtles: true };
 
 const HIP = 0.86, THIGH = 0.42, SHIN = 0.38;
 
@@ -50,6 +50,11 @@ export class Character {
   private head = new THREE.Group();
   private legs: { hip: THREE.Group; knee: THREE.Group; foot: THREE.Group }[] = [];
   private arms: { shoulder: THREE.Group; elbow: THREE.Group }[] = [];
+  /** In the speeder or on a ride, knees bent. */
+  seated = false;
+  /** Hands in the air, while seated. */
+  whoop = false;
+  private hands = 0;
   private phase = 0;
   private stride = 0;
   private idle = Math.random() * 10;
@@ -106,7 +111,8 @@ export class Character {
       }
       if (o.scarf) k.add(new THREE.TorusGeometry(0.105, 0.05, 6, 12), o.scarf, { at: [0, 0.6, 0.01], turn: [Math.PI / 2, 0, 0] }).box(0.08, 0.32, 0.04, o.scarf, { at: [0.08, 0.42, 0.18] });
       if (o.pack) k.add(new RoundedBoxGeometry(0.32, 0.42, 0.2, 2, 0.06), o.pack, { at: [0, 0.3, -0.26] }).add(new RoundedBoxGeometry(0.22, 0.16, 0.08, 2, 0.03), o.pack, { at: [0, 0.2, -0.37] });
-      k.add(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 8), o.skin, { at: [0, 0.62, 0.01] });
+      if (o.turtles) k.add(new THREE.CylinderGeometry(0.088, 0.105, 0.17, 10), o.skin, { at: [0, 0.625, 0.005] });
+      else k.add(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 8), o.skin, { at: [0, 0.62, 0.01] });
     });
     if (o.turtles) {
       const arc = 2.1, map = turtlePrint(o.top);
@@ -130,6 +136,7 @@ export class Character {
     }
 
     this.head = joint(this.chest, 0, 0.78, 0.01, (k) => {
+      if (o.turtles) { myHead(k, o.skin, o.hair); return; }
       k.add(new THREE.SphereGeometry(0.175, 14, 10), o.skin, { scale: [0.94, 1.06, 0.98] });
       for (const s of [-1, 1]) {
         k.box(0.03, 0.045, 0.02, 0x1c1418, { at: [s * 0.062, -0.005, 0.168] });
@@ -143,17 +150,6 @@ export class Character {
       }
       k.add(new THREE.SphereGeometry(0.192, 14, 8, 0, 7, 0, 1.75), o.hair, { at: [0, 0.03, -0.025], turn: [-0.38, 0, 0] });
       if (o.bun) k.add(new THREE.SphereGeometry(0.085, 10, 8), o.hair, { at: [0, 0.23, -0.06] });
-      if (o.turtles) {
-        // Loose, messy tufts: a fringe, the sides, and a crown that leans every which way.
-        const light = 0x3a2b28;
-        for (let i = 0; i < 26; i++) {
-          const ring = i < 14 ? 0 : i < 22 ? 1 : 2, n = [14, 8, 4][ring], a = (i / n) * Math.PI * 2 + ring;
-          const r = [0.155, 0.105, 0.04][ring], y = [0.09, 0.165, 0.2][ring], out = [1.15, 0.7, 0.25][ring] + (i % 3) * 0.12;
-          k.add(new THREE.ConeGeometry(0.055, 0.15 + (i % 4) * 0.018, 5), i % 5 === 0 ? light : o.hair, {
-            at: [Math.sin(a) * r, y + (i % 2) * 0.012, Math.cos(a) * r - 0.02], turn: [Math.cos(a) * out, 0, -Math.sin(a) * out],
-          });
-        }
-      }
     });
 
     for (const s of [-1, 1]) {
@@ -166,6 +162,11 @@ export class Character {
           .add(new THREE.CylinderGeometry(0.066, 0.066, 0.05, 10), 0x15131a, { at: [0, -0.235, 0] })
           .add(new THREE.SphereGeometry(0.06, 8, 6), o.skin, { at: [0, -0.28, 0.005], scale: [0.85, 1.15, 1] }));
       this.arms.push({ shoulder, elbow });
+    }
+    if (o.turtles) {
+      // Broad shoulders. The head sits on them at its own size, a little wide.
+      this.chest.scale.set(1.15, 1.02, 1.1);
+      this.head.scale.set(1.08 / 1.15, 0.96 / 1.02, 1.02 / 1.1);
     }
   }
 
@@ -196,33 +197,21 @@ export class Character {
       knee.rotation.x = (0.08 + lift * (0.75 + run * 0.65)) * m;
       foot.rotation.x = -(hip.rotation.x + knee.rotation.x + this.lean) * 0.65;
     });
+    if (this.seated) {
+      this.body.position.y = 0.42;
+      for (const { hip, knee, foot } of this.legs) { hip.rotation.x = -1.45; knee.rotation.x = 1.1; foot.rotation.x = 0; }
+    }
+    this.hands += (Number(this.whoop) - this.hands) * ease(9, dt);
+    const up = this.hands;
     this.arms.forEach(({ shoulder, elbow }, i) => {
       const s = Math.sin(this.phase + (i + 1) * Math.PI);
       const side = i ? 1 : -1;
       shoulder.rotation.set(-s * swing * 0.85 + 0.04, 0, side * (0.13 + 0.02 * Math.sin(this.idle * 1.9)));
       elbow.rotation.x = -(0.16 + m * 0.2 + run * 1.05 + Math.max(0, s) * 0.2 * m);
+      if (this.seated) { shoulder.rotation.set(-1.05 - up * 1.75, 0, side * (0.1 + up * 0.2)); elbow.rotation.x = -0.45 + up * 0.3; }
     });
     this.chest.position.y = breathe;
     this.chest.rotation.y = -Math.sin(this.phase) * 0.13 * m;
     this.head.rotation.set(-this.lean * 0.7, Math.sin(this.phase) * 0.06 * m + Math.sin(this.idle * 0.5) * 0.18 * (1 - m), 0);
   }
-}
-
-/** Freezes people who never move into one mesh, which is far cheaper to draw than jointed bodies. */
-export function statues(people: Character[]) {
-  const parts: THREE.BufferGeometry[] = [];
-  let material: THREE.Material | undefined;
-  for (const who of people) {
-    who.update(1 / 60, 0);
-    who.root.updateMatrixWorld(true);
-    who.root.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      material ??= o.material;
-      parts.push(o.geometry.applyMatrix4(o.matrixWorld));
-    });
-  }
-  const mesh = new THREE.Mesh(mergeGeometries(parts), material);
-  parts.forEach((p) => p.dispose());
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
 }
