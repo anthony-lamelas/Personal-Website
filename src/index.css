@@ -230,20 +230,6 @@
       100% 100%, 0 100%
     );
   }
-  .pixel-cover canvas {
-    @apply absolute inset-0 h-full w-full;
-    image-rendering: pixelated;
-    transition: opacity 0.35s steps(4);
-  }
-  .pixel-card:is(:hover, :focus-within) .pixel-cover canvas {
-    opacity: 0;
-  }
-  /* Without a pointer there is no way to sharpen it, so show the real image */
-  @media (hover: none) {
-    .pixel-cover canvas {
-      display: none;
-    }
-  }
 
   .pixel-cursor {
     display: inline-block;
