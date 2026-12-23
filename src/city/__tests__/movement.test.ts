@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { resolve, steer, turn, WALK_SPEED } from "../movement";
-import { projects } from "@/data/projects";
-import { FOUNTAIN, OBSTACLES, PLACES, POOL, SPAWN, WALKABLE, heightAt, placeNear } from "../layout";
+import { CHATS, STANDING, WALKERS } from "../crowd";
+import { DISTRICTS, MARKET, OBSTACLES, PLACES, POOL, SPAWN, WALKABLE, heightAt, placeNear } from "../layout";
+import { DECK_Y, LENGTH, STOPS, railAt, shorter, stepHeight } from "../rail";
 
 const none = { circles: [], boxes: [] };
 const pad = { circles: [{ x: 0, z: 0, r: 10 }], rects: [{ x0: -3, x1: 3, z0: -30, z1: -8 }] };
@@ -55,17 +56,7 @@ describe("city movement", () => {
     for (const place of PLACES) {
       const { x, z } = place.spot;
       expect(resolve(place.spot, 0.32, WALKABLE, OBSTACLES), place.id).toEqual(place.spot);
-      expect(placeNear(place.spot)).toBe(place);
-      if (place.kind !== "experience") {
-        // Round the fountain on the ring between it and the stalls.
-        const a = Math.atan2(z - FOUNTAIN.z, x - FOUNTAIN.x), turnBy = Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI));
-        const ring = [1, 2, 3, 4, 5, 6].map((i): [number, number] => {
-          const t = Math.PI + (turnBy * i) / 6;
-          return [FOUNTAIN.x + Math.cos(t) * 4.6, FOUNTAIN.z + Math.sin(t) * 4.6];
-        });
-        walk({ x: 31.5, z: -37.8 }, ...ring, [x, z]);
-      }
-      if (place.kind === "project") expect(projects.some((p) => p.id === place.id), place.id).toBe(true);
+      expect(placeNear(place.spot)?.id, place.id).toBe(place.id);
     }
   });
 
@@ -75,5 +66,50 @@ describe("city movement", () => {
     expect(heightAt({ x: 0, z: POOL.z })).toBe(0);
     const wet = resolve({ x: POOL.x, z: POOL.z + POOL.r + 0.4 }, 0.32, WALKABLE, OBSTACLES);
     expect(Math.hypot(wet.x - POOL.x, wet.z - POOL.z)).toBeGreaterThan(POOL.r + 0.6);
+  });
+
+  const free = (p: { x: number; z: number }, r = 0.2) => { const q = resolve(p, r, WALKABLE, OBSTACLES); return Math.hypot(p.x - q.x, p.z - q.z) < 0.01; };
+
+  it("puts you on clear ground in every district on the menu", () => {
+    expect(DISTRICTS.filter((d) => !free(d.spot, 0.32)).map((d) => d.id)).toEqual([]);
+  });
+
+  it("keeps everyone who lives here on the ground and out of the furniture", () => {
+    const bad: string[] = [];
+    WALKERS.forEach(({ route }, n) => route.forEach((a, i) => {
+      const b = route[(i + 1) % route.length], d = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let s = 0; s <= d; s += 0.25) {
+        const p = { x: a.x + ((b.x - a.x) * s) / (d || 1), z: a.z + ((b.z - a.z) * s) / (d || 1) };
+        if (!free(p)) { bad.push(`walker ${n} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`); break; }
+      }
+    }));
+    // Stallholders and shoppers lean right into the stalls.
+    STANDING.forEach(({ at }) => { if (Math.hypot(at.x - MARKET.x, at.z - MARKET.z) < MARKET.r) return; if (!free(at)) bad.push(`standing at ${at.x},${at.z}`); });
+    CHATS.forEach(([x, z]) => { if (!free({ x, z }, 0.7)) bad.push(`chat at ${x},${z}`); });
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("the railway", () => {
+  it("is one smooth closed loop", () => {
+    for (let s = 0; s < LENGTH; s += 0.5) {
+      const a = railAt(s), b = railAt((s + 0.5) % LENGTH);
+      expect(Math.hypot(b.x - a.x, b.z - a.z), `at ${s}`).toBeCloseTo(0.5, 1);
+      expect(Math.hypot(a.dx, a.dz)).toBeCloseTo(1);
+    }
+  });
+
+  it("takes the shorter way round", () => {
+    expect(shorter(10, 30)).toBeCloseTo(20);
+    expect(shorter(10, LENGTH - 10)).toBeCloseTo(-20);
+  });
+
+  it("stops beside every platform, with steps down to the ground", () => {
+    for (const stop of STOPS) {
+      const rail = railAt(stop.s);
+      expect(Math.hypot(rail.x - stop.spot.x, rail.z - stop.spot.z), stop.id).toBeLessThan(4);
+      expect(stepHeight(stop.spot), stop.id).toBe(DECK_Y);
+      expect(stepHeight(stop.base), stop.id).toBeLessThan(0.05);
+    }
   });
 });

@@ -8,31 +8,34 @@ const ring = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry 
 
 /** Drawn on a 64 by 64 grid. */
 const ICONS: Record<string, Draw> = {
-  ontime(c) { c.strokeRect(19, 15, 26, 28); c.strokeRect(24, 20, 16, 9); c.fillRect(23, 35, 5, 4); c.fillRect(36, 35, 5, 4); line(c, [[24, 43], [18, 50]]); line(c, [[40, 43], [46, 50]]); line(c, [[21, 47], [43, 47]]); },
-  fedspend(c) { for (const [x, n] of [[24, 3], [40, 5]]) for (let i = 0; i < n; i++) ring(c, x, 45 - i * 6, 8, 3.5); },
-  sleepgap(c) { c.beginPath(); c.arc(31, 32, 15, 0.9, 5.4); c.arc(38, 27, 12, 4.6, 1.75, true); c.closePath(); c.fill(); },
-  "rl-hls"(c) { c.strokeRect(21, 21, 22, 22); c.fillRect(27, 27, 10, 10); for (const p of [25, 32, 39]) { line(c, [[p, 21], [p, 14]]); line(c, [[p, 43], [p, 50]]); line(c, [[21, p], [14, p]]); line(c, [[43, p], [50, p]]); } },
-  paddleprompt(c) { c.lineWidth = 4; line(c, [[42, 14], [27, 41]]); c.beginPath(); c.ellipse(24, 45, 5, 9, 0.5, 0, 7); c.fill(); line(c, [[38, 12], [46, 16]]); },
-  "science-qa"(c) { for (const t of [0, 1.05, 2.1]) ring(c, 32, 32, 19, 7, t); c.beginPath(); c.arc(32, 32, 3.5, 0, 7); c.fill(); },
   board(c) { for (let i = 0; i < 9; i++) c.fillRect(17 + (i % 3) * 11, 17 + Math.floor(i / 3) * 11, 8, 8); },
   experience(c) { c.strokeRect(15, 24, 34, 22); line(c, [[25, 24], [25, 17], [39, 17], [39, 24]]); line(c, [[15, 34], [49, 34]]); c.fillRect(29, 31, 6, 7); },
 };
 
+const KINDS: Record<string, Draw> = {
+  about(c) { c.beginPath(); c.arc(32, 24, 8, 0, 7); c.fill(); c.beginPath(); c.arc(32, 50, 15, Math.PI, 0); c.fill(); },
+  education(c) { c.beginPath(); c.moveTo(12, 27); c.lineTo(32, 18); c.lineTo(52, 27); c.lineTo(32, 36); c.fill(); line(c, [[21, 33], [21, 42], [32, 47], [43, 42], [43, 33]]); line(c, [[49, 29], [49, 42]]); },
+  contact(c) { c.strokeRect(15, 21, 34, 23); line(c, [[16, 23], [32, 35], [48, 23]]); },
+  belen(c) { ring(c, 32, 32, 16); for (const t of [0, 2.09, 4.19]) { c.beginPath(); c.arc(32 + Math.cos(t) * 15, 32 + Math.sin(t) * 15, 15, t + 1.95, t + 3.7); c.stroke(); } },
+  box(c) { c.strokeRect(17, 24, 30, 22); line(c, [[17, 24], [24, 16], [40, 16], [47, 24]]); line(c, [[32, 16], [32, 33]]); },
+  train(c) { c.lineWidth = 3.5; c.beginPath(); c.roundRect(20, 14, 24, 29, 6); c.stroke(); c.fillRect(24, 20, 16, 9); c.fillRect(24, 35, 4, 4); c.fillRect(36, 35, 4, 4); line(c, [[25, 44], [20, 51]]); line(c, [[39, 44], [44, 51]]); },
+};
+
 /** Floating signs that mark every place you can open. */
 export function icons(scene: THREE.Scene, lamps: { value: number }) {
-  const geo = new THREE.PlaneGeometry(1.7, 1.7);
-  const all = PLACES.map(({ id, icon }, i) => {
+  const geo = new THREE.PlaneGeometry(1.7, 1.7), small = new THREE.PlaneGeometry(1.15, 1.15);
+  const all = PLACES.map(({ id, kind, icon }, i) => {
     const map = canvasTexture(64, 64, (c) => {
       c.fillStyle = "rgba(30,104,126,.88)";
       c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill();
       c.strokeStyle = "rgba(140,240,250,.9)"; c.lineWidth = 2;
       ring(c, 32, 32, 30);
       c.strokeStyle = c.fillStyle = "#c9fbff"; c.lineWidth = 3; c.lineJoin = "round";
-      ICONS[id](c);
+      (KINDS[kind] ?? ICONS[id])(c);
     });
-    const m = new THREE.Mesh(geo, glow(lamps, 0xffffff, { map, transparent: true, alphaTest: 0.3 }));
-    // Square on to the fixed camera.
-    m.rotation.set(-(35 * Math.PI) / 180, Math.PI / 4, 0, "YXZ");
+    const m = new THREE.Mesh(kind === "train" || kind === "belen" || kind === "box" ? small : geo, glow(lamps, 0xffffff, { map, transparent: true, alphaTest: 0.3 }));
+    // Square on to the camera, whichever view it's in.
+    m.onBeforeRender = (_r, _s, camera) => { m.quaternion.copy(camera.quaternion); };
     m.position.set(icon.x, icon.y, icon.z);
     scene.add(m);
     return { m, y: icon.y, phase: i * 1.3 };
