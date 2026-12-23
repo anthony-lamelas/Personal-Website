@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PLACES } from "./layout";
 import { canvasTexture, glow } from "./toon";
+import { ALWAYS } from "./lighting";
 
 type Draw = (c: CanvasRenderingContext2D) => void;
 const line = (c: CanvasRenderingContext2D, pts: number[][]) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
@@ -33,7 +34,7 @@ export function icons(scene: THREE.Scene, lamps: { value: number }) {
       c.strokeStyle = c.fillStyle = "#c9fbff"; c.lineWidth = 3; c.lineJoin = "round";
       (KINDS[kind] ?? ICONS[id])(c);
     });
-    const m = new THREE.Mesh(kind === "train" || kind === "belen" || kind === "box" ? small : geo, glow(lamps, 0xffffff, { map, transparent: true, alphaTest: 0.3 }));
+    const m = new THREE.Mesh(kind === "train" || kind === "belen" || kind === "box" ? small : geo, glow(ALWAYS, 0xffffff, { map, transparent: true, alphaTest: 0.3 }));
     // Square on to the camera, whichever view it's in.
     m.onBeforeRender = (_r, _s, camera) => { m.quaternion.copy(camera.quaternion); };
     m.position.set(icon.x, icon.y, icon.z);

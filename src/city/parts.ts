@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { BRIDGES, type Bridge } from "./layout";
 import type { Rect } from "./movement";
 import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
+import { ALWAYS, sparkle } from "./lighting";
 
 // Pieces shared by every district.
 export const STONE = 0xc7b2a2, PALE = 0xd8c5b2, TRIM = 0x8a7577, DARK = 0x4a4049, AMBER = 0xff9a36, TEAL = 0x4b918b, CORAL = 0xe06a45, COPPER = 0xb5653f, CYAN = 0x6fe3ee;
@@ -87,10 +88,10 @@ export function sheet(time: { value: number }, flat: THREE.BufferGeometry, x: nu
   const base = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (s, gl) => {
     base(s, gl);
-    s.uniforms.time = time;
-    s.fragmentShader = "uniform float time;\n" + s.fragmentShader.replace("#include <opaque_fragment>", `
+    Object.assign(s.uniforms, { time, sparkle });
+    s.fragmentShader = "uniform float time; uniform vec3 sparkle;\n" + s.fragmentShader.replace("#include <opaque_fragment>", `
       float w = n3(vec3(vAt.x * 1.6 + time * .25, vAt.z * 1.6 - time * .2, time * .35)) + .5 * n3(vec3(vAt.zx * 3.3 - time * .3, time * .4));
-      outgoingLight = mix(outgoingLight * .82, outgoingLight * 1.18, step(.62, w)) + vec3(1., .72, .42) * step(1.08, w) * .5;
+      outgoingLight = mix(outgoingLight * .82, outgoingLight * 1.18, step(.62, w)) + sparkle * step(1.08, w) * .5;
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => "water";
@@ -213,11 +214,11 @@ export function bridge(scene: THREE.Scene, k: Kit, lit: Kit, { axis, from, to, a
 }
 
 /** Layered flame that licks and flickers. Colours run from the outside in. */
-export function flame(lamps: { value: number }, colors: number[], size: number) {
+export function flame(colors: number[], size: number) {
   const g = new THREE.Group();
   const pts = [[0, 0], [0.3, 0.12], [0.42, 0.4], [0.34, 0.8], [0.16, 1.3], [0, 1.8]].map(([x, y]) => new THREE.Vector2(x, y));
   const tongues = colors.flatMap((c, i) => Array.from({ length: i ? 1 : 3 }, (_, j) => {
-    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 7), glow(lamps, c)), s = 1 - i * 0.27;
+    const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 7), glow(ALWAYS, c)), s = 1 - i * 0.27;
     m.position.set(i ? 0 : Math.cos(j * 2.1) * 0.2, i * 0.03, i ? i * 0.16 : Math.sin(j * 2.1) * 0.2);
     g.add(m);
     return { m, s, phase: i * 2 + j * 1.9 };

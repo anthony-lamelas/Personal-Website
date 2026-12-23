@@ -4,6 +4,7 @@ import { HARBOUR, HUTS, PARASOLS, QUAYS, WHEEL } from "./layout";
 import { letters } from "./letters";
 import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TRIM, box, deck, floor, loft, openings, paving, pieces, sheet } from "./parts";
 import { Kit, canvasTexture, glow, seeded } from "./toon";
+import { ALWAYS } from "./lighting";
 
 const CREAM = 0xf0e2c8, SEA = -1.1;
 
@@ -28,7 +29,7 @@ export function harbour(scene: THREE.Scene, lamps: { value: number }, time: { va
   fall.wrapS = fall.wrapT = THREE.RepeatWrapping;
   fall.repeat.set(3, 3);
   for (const x of [-92, -74, -57]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 30), glow(lamps, 0xd8d0d8, { map: fall }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 30), glow(ALWAYS, 0xd8d0d8, { map: fall }));
     m.position.set(x, SEA - 14.8, b.z1 + 0.8);
     scene.add(m);
     k.box(0.6, 0.9, 1.2, COPPER, { at: [x - 3.8, SEA, b.z1 + 0.4] }).box(0.6, 0.9, 1.2, COPPER, { at: [x + 3.8, SEA, b.z1 + 0.4] });

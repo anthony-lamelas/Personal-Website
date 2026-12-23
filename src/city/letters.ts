@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SIDES, facing } from "./facing";
 import { Kit, glow } from "./toon";
+import { ALWAYS } from "./lighting";
 
 // Capital letters on a 5 by 7 grid, one number per row, for signs built out of glowing blocks.
 const ROWS: Record<string, string> = {
@@ -46,7 +47,7 @@ export function letters(k: Kit, text: string, x: number, y: number, z: number, d
 export function roofLetters(lamps: { value: number }, text: string, x: number, y: number, z: number, dot: number, color: number) {
   const group = new THREE.Group();
   for (const front of [true, false]) {
-    const k = new Kit(), m = glow(lamps, 0xffffff, { vertexColors: true }), before = m.onBeforeCompile;
+    const k = new Kit(), m = glow(ALWAYS, 0xffffff, { vertexColors: true }), before = m.onBeforeCompile;
     letters(k, text, 0, 0, 0, dot, color);
     const show = { value: new THREE.Vector4(...SIDES.map((s) => (s[1] > 0 === front ? 1 : 0))) };
     m.onBeforeCompile = (s, r) => {

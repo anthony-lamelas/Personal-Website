@@ -80,8 +80,6 @@ export function street(scene: THREE.Scene, lamps: { value: number }) {
   const { x, z, r } = SQUARE;
   k.add(new THREE.CylinderGeometry(r, r + 0.2, 0.3, 28), STONE, { at: [x, 0.15, z] }).add(new THREE.CylinderGeometry(r - 0.7, r - 0.6, 0.3, 24), PALE, { at: [x, 0.42, z] });
   k.add(box(2.1, 1.4, 2.1, 0.08), TRIM, { at: [x, 1.2, z] }).add(box(1.5, 5, 1.5, 0.08), 0x86696f, { at: [x, 4.2, z] }).add(box(2, 0.3, 2, 0.06), PALE, { at: [x, 6.6, z] }).add(box(1.8, 1.8, 1.8, 0.08), 0x7a6069, { at: [x, 7.6, z] }).add(box(2.2, 0.26, 2.2, 0.06), COPPER, { at: [x, 8.6, z] }).add(new THREE.ConeGeometry(1.5, 2, 4).rotateY(Math.PI / 4), TEAL, { at: [x, 9.7, z] }).bar([x, 10.6, z], [x, 11.6, z], 0.06, 0.02, PALE, 5);
-  lit.box(1.35, 1.35, 0.06, 0xffe8b8, { at: [x, 7.6, z + 0.92] }).box(0.06, 1.35, 1.35, 0xffe8b8, { at: [x + 0.92, 7.6, z] });
-  k.box(0.1, 0.5, 0.04, DARK, { at: [x, 7.8, z + 0.97] }).box(0.38, 0.1, 0.04, DARK, { at: [x + 0.15, 7.6, z + 0.97] }).box(0.04, 0.5, 0.1, DARK, { at: [x + 0.97, 7.8, z] }).box(0.04, 0.1, 0.38, DARK, { at: [x + 0.97, 7.6, z - 0.15] });
   for (const y of [2.8, 4, 5.2]) lit.box(0.4, 0.7, 0.05, 0xffb35a, { at: [x, y, z + 0.77] }).box(0.05, 0.7, 0.4, 0xffb35a, { at: [x + 0.77, y, z] });
   dress(k, lit, STREET, rnd);
   scene.add(pieces(k, lit, lamps));

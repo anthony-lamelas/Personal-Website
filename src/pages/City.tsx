@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CityGame } from "@/city/game";
+import { KeyList, KeyStrip } from "@/city/Keys";
 import type { Place } from "@/city/layout";
 import PlacePanel from "@/city/PlacePanel";
+import TimeDial, { SkyIcon, timeText, useNow } from "@/city/TimeDial";
 import TopBar from "@/city/TopBar";
 import { projects } from "@/data/projects";
 
@@ -32,16 +34,21 @@ const City = () => {
   const [stick, setStick] = useState<Stick | null>(null);
   const [near, setNear] = useState<Place | null>(null);
   const [open, setOpen] = useState<Place | null>(null);
-  const [sprint, setSprint] = useState(false);
+  const [sprint, setSprint] = useState(true);
   const [low, setLow] = useState(false);
   const [ride, setRide] = useState<string | null>(null);
   const [covered, setCovered] = useState(false);
+  const [keys, setKeys] = useState(false);
+  const [dial, setDial] = useState(false);
+  const [hour, setHour] = useState<number | null>(null);
+  const now = useNow();
 
-  useEffect(() => game.current?.pause(!!open), [open]);
+  useEffect(() => game.current?.pause(!!open || dial, !!open), [open, dial]);
+  useEffect(() => game.current?.setHour(hour), [hour]);
 
   useEffect(() => {
     try {
-      game.current = new CityGame(box.current!, { fps: setFps, moved: () => setMoved(true), stick: setStick, near: setNear, open: setOpen, sprint: setSprint, view: setLow, ride: setRide, cover: setCovered });
+      game.current = new CityGame(box.current!, { fps: setFps, moved: () => setMoved(true), stick: setStick, near: setNear, open: setOpen, sprint: setSprint, view: setLow, ride: setRide, cover: setCovered, dial: () => setDial(true), keys: () => setKeys((k) => !k) });
       if (import.meta.env.DEV) (window as unknown as { city: CityGame }).city = game.current;
     } catch (e) {
       console.error(e);
@@ -51,7 +58,7 @@ const City = () => {
       game.current?.dispose();
       game.current = null;
       // The next city starts fresh, so nothing said about this one may linger on screen.
-      setNear(null); setOpen(null); setRide(null); setStick(null); setSprint(false); setLow(false); setCovered(false);
+      setNear(null); setOpen(null); setRide(null); setStick(null); setSprint(true); setLow(false); setCovered(false); setDial(false); setHour(null);
     };
   }, []);
 
@@ -60,7 +67,7 @@ const City = () => {
       <main className="grid min-h-screen place-content-center gap-3 p-6 text-center">
         <h1 className="text-2xl font-semibold">The city can't run in this browser</h1>
         <p>It needs 3D graphics, which are turned off or unavailable here.</p>
-        <Link to="/" className="underline">Go to the regular site</Link>
+        <Link to="/" className="underline">Go to the regular website</Link>
       </main>
     );
   }
@@ -71,29 +78,37 @@ const City = () => {
       <h1 className="sr-only">Anthony Lamelas: explore the city</h1>
       <div ref={box} className="absolute inset-0 touch-none overflow-hidden" />
       <div className="cover" data-on={covered} aria-hidden="true" />
-      <TopBar open={open?.id} onVisit={(id) => { setOpen(null); game.current?.visit(id); }} />
-      <Link to="/" target="_blank" rel="noopener noreferrer" className={`chip absolute right-4 top-4 max-[600px]:top-[76px] ${open ? "invisible" : ""}`}>Regular site</Link>
-      <div className="absolute bottom-4 left-4 flex items-end gap-2">
-        <div className="flex flex-col gap-2">
-        <button type="button" aria-pressed={low} aria-label="Lower view" title="Change view (V)" className={`chip chip-square ${low ? "chip-on" : ""}`} onClick={() => game.current?.switchView()}><Dots rows={TOWERS} /></button>
+      <TopBar open={open?.id} onVisit={(id) => { setOpen(null); setDial(false); game.current?.visit(id); }} />
+      <Link to="/" target="_blank" rel="noopener noreferrer" className={`chip absolute right-4 top-4 max-[600px]:top-[76px] ${open ? "invisible" : ""}`}>Regular Website</Link>
+      <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2">
+        {keys && !open && <KeyList onClose={() => setKeys(false)} />}
         <button type="button" aria-label="Zoom in" className="chip chip-square" onClick={() => game.current?.zoom(0.85)}><Dots rows={PLUS} /></button>
         <button type="button" aria-label="Zoom out" className="chip chip-square" onClick={() => game.current?.zoom(1 / 0.85)}><Dots rows={MINUS} /></button>
+        <div className="flex gap-2">
+          <button type="button" aria-label="Turn the view left" title="Turn the view (Q)" className="chip chip-key" onClick={() => game.current?.turn(1)}><Dots rows={TURN} /><kbd className="cap">Q</kbd></button>
+          <button type="button" aria-label="Turn the view right" title="Turn the view (R)" className="chip chip-key" onClick={() => game.current?.turn(-1)}><Dots rows={BACK} /><kbd className="cap">R</kbd></button>
+          <button type="button" aria-pressed={low} aria-label="Lower view" title="Change view (V)" className={`chip chip-key ${low ? "chip-on" : ""}`} onClick={() => game.current?.switchView()}><Dots rows={TOWERS} /><kbd className="cap">V</kbd></button>
+          <button type="button" aria-expanded={keys} aria-label="Controls" title="All the controls (H)" className={`chip chip-key chip-help ${keys ? "chip-on" : ""}`} onClick={() => setKeys(!keys)}>Keys<kbd className="cap">H</kbd></button>
         </div>
-        <button type="button" aria-label="Turn the view left" title="Turn the view (Q)" className="chip chip-square" onClick={() => game.current?.turn(1)}><Dots rows={TURN} /></button>
-        <button type="button" aria-label="Turn the view right" title="Turn the view (R)" className="chip chip-square" onClick={() => game.current?.turn(-1)}><Dots rows={BACK} /></button>
       </div>
-      <p className={`chip absolute bottom-4 right-4 tabular-nums ${open ? "invisible" : ""}`}>{fps || "–"} fps</p>
-      <p className={`chip pointer-events-none absolute bottom-48 left-1/2 w-max max-w-[92vw] -translate-x-1/2 text-center transition-opacity duration-700 sm:bottom-20 ${moved || near || open ? "opacity-0" : ""}`}>
-        <span className="[@media(pointer:coarse)]:hidden">Walk with WASD or the arrow keys, or click a spot. Shift turns sprint on or off, Q and R turn the view, and V lowers it.</span>
-        <span className="hidden [@media(pointer:coarse)]:inline">Drag anywhere to walk. Drag further to run.</span>
-      </p>
-      {near && !open && (
+      <div className={`absolute bottom-4 right-4 flex items-end gap-2 max-[600px]:bottom-20 ${open ? "invisible" : ""}`}>
+        <p className="chip tabular-nums">{fps || "–"} fps</p>
+        <button type="button" aria-haspopup="dialog" aria-expanded={dial} title="Change the time (T)" className={`chip chip-key ${dial ? "chip-on" : ""}`} onClick={(e) => { e.currentTarget.blur(); setDial(!dial); }}>
+          <SkyIcon hour={hour ?? now} /><span className="sr-only">Change the time. It is </span><span className="tabular-nums">{timeText(hour ?? now)}</span><kbd className="cap">T</kbd>
+        </button>
+      </div>
+      <div className={`pointer-events-none absolute bottom-48 left-1/2 w-max max-w-[92vw] -translate-x-1/2 transition-opacity duration-700 sm:bottom-20 ${moved || near || open || dial || keys ? "opacity-0" : ""}`}>
+        <div className="[@media(pointer:coarse)]:hidden"><KeyStrip /></div>
+        <div className="hidden [@media(pointer:coarse)]:block"><p className="chip text-center">Drag anywhere to walk. Drag further to run.</p></div>
+      </div>
+      {dial && <TimeDial chosen={hour} now={now} onPick={setHour} onClose={() => setDial(false)} />}
+      {near && !open && !dial && (
         <button type="button" onClick={() => setOpen(near)} className="chip absolute bottom-48 left-1/2 min-h-12 w-max max-w-[92vw] -translate-x-1/2 text-left sm:bottom-20">
           <kbd className="key key-light [@media(pointer:coarse)]:hidden">E</kbd>
           <span><span className="sr-only">Open </span>{placeName(near)}</span>
         </button>
       )}
-      {sprint && <p className="chip pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">Sprint on</p>}
+      {!sprint && <p className="chip pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">Sprint off</p>}
       <p role="status" className={`chip pointer-events-none absolute left-1/2 top-20 w-max max-[600px]:top-32 max-w-[90vw] -translate-x-1/2 text-center transition-opacity duration-300 ${ride ? "" : "opacity-0"}`}>{ride}</p>
       <PlacePanel place={open} onClose={() => setOpen(null)} onTravel={(id) => { setOpen(null); game.current?.travel(id); }} />
       {stick && (

@@ -6,6 +6,7 @@ import { drawLetters, roofLetters } from "./letters";
 import { dress } from "./dress";
 import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TRIM, box, deck, openings, paving, pieces, rear } from "./parts";
 import { Kit, canvasTexture, glow, seeded } from "./toon";
+import { ALWAYS } from "./lighting";
 
 /** The wall of screens: one picture for every project, drawn as each one loads. */
 function wall(lamps: { value: number }) {
@@ -33,7 +34,7 @@ function wall(lamps: { value: number }) {
     };
     image.src = p.image;
   });
-  const high = 6.1, mesh = new THREE.Mesh(new THREE.PlaneGeometry((high * W) / H, high), glow(lamps, 0xd8d0d0, { map }));
+  const high = 6.1, mesh = new THREE.Mesh(new THREE.PlaneGeometry((high * W) / H, high), glow(ALWAYS, 0xd8d0d0, { map }));
   mesh.geometry.addEventListener("dispose", () => { live = false; });
   return { mesh, wide: (high * W) / H, high };
 }

@@ -126,7 +126,7 @@ export function garden(scene: THREE.Scene, lamps: Lamps, time: { value: number }
   glass.position.set(DOME.x, 0.85, DOME.z);
   scene.add(glass);
 
-  const fire = flame(lamps, [0x7a2ff0, 0xa75cff, 0xe9c8ff], 1.15);
+  const fire = flame([0x7a2ff0, 0xa75cff, 0xe9c8ff], 1.15);
   fire.group.position.set(TORCH_HALL.x, top, TORCH_HALL.z);
   scene.add(fire.group);
   // Purple light washing over the roof around it.
