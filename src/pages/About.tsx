@@ -87,7 +87,7 @@ const experience: TimelineEntry[] = [
 const education: TimelineEntry[] = [
   {
     title: "New York University Tandon School of Engineering",
-    subtitle: "Sep 2023 - May 2027 | New York, NY",
+    subtitle: "Sep 2023 - December 2026 | New York, NY",
     note: "Major: Computer Science, Minor: Mathematics",
     bullets: ["Dean's List"],
   },
