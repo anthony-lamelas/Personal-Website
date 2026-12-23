@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { Outfit } from "./character";
 import { CHATS } from "./crowd";
-import { BANDSTAND, BENCHES, FAR_BENCHES, PARASOLS, PIER_TABLES, QUAYS, SQUARE, TABLES } from "./layout";
+import { galactic } from "./folk";
+import { BANDSTAND, BENCHES, FAR_BENCHES, PARASOLS, PIER_TABLES, QUAYS, TABLES } from "./layout";
 import { BLANKETS, KITES } from "./meadow";
 import type { Vec } from "./movement";
 import { COPPER, DARK, box, pieces } from "./parts";
@@ -17,7 +18,7 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   const rnd = seeded(191), pick = <T>(l: T[]) => l[Math.floor(rnd() * l.length)];
   const someone = (more: Partial<Outfit> = {}): Outfit => {
     const coat = rnd() > 0.5;
-    return { top: pick(TOPS), legs: pick([0x37333f, 0x35506a, 0x4b4450, 0x2b2629]), shoes: rnd() > 0.5 ? 0x2a2429 : 0xf4efe6, hair: pick(HAIR), skin: pick(SKIN), coat, bun: rnd() > 0.7, hat: rnd() > 0.78 ? pick(TOPS) : undefined, scarf: rnd() > 0.8 ? pick(TOPS) : undefined, pack: rnd() > 0.84 ? pick(TOPS) : undefined, ...more };
+    return galactic({ top: pick(TOPS), legs: pick([0x37333f, 0x35506a, 0x4b4450, 0x2b2629]), shoes: rnd() > 0.5 ? 0x2a2429 : 0xf4efe6, hair: pick(HAIR), skin: pick(SKIN), bun: rnd() > 0.7, hat: rnd() > 0.78 ? pick(TOPS) : undefined, scarf: rnd() > 0.8 ? pick(TOPS) : undefined, pack: rnd() > 0.84 ? pick(TOPS) : undefined, coat, ...more }, more.legs || more.hat ? ["human"] : undefined);
   };
   const put = (x: number, z: number, face: number, more?: Partial<Outfit>, y = 0) => people.add(someone(more), 0.95 + rnd() * 0.1).at(x, z, face, y);
 
@@ -56,8 +57,8 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   player(bx - 0.2, bz - 1.1, by, (t) => [[-0.8 + Math.max(0, Math.sin(t * 10)) * -0.4, 0.2, 0.7], [-0.8 + Math.max(0, Math.sin(t * 10 + 3.1)) * -0.4, 0.2, 0.7]]);
   for (const [dx, dz, r, h] of [[-0.75, -0.6, 0.28, 0.5], [0.35, -0.55, 0.28, 0.5], [-0.2, -0.45, 0.42, 0.62]]) k.add(new THREE.CylinderGeometry(r, r, 0.36, 12), 0xb8433f, { at: [bx + dx, by + h, bz + dz] }).add(new THREE.CylinderGeometry(r - 0.02, r - 0.02, 0.38, 12), 0xf0e2c8, { at: [bx + dx, by + h, bz + dz] });
   k.add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 12), 0xe8aa35, { at: [bx + 0.75, by + 1.05, bz - 0.9], turn: [0.2, 0, 0.1] }).bar([bx + 0.75, by, bz - 0.9], [bx + 0.75, by + 1.05, bz - 0.9], 0.02, 0.02, DARK, 4);
-  // A busker by the clock, with a hat out for coins.
-  const sx = SQUARE.x + 4.6, sz = SQUARE.z + 1.6;
+  // A busker outside the bar, with a hat out for coins.
+  const sx = 37.4, sz = 63.6;
   player(sx, sz, 0, strum(7), { top: 0x3f7f96, hat: 0xc98a3c }); guitar(sx, sz, 0);
   k.add(box(0.5, 0.7, 0.4, 0.05), 0x2a2429, { at: [sx - 0.9, 0.35, sz - 0.3] }).add(new THREE.CylinderGeometry(0.2, 0.15, 0.14, 10), COPPER, { at: [sx + 0.3, 0.07, sz + 1] });
   lit.box(0.3, 0.05, 0.03, 0xffb35a, { at: [sx - 0.9, 0.5, sz - 0.09] });

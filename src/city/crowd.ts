@@ -27,7 +27,7 @@ export const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: numb
   // Sports park, dressed for whichever side of it they're on.
   { outfit: { top: 0xb8433f, legs: 0x2b2629, shoes: 0xf4efe6, hair: 0x17120f, skin: 0x7a4a30 }, route: [{ x: -57.6, z: -27 }, { x: -52.6, z: -26 }, { x: -54, z: -31.6 }], pace: 1.9, height: 1.06 },
   { outfit: { top: 0x223a70, legs: 0x1b2a4c, shoes: 0xf4efe6, hair: 0x2a1d1a, skin: 0xd99a6c }, route: [{ x: -41.5, z: -31.4 }, { x: -39, z: -27 }, { x: -43, z: -26.4 }], pace: 1.7, height: 1.02 },
-  { outfit: coat(0x2f5a41, 0x5b3522, 0xe0ab80, { hat: 0xe8b93a, scarf: 0xe8b93a }), route: [{ x: -44, z: -49.4 }, { x: -44, z: -57 }, { x: -38, z: -57.6 }], pace: 1.1, height: 1 },
+  { outfit: coat(0x2f5a41, 0x5b3522, 0xe0ab80, { hat: 0xe8b93a, scarf: 0xe8b93a }), route: [{ x: -36, z: -48.6 }, { x: -52, z: -48.6 }], pace: 1.1, height: 1 },
   // Old quarter.
   { outfit: coat(0x3a4a55, 0x17120f, 0xc98d63, { hat: 0x2f3a44 }), route: [{ x: 1.2, z: 27 }, { x: 0.6, z: 44 }], pace: 1.1, height: 1 },
   { outfit: coat(0x7a4a34, 0x241a18, 0xd99a6c, { hat: 0xc98a3c }), route: [{ x: 9.4, z: 34.6 }, { x: 9.2, z: 44.6 }, { x: 5, z: 40 }], pace: 0.9, height: 0.97 },
@@ -41,13 +41,13 @@ export const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: numb
   { outfit: coat(0x2f6f86, 0x6b3b22, 0xd99a6c, { pack: 0xb8433f }), route: [{ x: 0, z: -131 }, { x: 44, z: -131 }], pace: 1.35, height: 0.98 },
   { outfit: coat(0xd9cdb8, 0x17120f, 0x8a5637, { pack: 0x3f7f96, bun: true }), route: [{ x: 50, z: -106 }, { x: 28, z: -101 }], pace: 1.3, height: 0.96 },
   // High street. The two at the crossings stop the vans.
-  { outfit: coat(0xb8472f, 0x1d1716, 0xd99a6c, { bun: true }), route: [{ x: 31, z: 39.5 }, { x: 46, z: 39.5 }], pace: 1.2, height: 0.97 },
+  { outfit: coat(0xb8472f, 0x1d1716, 0xd99a6c, { bun: true }), route: [{ x: 31, z: 38.6 }, { x: 46, z: 38.6 }], pace: 1.2, height: 0.97 },
   { outfit: coat(0x4f6b4a, 0x241a18, 0xc98d63, { hat: 0x7a4a34 }), route: [{ x: 53.5, z: 39.5 }, { x: 94, z: 39.5 }], pace: 1.35, height: 1.03 },
   { outfit: { top: 0xe0ac38, legs: 0x35506a, shoes: 0xf4efe6, hair: 0x17120f, skin: 0x7a4a30 }, route: [{ x: 92, z: 39.2 }, { x: 60, z: 39.2 }], pace: 1.6, height: 1.04 },
-  { outfit: coat(0x35757a, 0x2a1d1a, 0xe0ab80, { scarf: 0xc24d33 }), route: [{ x: 55, z: 53 }, { x: 108, z: 53 }], pace: 1.3, height: 1 },
-  { outfit: coat(0x6b4a34, 0x5b3522, 0xb97a52), route: [{ x: 106, z: 52.4 }, { x: 57, z: 52.4 }], pace: 1.15, height: 1.01 },
-  { outfit: { top: 0x8a5d74, legs: 0x2b2629, shoes: 0xf4efe6, hair: 0x2a1d1a, skin: 0xd99a6c, bun: true, pack: 0xe0ac38 }, route: [{ x: 77.5, z: 39.5 }, { x: 77.5, z: 54.5 }], pace: 1.4, height: 0.98 },
-  { outfit: coat(0x3a4a55, 0x17120f, 0xe0ab80, { hat: 0xe8dcc8 }), route: [{ x: 50.5, z: 53.4 }, { x: 50.5, z: 39.5 }], pace: 1.2, height: 1 },
+  { outfit: coat(0x35757a, 0x2a1d1a, 0xe0ab80, { scarf: 0xc24d33 }), route: [{ x: 50, z: 63 }, { x: 104, z: 63 }], pace: 1.3, height: 1 },
+  { outfit: coat(0x6b4a34, 0x5b3522, 0xb97a52), route: [{ x: 108, z: 51.4 }, { x: 46, z: 51.4 }], pace: 1.15, height: 1.01 },
+  { outfit: { top: 0x8a5d74, legs: 0x2b2629, shoes: 0xf4efe6, hair: 0x2a1d1a, skin: 0xd99a6c, bun: true, pack: 0xe0ac38 }, route: [{ x: 75.3, z: 36 }, { x: 75.3, z: 62 }], pace: 1.4, height: 0.98 },
+  { outfit: coat(0x3a4a55, 0x17120f, 0xe0ab80, { hat: 0xe8dcc8 }), route: [{ x: 48.4, z: 61 }, { x: 48.4, z: 37 }], pace: 1.2, height: 1 },
   { outfit: coat(0xc24d33, 0x17120f, 0x9a6240, { pack: 0x3a3340 }), route: [{ x: 112, z: -14 }, { x: 112, z: 38 }], pace: 1.5, height: 1.02 },
   { outfit: coat(0xb98246, 0x3a2418, 0xc98d63, { bun: true }), route: [{ x: 17, z: 33 }, { x: 29.4, z: 33 }], pace: 1.2, height: 0.96 },
   // Harbour.
@@ -76,5 +76,5 @@ export const STANDING: { outfit: Outfit; at: Vec; face: number }[] = [
 /** Small groups talking, away from the main paths: where, and how many. */
 export const CHATS: [number, number, number][] = [
   [10.4, -40.6, 2], [44.5, -33.2, 3], [32, 2, 2], [45, -1, 2], [72.4, -31.4, 3], [53, -68.6, 3], [67.6, -72, 2], [30, -103, 3], [48, -104.6, 2], [22, -130, 2],
-  [56, 38, 2], [84.6, 38.3, 3], [92, 38, 2], [66, 56.6, 3], [88, 64, 3], [-29.4, 20, 2], [-36.8, 40.4, 3], [-78.6, 25.4, 2], [-96, 36, 3], [-46.6, 56, 2], [109.4, -26, 3], [134, -30.4, 2], [118.6, -46.6, 2], [6, 36.4, 2], [1.4, 45.6, 2], [-38, -43.8, 3], [-34, -47.6, 2],
+  [55.4, 37.4, 2], [81.6, 37.6, 3], [102, 37.6, 2], [70.6, 64.6, 3], [92, 65, 3], [43.4, 63.4, 2], [-29.4, 20, 2], [-36.8, 40.4, 3], [-78.6, 25.4, 2], [-96, 36, 3], [-46.6, 56, 2], [109.4, -26, 3], [134, -30.4, 2], [118.6, -46.6, 2], [6, 36.4, 2], [1.4, 45.6, 2], [-38, -43.8, 3], [-34, -47.6, 2],
 ];

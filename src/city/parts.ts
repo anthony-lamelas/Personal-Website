@@ -7,7 +7,7 @@ import { ALWAYS, sparkle } from "./lighting";
 
 // Pieces shared by every district.
 export const STONE = 0xc7b2a2, PALE = 0xd8c5b2, TRIM = 0x8a7577, DARK = 0x4a4049, AMBER = 0xff9a36, TEAL = 0x4b918b, CORAL = 0xe06a45, COPPER = 0xb5653f, CYAN = 0x6fe3ee;
-export const box = (w: number, h: number, d: number, r = 0.08) => new RoundedBoxGeometry(w, h, d, 2, r);
+export const box = (w: number, h: number, d: number, r = 0.08) => new RoundedBoxGeometry(w, h, d, 1, r);
 export const TILES = ["#b9a598", "#b29d91", "#c0ac9e", "#ab978c", "#b6a093"];
 
 /** Paving joint: a dark line with a thin lit edge, which reads as a real gap between slabs. */
@@ -47,38 +47,39 @@ export function floor(geo: THREE.BufferGeometry, map: THREE.Texture, x: number, 
 
 export const LEAF = [0x3f7a45, 0x4f8f48, 0x6da850, 0x35693f];
 /** Bushy tree: clumps of leaves in rings that narrow toward the top. */
+/** A soft round clump, much lighter to draw than a ball. */
+export function puff(r: number) {
+  const g = new THREE.IcosahedronGeometry(r, 0), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); g.attributes.normal.setXYZ(i, v.x, v.y, v.z); }
+  return g;
+}
 export function tree(k: Kit, x: number, z: number, base: number, h: number, rnd: () => number) {
   k.bar([x, base, z], [x, base + h * 0.5, z], 0.13, 0.08, 0x6b4a3c, 6);
-  const rings = 7;
+  const rings = 6;
   for (let i = 0; i < rings; i++) {
-    const t = i / (rings - 1), r = (1 - t * 0.88) * h * 0.3, n = Math.max(1, Math.round(15 * (1 - t)));
+    const t = i / (rings - 1), r = (1 - t * 0.88) * h * 0.3, n = Math.max(1, Math.round(11 * (1 - t)));
     for (let j = 0; j < n; j++) {
-      const a = (j / n) * 6.28 + i + rnd() * 0.5, s = (0.36 - t * 0.12) * h * 0.27 * (0.85 + rnd() * 0.4);
-      k.add(new THREE.IcosahedronGeometry(s, 1), LEAF[rnd() < t * 0.55 ? 2 : Math.floor(rnd() * 4)], {
+      const a = (j / n) * 6.28 + i + rnd() * 0.5, s = (0.4 - t * 0.12) * h * 0.3 * (0.85 + rnd() * 0.4);
+      k.add(puff(s), LEAF[rnd() < t * 0.55 ? 2 : Math.floor(rnd() * 4)], {
         at: [x + Math.cos(a) * r * (0.75 + rnd() * 0.3), base + h * (0.24 + t * 0.62) + rnd() * 0.12, z + Math.sin(a) * r * 0.75], turn: [rnd() * 3, rnd() * 3, 0], scale: [1, 0.8, 1],
       });
     }
   }
 }
 
+/** A round tub with a ring of light, ferns and a small tree. */
 export function planter(k: Kit, lit: Kit, x: number, z: number, s: number, rnd: () => number) {
-  k.add(box(s, 0.62, s, 0.1), STONE, { at: [x, 0.31, z] });
-  k.add(box(s + 0.14, 0.14, s + 0.14, 0.05), PALE, { at: [x, 0.62, z] });
-  k.box(s - 0.3, 0.1, s - 0.3, 0x4d3a38, { at: [x, 0.67, z] });
-  lit.box(s * 0.62, 0.06, 0.03, CYAN, { at: [x, 0.33, z + s / 2 + 0.01] }).box(0.03, 0.06, s * 0.62, CYAN, { at: [x + s / 2 + 0.01, 0.33, z] });
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * 6.28, r = s * 0.35;
-    k.add(new THREE.IcosahedronGeometry(0.2 + rnd() * 0.12, 1), LEAF[i % 4], { at: [x + Math.cos(a) * r, 0.78, z + Math.sin(a) * r] });
-    if (i % 3 === 0) k.add(new THREE.IcosahedronGeometry(0.07, 0), [0xffd9a0, 0xff8f6b][i % 2], { at: [x + Math.cos(a) * (r + 0.12), 0.98, z + Math.sin(a) * (r + 0.12)] });
-  }
+  const r = s * 0.56;
+  k.add(new THREE.CylinderGeometry(r, r * 0.8, 0.6, 16), STONE, { at: [x, 0.3, z] }).add(new THREE.CylinderGeometry(r + 0.07, r + 0.07, 0.12, 16), PALE, { at: [x, 0.62, z] }).add(new THREE.CylinderGeometry(r - 0.12, r - 0.12, 0.04, 14), 0x4d3a38, { at: [x, 0.69, z] });
+  lit.add(new THREE.CylinderGeometry(r * 0.97, r * 0.94, 0.07, 16, 1, true), AMBER, { at: [x, 0.44, z] });
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + rnd() * 0.3; k.bar([x + Math.cos(a) * r * 0.45, 0.66, z + Math.sin(a) * r * 0.45], [x + Math.cos(a) * r * 1.05, 1.05 + (i % 3) * 0.16, z + Math.sin(a) * r * 1.05], 0.1, 0.02, LEAF[i % 4], 4); }
   tree(k, x, z, 0.6, s * 1.5, rnd);
 }
 
-export function lamp(k: Kit, lit: Kit, x: number, z: number, color = 0xffa845) {
-  k.add(box(0.5, 0.35, 0.5, 0.06), DARK, { at: [x, 0.17, z] }).box(0.34, 0.9, 0.34, DARK, { at: [x, 0.75, z] }).box(0.4, 0.08, 0.4, COPPER, { at: [x, 1.2, z] });
-  lit.box(0.2, 1.7, 0.2, color, { at: [x, 2.08, z] });
-  for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.06, 1.75, 0.06, DARK, { at: [x + a * 0.13, 2.08, z + b * 0.13] });
-  k.box(0.4, 0.1, 0.4, DARK, { at: [x, 2.98, z] }).box(0.26, 0.12, 0.26, COPPER, { at: [x, 3.08, z] });
+/** A slim mast with a glowing core and a disc of light on top. */
+export function lamp(k: Kit, lit: Kit, x: number, z: number, color = 0xffc070) {
+  k.add(new THREE.CylinderGeometry(0.26, 0.34, 0.36, 10), DARK, { at: [x, 0.18, z] }).bar([x, 0.3, z], [x, 3.3, z], 0.09, 0.06, 0x8f8f9a, 7).add(new THREE.CylinderGeometry(0.58, 0.28, 0.15, 14), DARK, { at: [x, 3.36, z] });
+  lit.add(new THREE.CylinderGeometry(0.52, 0.52, 0.07, 14), color, { at: [x, 3.26, z] }).add(new THREE.CylinderGeometry(0.1, 0.1, 0.9, 8), CYAN, { at: [x, 1.5, z] });
 }
 
 /** Teal water with drifting bands of light, stepped to suit the pixel look. */
@@ -272,9 +273,9 @@ export function loft(sections: { z: number; w: number; h: number; y: number }[],
   return g;
 }
 
+/** A curved-edge slab that looks as if it floats on its light. */
 export function bench(k: Kit, x: number, z: number) {
-  k.add(box(2, 0.12, 0.55, 0.04), 0xa9764a, { at: [x, 0.5, z] });
-  for (const s of [-1, 1]) k.box(0.3, 0.45, 0.45, TRIM, { at: [x + s * 0.7, 0.22, z] });
+  k.add(box(2, 0.16, 0.6, 0.07), 0xb98a5e, { at: [x, 0.5, z] }).add(box(1.7, 0.08, 0.42, 0.03), CYAN, { at: [x, 0.38, z] }).add(box(0.9, 0.34, 0.34, 0.06), TRIM, { at: [x, 0.17, z] });
 }
 
 type Panes = { from: number; to: number; every?: number; tall?: number; wide?: number; step?: number; frame: number; ribs?: boolean };

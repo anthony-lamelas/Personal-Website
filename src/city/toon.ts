@@ -104,6 +104,14 @@ export class Kit {
     return this.add(new THREE.CylinderGeometry(r1, r0, len, sides), color, { at: [A.x, A.y, A.z], turn: [e.x, e.y, e.z] });
   }
 
+  /** Moves everything out of another kit into this one, placed as a whole. */
+  take(from: Kit, { at = [0, 0, 0], turn = [0, 0, 0], scale = [1, 1, 1] }: Place = {}) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...scale));
+    for (const g of from.parts) this.parts.push(g.applyMatrix4(m));
+    from.parts = [];
+    return this;
+  }
+
   geometry() {
     if (!this.parts.length) return new THREE.BufferGeometry();
     const g = mergeGeometries(this.parts);

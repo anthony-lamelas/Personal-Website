@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { galactic, type Folk } from "./folk";
+import { LEVELS, Pace } from "./pace";
 import { Character, PLAYER } from "./character";
 import { pickShip } from "./arrivals";
 import { STANDING, WALKERS } from "./crowd";
@@ -15,6 +17,8 @@ import type { RideId, Ridable } from "./rides";
 import { speeder } from "./speeder";
 import { buildWorld } from "./world";
 
+/** Who works behind the counters. */
+const KEEPERS: Folk[] = ["twilek", "human", "rodian", "togruta", "ithorian"];
 const KEYS: Record<string, [number, number]> = {
   KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
@@ -98,6 +102,7 @@ export class CityGame {
     el.style.cssText = "position:absolute;left:0;top:0;image-rendering:pixelated;will-change:transform;max-width:none";
     box.appendChild(el);
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.lights = new CityLights(this.scene, this.hour);
@@ -108,8 +113,9 @@ export class CityGame {
     this.scene.add(this.player.root);
     this.speeder = speeder(this.scene, this.lights.lamps);
     this.people = new People(this.scene);
-    this.walkers = WALKERS.map(({ outfit, route, pace, height }) => ({ who: this.people.add(outfit, height).at(route[0].x, route[0].z), route, pace, next: 1 }));
-    for (const { outfit, at, face } of STANDING) this.people.add(outfit).at(at.x, at.z, face);
+    this.walkers = WALKERS.map(({ outfit, route, pace, height }) => ({ who: this.people.add(outfit.coat ? galactic(outfit) : outfit, height).at(route[0].x, route[0].z), route, pace, next: 1 }));
+    for (const { outfit, at, face } of STANDING) this.people.add(galactic({ ...outfit, coat: false }, KEEPERS)).at(at.x, at.z, face);
+    for (const [top, x, z, face] of this.world.staff) this.people.add({ ...galactic({ top, legs: 0x33394a, shoes: 0x2a2228, hair: 0x2a2024, skin: 0xc98d63, coat: false }, KEEPERS), top }).at(x, z, face);
     this.play = games(this.scene, this.lights.lamps, this.people, () => this.world.park.blaze());
     this.live = life(this.scene, this.lights.lamps, this.people);
     this.drenched = this.people.all.filter((p) => p.x > QUARTER.x0 && p.x < QUARTER.x1 && p.z > QUARTER.z0 && p.z < QUARTER.z1);
@@ -656,9 +662,13 @@ export class CityGame {
     for (const p of this.drenched) p.umbrella = wet;
   }
 
+  private pace = new Pace();
+  private ticks = 0;
+
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
     const real = this.last ? (now - this.last) / 1000 : 1 / 60;
+    if (this.last) this.pace.tick(real);
     this.last = now;
     const dt = Math.min(Math.max(real, 0.001), 0.05);
     this.time += dt;
@@ -677,7 +687,9 @@ export class CityGame {
     if (this.view.orbit && (!this.trip || this.trip.phase === "out" || this.trip.phase === "back")) { const o = turn(0, this.view.orbit, 1) * (1 - ease(3.5, dt)); this.view.orbit = Math.abs(o) < 0.002 ? 0 : o; }
     this.play(this.time, dt, this.look);
     this.live(this.time, dt, this.pos, this.look);
-    this.people.update(dt, this.look, this.view.low ? 115 : 44);
+    const draw = LEVELS[this.pace.level];
+    const reach = draw.crowd[this.view.low ? 1 : 0];
+    this.people.update(dt, this.look, reach, this.view.low ? 30 : reach, this.view.forward);
 
     // The camera trails slightly and looks a little ahead of where you're going.
     const k = ease(7, dt);
@@ -692,6 +704,8 @@ export class CityGame {
     this.present(dt);
     // The lower view sees much further ahead than behind, so its shadows sit further forward.
     this.lights.follow(this.view.low ? this.ahead.set(this.eye.x + this.view.right.z * 20, this.eye.y, this.eye.z - this.view.right.x * 20) : this.eye);
+    this.renderer.shadowMap.needsUpdate = !!draw.shadows && this.ticks++ % draw.shadows === 0;
+    this.lights.sun.castShadow = !!draw.shadows;
     this.renderer.info.autoReset = false;
     this.renderer.info.reset();
     this.world.far.visible = this.view.horizon;

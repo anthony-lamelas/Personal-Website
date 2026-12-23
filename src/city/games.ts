@@ -78,7 +78,7 @@ class Football {
 
   constructor(scene: THREE.Scene, lamps: Lamps, people: People, private fans: Fans) {
     this.teams = [0, 1].map((side) => ATTACK.map((_, i) => {
-      const p = people.add(kit(i + side * 2, side ? 0xf1ece0 : 0x2f6a48, side ? 0x7a2f3a : 0xf0b93a, { hat: side ? 0x7a2f3a : 0xf0b93a }), 1.04);
+      const p = people.add(kit(i + side * 2, side ? 0xf1ece0 : 0x2f6a48, side ? 0x7a2f3a : 0xf0b93a, { hat: side ? 0x7a2f3a : 0xf0b93a, folk: "pilot" }), 1.04);
       return p.at(FIELD.x + (side ? 3 : -3), FIELD.z - 4 + i * 1.3);
     }));
     this.ball = new THREE.Mesh(new Kit().add(new THREE.SphereGeometry(0.16, 9, 7), 0x8a4a2a, { scale: [1, 1, 1.6] }).box(0.03, 0.03, 0.2, 0xf6f1e4, { at: [0, 0.16, 0] }).geometry(), painted({ vertexColors: true }));
@@ -86,13 +86,13 @@ class Football {
     scene.add(this.ball);
     this.flight = new Flight(this.ball);
 
-    // Scoreboard above the back stand.
+    // Scoreboard on the edge of the roof.
     this.board = canvasTexture(190, 73, () => {});
     this.board.magFilter = this.board.minFilter = THREE.NearestFilter;
     this.board.generateMipmaps = false;
-    const x = FIELD.x - 1.5, z = FIELD.z - FIELD.d / 2 - 1 - 8.45, y = 7.9, k = new Kit(), lit = new Kit();
-    k.add(box(9, 3.9, 0.5, 0.1), 0x2f5a41, { at: [x, y, z] }).add(box(9.4, 0.3, 0.7, 0.08), 0xf2c230, { at: [x, y + 2, z] }).add(box(9.4, 0.24, 0.9, 0.08), 0xf1f3fa, { at: [x, y + 2.24, z] });
-    for (const s of [-1, 1]) k.bar([x + s * 3.6, 3, z], [x + s * 3.6, 6, z], 0.18, 0.16, DARK, 7);
+    const x = FIELD.x - 1.5, z = FIELD.z - FIELD.d / 2 - 1 - 4.1, y = 12.2, k = new Kit(), lit = new Kit();
+    k.add(box(9, 3.9, 0.5, 0.1), 0x1f3a2c, { at: [x, y, z] }).add(box(9.2, 0.2, 0.7, 0.08), 0xf1f3fa, { at: [x, y + 2.02, z] });
+    for (const s of [-1, 1]) k.bar([x + s * 3.2, 9.6, z - 0.3], [x + s * 3.2, 10.6, z], 0.2, 0.14, DARK, 7);
     for (let i = 0; i < 5; i++) lit.box(0.3, 0.16, 0.1, 0xfff4d8, { at: [x - 3.6 + i * 1.8, y + 1.75, z + 0.32] });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.27), glow(ALWAYS, 0xffffff, { map: this.board }));
     face.position.set(x, y - 0.1, z + 0.27);

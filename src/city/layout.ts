@@ -109,14 +109,12 @@ export const POND = { x: 137, z: -47, r: 7.5 };
 export const BANDSTAND = { x: 121, z: -36, r: 3 };
 export const STREET: Rect = { x0: 28, x1: 116, z0: 19.2, z1: 70 };
 export const ROAD = { z0: 41.5, z1: 49 };
-export const SHOPS = [
-  { x0: 32, x1: 38.5, z0: 26, z1: 35, h: 5.6, c: 0xd98f6a, kind: "bakery" }, { x0: 38.5, x1: 45, z0: 26, z1: 35, h: 7, c: 0x5f8f8b, kind: "books" },
-  { x0: 54, x1: 61, z0: 26, z1: 35, h: 5.2, c: 0xc9a24e, kind: "flowers" }, { x0: 61, x1: 69, z0: 26, z1: 35, h: 6.2, c: 0x8a5d74, kind: "records" },
-  { x0: 84, x1: 95, z0: 26, z1: 35, h: 7.8, c: 0xa8483a, kind: "cinema" }, { x0: 95, x1: 102, z0: 26, z1: 35, h: 6.4, c: 0x6d8a55, kind: "tea" }, { x0: 102, x1: 108.5, z0: 26, z1: 35, h: 5.4, c: 0xd0a35c, kind: "toys" },
-] as const;
-export const TRUCKS = [{ x: 60, z: 60, c: 0xe0703c }, { x: 70, z: 60, c: 0x3f8f8d }, { x: 80, z: 60, c: 0xe0ac38 }];
-export const TABLES: Vec[] = [{ x: 58, z: 65.4 }, { x: 63, z: 66.6 }, { x: 68, z: 65.2 }, { x: 73, z: 66.8 }, { x: 78, z: 65.4 }, { x: 83, z: 66.6 }, { x: 34, z: 38 }, { x: 39, z: 38 }, { x: 97, z: 38 }, { x: 101, z: 38 }];
-export const SQUARE = { x: 42, z: 60, r: 3 };
+/** City blocks along the high street: three tall ones by the lane, two low ones behind. */
+export const BLOCKS: Rect[] = [{ x0: 32, x1: 44.8, z0: 22, z1: 35 }, { x0: 52, x1: 72, z0: 22, z1: 35 }, { x0: 78.6, x1: 105.2, z0: 22, z1: 35 }, { x0: 52, x1: 72, z0: 53, z1: 60.6 }, { x0: 78.6, x1: 97.6, z0: 53, z1: 60.6 }];
+export const BAR = { x: 39.4, z: 57.4, r: 4.6 };
+export const DINER = { x: 106.4, z: 58.6 };
+export const CART = { x: 47.4, z: 65.6, r: 1.7 };
+export const TABLES: Vec[] = [{ x: 60, z: 66.4 }, { x: 67.6, z: 66.4 }, { x: 87, z: 66.4 }];
 export const HARBOUR: Rect = { x0: -108, x1: -24, z0: -2, z1: 72 };
 /** Dry parts of the harbour: the promenade and sand, the boat dock, the fairground deck, the short walkway beyond it, and the pier's far end. The rest of it is sea. */
 export const QUAYS: Rect[] = [{ x0: -46, x1: -24, z0: -2, z1: 72 }, { x0: -66, x1: -46, z0: -2, z1: 6 }, { x0: -80, x1: -46, z0: 11, z1: 37 }, { x0: -86, x1: -80, z0: 28, z1: 37 }, { x0: -104, x1: -86, z0: 16, z1: 43 }];
@@ -145,14 +143,14 @@ export const FAR_LAMPS: Vec[] = [
   { x: 47.6, z: -73 }, { x: 68.4, z: -78 }, { x: 82.4, z: -64 }, { x: 58, z: -63.6 }, { x: 82.4, z: -86 },
   { x: 33, z: -97.4 }, { x: 13.6, z: -107 }, { x: 35, z: -107 }, { x: 57.6, z: -104 }, { x: -8.4, z: -104 }, { x: 13.6, z: -129 }, { x: 35, z: -129 },
   { x: 106.6, z: -33.6 }, { x: 116, z: -24 }, { x: 125.4, z: -32.8 }, { x: 128, z: -56 }, { x: 113, z: -58 }, { x: 146, z: -36 },
-  ...[31, 47, 52.4, 66, 85, 99, 113].map((x) => ({ x, z: 40.4 })), ...[38, 54, 70, 88, 104].map((x) => ({ x, z: 50.2 })), { x: 72, z: 27 },
+  ...[31, 44, 52.4, 66, 85, 99, 108].map((x) => ({ x, z: 40.4 })), ...[44, 60, 86, 102].map((x) => ({ x, z: 50.2 })), ...[54, 74.8, 100].map((x) => ({ x, z: 67.4 })),
   ...[14, 32, 48, 64].map((z) => ({ x: -26, z })), ...[9.4, 23, 46, 61].map((z) => ({ x: -34.2, z })), { x: -62, z: 4.6 },
   ...[-52, -64, -76, -85.4].map((x) => ({ x, z: 36.3 })), { x: -87, z: 42.2 }, { x: -103.2, z: 42.2 },
 ];
 export const FAR_PLANTERS = [
   { x: 70.8, z: -66, s: 2.4 }, { x: 76.6, z: -66, s: 2.4 }, { x: 70.8, z: -74, s: 2.4 }, { x: 76.6, z: -74, s: 2.4 }, { x: 53, z: -65, s: 2 },
-  { x: 56, z: -98.4, s: 2 }, { x: -6, z: -98.4, s: 2.2 }, { x: 48.6, z: 23, s: 1.8 }, { x: 80.6, z: 37, s: 2 }, { x: 73, z: 37, s: 2 },
-  { x: 50, z: 56, s: 1.8 }, { x: 34, z: 56, s: 1.8 }, { x: 34, z: 65, s: 1.8 }, { x: 50, z: 65, s: 1.8 }, { x: 92, z: 56, s: 1.8 }, { x: 99, z: 63, s: 2 }, { x: 107, z: 56, s: 1.8 },
+  { x: 56, z: -98.4, s: 2 }, { x: -6, z: -98.4, s: 2.2 }, { x: 48.6, z: 23, s: 1.8 }, { x: 62, z: 38, s: 1.7 }, { x: 92, z: 38, s: 1.7 },
+  { x: 33, z: 66, s: 1.8 }, { x: 80, z: 66.4, s: 1.8 }, { x: 108, z: 66, s: 1.8 },
   { x: -28, z: 23, s: 2 }, { x: -28, z: 40, s: 2 },
 ];
 export const TREES = [
@@ -160,9 +158,9 @@ export const TREES = [
   { x: 109, z: -53, s: 4 }, { x: 118, z: -52, s: 4.4 }, { x: 152, z: -52, s: 4.6 }, { x: 149, z: -43, s: 4 }, { x: 108.6, z: -40, s: 3.8 }, { x: 153, z: -31, s: 3.8 }, { x: 126, z: -42, s: 3.6 }, { x: 106.4, z: -22, s: 3.4 }, { x: 122, z: -20, s: 3 }, { x: 137, z: -19.6, s: 3 }, { x: 150, z: -20, s: 3 },
 ];
 /** `tall` ones are the skinny kind that line a beach road. */
-export const FAR_PALMS: (Vec & { tall?: number })[] = [...[4.6, 13.6, 18.2, 26.6, 38.8, 50.4, 56, 66].map((z, i) => ({ x: -34.2, z, tall: 7.2 + (i % 3) * 0.9 })), { x: -50, z: 0.4 }, { x: -60, z: 0.4 }];
+export const FAR_PALMS: (Vec & { tall?: number })[] = [...[4.6, 13.6, 18.2, 25.4, 39.8, 50.4, 56, 66].map((z, i) => ({ x: -34.2, z, tall: 7.2 + (i % 3) * 0.9 })), { x: -50, z: 0.4 }, { x: -60, z: 0.4 }];
 export const FAR_BENCHES: Vec[] = [
-  { x: 61, z: -69 }, { x: 66, z: -69 }, { x: 53, z: -71 }, { x: 8, z: -103.6 }, { x: 24, z: -103.6 }, { x: 44, z: -103.6 }, { x: 116, z: -39.6 }, { x: 127, z: -37 }, { x: 131, z: -36.4 }, { x: 143, z: -57 }, { x: 42, z: 54.6 }, { x: 58, z: 38 }, { x: 65, z: 38 }, { x: 89, z: 38 },
+  { x: 61, z: -69 }, { x: 66, z: -69 }, { x: 53, z: -71 }, { x: 8, z: -103.6 }, { x: 24, z: -103.6 }, { x: 44, z: -103.6 }, { x: 116, z: -39.6 }, { x: 127, z: -37 }, { x: 131, z: -36.4 }, { x: 143, z: -57 }, { x: 42, z: 66.4 }, { x: 58.6, z: 38 }, { x: 65.4, z: 38 }, { x: 88.6, z: 38 },
   { x: -34, z: 1 }, { x: -29.6, z: 52 }, { x: -52, z: 5 }, { x: -58, z: 36.1 }, { x: -70, z: 36.1 }, { x: -95, z: 42.2 },
 ];
 export const PARASOLS: Vec[] = [{ x: -38.4, z: 10.6 }, { x: -40, z: 15 }, { x: -38, z: 20.4 }, { x: -41.8, z: 22.6 }, { x: -38.6, z: 44 }, { x: -42.6, z: 47 }, { x: -37.6, z: 57 }, { x: -41.6, z: 59 }];
@@ -201,12 +199,12 @@ export const DISTRICTS: { id: string; name: string; about: string; spot: Vec }[]
   { id: "signal", name: "Signal tower", about: "Contact", spot: { x: 36, z: -64.4 } },
   { id: "park", name: "Sports park", about: "A game on in the stadium", spot: { x: -44, z: -47.4 } },
   { id: "station", name: "Central station", about: "Ride the loop", spot: { x: 38, z: 3 } },
-  { id: "street", name: "High street", about: "Shops, cinema and food trucks", spot: { x: 76, z: 39 } },
+  { id: "street", name: "High street", about: "Shops, a cantina and speeders", spot: { x: 76, z: 39 } },
   { id: "harbour", name: "Harbor", about: "Beach, pier, big wheel and the ocean", spot: { x: -37, z: 32 } },
   { id: "meadow", name: "Meadow", about: "Pond, kites and live music", spot: { x: 121, z: -29.6 } },
   { id: "skyport", name: "Skyport", about: "Ships coming and going", spot: { x: 24, z: -106 } },
-  { id: "dock", name: "Sky dock", about: "A ship that sails on air", spot: { x: 64, z: -4.4 } },
-  { id: "quarter", name: "Old quarter", about: "Lanterns, showers and a box", spot: { x: 2, z: 34 } },
+  { id: "dock", name: "Sky dock", about: "A yacht that sails on air", spot: { x: 64, z: -4.4 } },
+  { id: "quarter", name: "Old quarter", about: "Neon signs, showers and a box", spot: { x: 2, z: 34 } },
 ];
 
 /** The rides you can go on. `steps` lead from the spot to where you climb in, and `zoom` is how much the camera takes in on the way round. */
@@ -238,7 +236,7 @@ export const PLACES: Place[] = [
   { id: "yoda", kind: "egg", name: "Someone small and green", spot: { x: DOME.x - 3.3, z: DOME.z + 1.5 }, r: 1.6, icon: { x: HERMIT.x, y: 2.3, z: HERMIT.z }, egg: true, shot: { x: HERMIT.x + 0.2, y: 0.9, z: HERMIT.z, w: 5.2 } },
   { id: "packers", kind: "egg", name: "A very cold stadium", spot: { x: FIELD.x, z: FIELD.z + 8.6 }, r: 2, icon: { x: FIELD.x, y: 3.4, z: FIELD.z + 8 }, egg: true, shot: { x: FIELD.x, y: 0.8, z: FIELD.z + 1.5, w: 19 } },
   { id: "heat", kind: "egg", name: "A hoop on fire", spot: { x: HOOPS.x, z: HOOPS.z - 3.2 }, r: 2, icon: { x: HOOPS.x, y: 5.4, z: HOOPS.z - 6 }, egg: true, shot: { x: HOOPS.x, y: 1.6, z: HOOPS.z - 2.4, w: 13 } },
-  { id: "merry", kind: "egg", name: "A ship with a sheep on the front", spot: { x: GALLEON.x + 1, z: -3.9 }, r: 2, icon: { x: GALLEON.x + 1, y: 3.3, z: -3.9 }, egg: true, shot: { x: GALLEON.x, y: 2, z: GALLEON.z - 1.4, w: 13 } },
+  { id: "merry", kind: "egg", name: "A yacht with a pirate flag", spot: { x: GALLEON.x + 1, z: -3.9 }, r: 2, icon: { x: GALLEON.x + 1, y: 3.3, z: -3.9 }, egg: true, shot: { x: GALLEON.x, y: 2, z: GALLEON.z - 1.4, w: 13 } },
   { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
   ...STOPS.map((s): Place => ({ id: s.id, kind: "train", name: `Train: ${s.name}`, spot: s.spot, r: 4.4, icon: { ...s.spot, y: 7.4 } })),
   ...Object.entries(RIDES).map(([id, { name, spot, icon }]): Place => ({ id, kind: "ride", name, spot, r: 1.7, icon: { ...spot, y: icon } })),
@@ -296,7 +294,7 @@ export const OBSTACLES: Obstacles = {
     ...CONES.map((c) => ({ ...c, r: 0.16 })),
     ...OUTER_LAMPS.map((l) => ({ ...l, r: 0.28 })), ...PALMS.map((p) => ({ ...p, r: 0.8 })), ...FAR_LAMPS.map((l) => ({ ...l, r: 0.28 })), ...FAR_PALMS.map((p) => ({ ...p, r: 0.8 })),
     ...TREES.map(({ x, z }) => ({ x, z, r: 0.5 })), ...PARASOLS.map((p) => ({ ...p, r: 0.9 })), ...TABLES.map((p) => ({ ...p, r: 0.9 })),
-    ...BERTHS.map(({ x, z, r }) => ({ x, z, r: r + 0.3 })), { ...CONTROL, r: CONTROL.r + 0.4 }, { ...POND, r: POND.r + 0.5 }, { ...BANDSTAND, r: BANDSTAND.r + 0.3 }, { ...SQUARE, r: SQUARE.r + 0.45 },
+    ...BERTHS.map(({ x, z, r }) => ({ x, z, r: r + 0.3 })), { ...CONTROL, r: CONTROL.r + 0.4 }, { ...POND, r: POND.r + 0.5 }, { ...BANDSTAND, r: BANDSTAND.r + 0.3 }, BAR, CART,
     // The dome's glass wall, open at the gate facing the camera, and the pond inside.
     ...Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2).filter((a) => !(Math.sin(a) > 0 && Math.abs(Math.cos(a) * DOME.r) < DOME.gate + 0.35))
       .map((a) => ({ x: DOME.x + Math.cos(a) * DOME.r, z: DOME.z + Math.sin(a) * DOME.r, r: 0.4 })),
@@ -310,11 +308,10 @@ export const OBSTACLES: Obstacles = {
     ...[-1, 1].map((s) => ({ x0: POOL.x - 4.6, x1: POOL.x + 4.6, z0: POOL.z + s * (ARCH.half + 0.06) - 0.1, z1: POOL.z + s * (ARCH.half + 0.06) + 0.1 })),
     ...STALLS.map(({ x, z, side }) => side === "x" ? { x0: x - 1.25, x1: x + 1.25, z0: z - 1.9, z1: z + 1.9 } : { x0: x - 1.9, x1: x + 1.9, z0: z - 1.25, z1: z + 1.25 }),
     ...CARTS.map(([x, z]) => ({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.5, z1: z + 0.5 })), ...PLINTHS.map(({ x, z }) => square(x, z, 1.4)),
-    ...STOPS.flatMap((s) => s.rails), EXPO, TERMINAL, ...SHOPS,
+    ...STOPS.flatMap((s) => s.rails), EXPO, TERMINAL, ...BLOCKS.map((b) => ({ ...b, z1: b.z1 + 0.4 })), { x0: DINER.x - 5.2, x1: DINER.x + 5.2, z0: DINER.z - 2.5, z1: DINER.z + 2.5 },
     ...FAR_PLANTERS.map(({ x, z, s }) => square(x, z, s)), ...HUTS.map(({ x, z, s }) => square(x, z, s)), ...PIER_SHOPS, square(DROP_TOWER.x, DROP_TOWER.z, DROP_TOWER.s), BOARDING, { ...RESTAURANT, z0: QUAYS[4].z0 }, ...LIFEGUARDS.map(({ x, z }) => square(x, z, 2.5)), { x0: BEACH_NET.x - 0.08, x1: BEACH_NET.x + 0.08, z0: BEACH_NET.z0, z1: BEACH_NET.z1 },
     // Railings where the pier leaves the sand.
     ...[QUAYS[2].z0, QUAYS[2].z1].map((z) => ({ x0: SHORE.x0 - 1.5, x1: QUAYS[2].x1, z0: z - 0.1, z1: z + 0.1 })),
-    ...TRUCKS.map(({ x, z }) => ({ x0: x - 2.4, x1: x + 2.4, z0: z - 1.2, z1: z + 1.2 })),
     ...MARKET_PLANTERS.map(({ x, z, s }) => square(x, z, s)),
     ...CRATES.map(({ x, z, s }) => square(x, z, s)),
     ...PLANTERS.map(({ x, z, s }) => square(x, z, s)),
