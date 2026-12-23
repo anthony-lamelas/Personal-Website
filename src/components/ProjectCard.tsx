@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ExternalLink, FileText, Github } from "lucide-react";
-import PixelCover from "@/components/pixel/PixelCover";
 import { imageFit, isPaper } from "@/lib/projectMedia";
 import type { Project } from "@/types/project";
 
@@ -16,7 +15,9 @@ const ProjectCard = ({ project }: { project: Project }) => {
 
   return (
     <article className="pixel-card pixel-card-link group relative flex h-full flex-col">
-      <PixelCover src={project.image} fit={imageFit(project)} />
+      <div className="pixel-cover">
+        <img src={project.image} alt="" loading="lazy" className={`h-full w-full ${imageFit(project)}`} />
+      </div>
       <div className="flex flex-1 flex-col p-6">
         <h3 className="mb-2 text-2xl font-semibold leading-tight text-cream">
           <Link
