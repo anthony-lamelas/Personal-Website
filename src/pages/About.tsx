@@ -70,10 +70,11 @@ const About = () => {
           <div className="mb-8 flex justify-center">
             <div className="pixel-circle bg-[#ffb45c] p-2">
               <div className="pixel-circle h-72 w-72">
+                {/* 40 dots at 8px each, the size of the steps in the frame */}
                 <img
-                  src="/images/anthony.png"
-                  alt="Anthony Lamelas"
-                  className="h-full w-full scale-105 object-cover"
+                  src="/images/anthony-pixel-teal.png"
+                  alt="Pixel portrait of Anthony Lamelas"
+                  className="pixelated relative -left-4 -top-2 h-80 w-80 max-w-none"
                 />
               </div>
             </div>
