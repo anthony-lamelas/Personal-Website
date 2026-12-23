@@ -239,7 +239,7 @@ export const PLACES: Place[] = [
   { id: "packers", kind: "egg", name: "A very cold stadium", spot: { x: FIELD.x, z: FIELD.z + 8.6 }, r: 2, icon: { x: FIELD.x, y: 3.4, z: FIELD.z + 8 }, egg: true, shot: { x: FIELD.x, y: 0.8, z: FIELD.z + 1.5, w: 19 } },
   { id: "heat", kind: "egg", name: "A hoop on fire", spot: { x: HOOPS.x, z: HOOPS.z - 3.2 }, r: 2, icon: { x: HOOPS.x, y: 5.4, z: HOOPS.z - 6 }, egg: true, shot: { x: HOOPS.x, y: 1.6, z: HOOPS.z - 2.4, w: 13 } },
   { id: "merry", kind: "egg", name: "A ship with a sheep on the front", spot: { x: GALLEON.x + 1, z: -3.9 }, r: 2, icon: { x: GALLEON.x + 1, y: 3.3, z: -3.9 }, egg: true, shot: { x: GALLEON.x, y: 2, z: GALLEON.z - 1.4, w: 13 } },
-  { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 14 } },
+  { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
   ...STOPS.map((s): Place => ({ id: s.id, kind: "train", name: `Train: ${s.name}`, spot: s.spot, r: 4.4, icon: { ...s.spot, y: 7.4 } })),
   ...Object.entries(RIDES).map(([id, { name, spot, icon }]): Place => ({ id, kind: "ride", name, spot, r: 1.7, icon: { ...spot, y: icon } })),
 ];
