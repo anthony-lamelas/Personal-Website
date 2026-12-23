@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ARCH, BRIDGE, BRIDGES, HALT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
+import { ARCH, BRIDGE, BRIDGES, HALT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, SQUARE, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
 import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TILES, TRIM, box, bridge, floor, joint, lamp, paving, pieces, planter, platform, tree, water } from "./parts";
 import { market } from "./market";
 import { buildShip } from "./arrivals";
@@ -7,6 +7,7 @@ import { expo } from "./expo";
 import { garden } from "./garden";
 import { harbour } from "./harbour";
 import { icons } from "./icons";
+import { clocks } from "./clocks";
 import type { CityLights } from "./lighting";
 import type { Vec } from "./movement";
 import { meadow } from "./meadow";
@@ -321,6 +322,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   scene.add(floor(new THREE.PlaneGeometry(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1), paving(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1, 87), (HALT.x0 + HALT.x1) / 2, 0.008, (HALT.z0 + HALT.z1 + 1) / 2));
   k.box(3.6, 1.4, HALT.z1 - HALT.z0 + 0.6, DARK, { at: [(HALT.x0 + HALT.x1) / 2, -0.72, (HALT.z0 + HALT.z1) / 2] }).bar([-18.1, -46, -6], [-18.1, -1, -6], 1.6, 0.9, 0x5f4c55, 9);
   const sails = galleon(scene, lamps), dragon = spire(scene, lamps);
+  const tell = clocks(scene, [{ x: 38, y: 4.8, z: 7, out: 0.66, size: 0.95 }, { x: SQUARE.x, y: 7.6, z: SQUARE.z, out: 0.92, size: 1.35 }]);
 
   scene.add(k.mesh());
   scene.add(new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
@@ -354,6 +356,8 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
     trains, park, signs, rides: lake.rides, dragon: dragon.at, vans: road.vans, rain: alley.falling,
     /** The distant part of the city, needed only when the horizon is in view. */
     far: towers.far,
+    /** Sets the clocks around town. */
+    tell,
     /** Raises the ship above the pad while it lands; 0 is parked. */
     fly(height: number) {
       ship.position.y = height;

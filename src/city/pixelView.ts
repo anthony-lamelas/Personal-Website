@@ -71,7 +71,7 @@ export class PixelView {
   private quadScene = new THREE.Scene();
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  constructor(private renderer: THREE.WebGLRenderer, private box: HTMLElement, haze: Record<"near" | "far" | "glare" | "low" | "high", THREE.Color>) {
+  constructor(private renderer: THREE.WebGLRenderer, private box: HTMLElement, haze: Record<"near" | "far" | "glare" | "low" | "high", THREE.Color>, stars: { value: number }) {
     this.aim(HIGH.pitch);
     const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
     this.target = new THREE.WebGLRenderTarget(1, 1, {
@@ -83,14 +83,14 @@ export class PixelView {
         tColor: { value: this.target.texture }, tDepth: { value: depth },
         tGlow: { value: this.blur[1].texture }, glare: { value: haze.glare },
         hazeNear: { value: haze.near }, hazeFar: { value: haze.far },
-        skyLow: { value: haze.low }, skyHigh: { value: haze.high },
+        skyLow: { value: haze.low }, skyHigh: { value: haze.high }, stars, turned: { value: 0 },
         sunny: { value: 1 }, camY: { value: 0 }, halfH: { value: 1 }, texel: { value: 0.02 },
         range: { value: new THREE.Vector2(NEAR, FAR) }, slant: { value: new THREE.Vector2() }, tilt: { value: 0 },
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
         uniform sampler2D tColor, tDepth, tGlow; uniform vec3 hazeNear, hazeFar, glare, skyLow, skyHigh;
-        uniform float camY, halfH, texel, tilt, sunny; uniform vec2 range, slant; varying vec2 vUv;
+        uniform float camY, halfH, texel, tilt, sunny, stars, turned; uniform vec2 range, slant; varying vec2 vUv;
         // Metres from the camera. With perspective (tilt above 0), depth is stored as its inverse.
         float d(ivec2 p){
           float r = texelFetch(tDepth, clamp(p, ivec2(0), textureSize(tDepth, 0) - 1), 0).r;
@@ -133,6 +133,10 @@ export class PixelView {
           if (c > range.y * .99) {
             float rise = (sy * halfH * slant.y - slant.x) / (slant.y + sy * halfH * slant.x);
             vec3 sky = mix(skyLow, skyHigh, smoothstep(-.02, .2, rise));
+            // Stars sit at fixed bearings, one pixel each, and thin out towards the horizon.
+            vec2 cell = vec2(atan((gl_FragCoord.x - float(textureSize(tDepth, 0).x) * .5) * texel) - turned, atan(rise)) / (texel * 11.), id = floor(cell);
+            vec3 roll = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 71.9)))) * 43758.5);
+            sky += vec3(.72, .78, 1.) * stars * tilt * step(.55, roll.z) * roll.z * smoothstep(.0, .12, rise) * float(floor(fract(cell) * 11.) == floor(roll.xy * 11.));
             col = mix(hazeFar, mix(hazeFar, sky, smoothstep(-.16, .02, rise)), tilt);
           }
           // Low sun spilling in from its side of the sky, then lamp glow, then a gentle grade.
@@ -240,7 +244,7 @@ export class PixelView {
     cam.updateMatrixWorld();
     const u = this.quad.material.uniforms;
     u.sunny.value = THREE.MathUtils.clamp(this.sun.dot(this.right) * 1.3, -1, 1);
-    u.camY.value = cam.position.y; u.tilt.value = this.tilt ? Math.max(s, 0.001) : 0;
+    u.camY.value = cam.position.y; u.turned.value = this.yaw; u.tilt.value = this.tilt ? Math.max(s, 0.001) : 0;
     u.range.value.set(cam.near, cam.far); u.slant.value.set(Math.sin(pitch), Math.cos(pitch));
     // In perspective these two are per metre of distance.
     u.halfH.value = this.tilt ? half / dist : half; u.texel.value = this.tilt ? t / dist : t;

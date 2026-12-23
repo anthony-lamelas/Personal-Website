@@ -169,7 +169,7 @@ export function sports(scene: THREE.Scene, lamps: { value: number }, air: { valu
   k.add(new THREE.TorusGeometry(0.42, 0.05, 6, 18), 0xe8743a, { at: [rim.x, 3, rim.z], turn: [Math.PI / 2, 0, 0] });
   for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; k.bar([rim.x + Math.cos(a) * 0.4, 2.98, rim.z + Math.sin(a) * 0.4], [rim.x + Math.cos(a + 0.4) * 0.24, 2.4, rim.z + Math.sin(a + 0.4) * 0.24], 0.018, 0.018, 0xf2ead9, 4); }
   const fires = Array.from({ length: 6 }, (_, i) => {
-    const f = flame(lamps, [0xe8431f, 0xff8a2a, 0xffdf7a], 0.42 + (i % 2) * 0.1), a = (i / 6) * 6.283;
+    const f = flame([0xe8431f, 0xff8a2a, 0xffdf7a], 0.42 + (i % 2) * 0.1), a = (i / 6) * 6.283;
     f.group.position.set(rim.x + Math.cos(a) * 0.42, 3, rim.z + Math.sin(a) * 0.42);
     scene.add(f.group);
     return f;

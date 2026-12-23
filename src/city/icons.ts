@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { PLACES, type Place } from "./layout";
+import { ALWAYS } from "./lighting";
 import type { Vec } from "./movement";
 import { canvasTexture, glow, seeded } from "./toon";
 
@@ -38,7 +39,7 @@ export function icons(scene: THREE.Scene, lamps: { value: number }) {
   const unknown = disc(question, "rgba(176,92,24,.94)", "#ffe2a0", "#fff3d2"), known = disc(star, "rgba(255,196,74,.96)", "#fff3d2", "#8a3f14");
   const all = PLACES.map(({ id, kind, icon, spot, egg }, i) => {
     const map = egg ? unknown : disc(KINDS[kind]!, "rgba(30,104,126,.88)", "rgba(140,240,250,.9)", "#c9fbff");
-    const mat = glow(lamps, 0xffffff, { map, transparent: true, alphaTest: 0.3 }), m = new THREE.Mesh(kind === "train" || kind === "ride" ? small : geo, mat);
+    const mat = glow(ALWAYS, 0xffffff, { map, transparent: true, alphaTest: 0.3 }), m = new THREE.Mesh(kind === "train" || kind === "ride" ? small : geo, mat);
     // Never cleared away for the visitor to be seen, as walls are.
     mat.userData.solid = true;
     // Square on to the camera, whichever view it's in.

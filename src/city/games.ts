@@ -6,6 +6,7 @@ import { DARK, box, pieces } from "./parts";
 import { go, type Arm, type People, type Person } from "./people";
 import type { Vec } from "./movement";
 import { Kit, canvasTexture, glow, painted } from "./toon";
+import { ALWAYS } from "./lighting";
 
 type Lamps = { value: number };
 const SKIN = [0xd99a6c, 0x8a5637, 0xe0ab80, 0xb97a52, 0x7a4a30], HAIR = [0x2a1d1a, 0x17120f, 0x5b3522];
@@ -93,7 +94,7 @@ class Football {
     k.add(box(9, 3.9, 0.5, 0.1), 0x2f5a41, { at: [x, y, z] }).add(box(9.4, 0.3, 0.7, 0.08), 0xf2c230, { at: [x, y + 2, z] }).add(box(9.4, 0.24, 0.9, 0.08), 0xf1f3fa, { at: [x, y + 2.24, z] });
     for (const s of [-1, 1]) k.bar([x + s * 3.6, 3, z], [x + s * 3.6, 6, z], 0.18, 0.16, DARK, 7);
     for (let i = 0; i < 5; i++) lit.box(0.3, 0.16, 0.1, 0xfff4d8, { at: [x - 3.6 + i * 1.8, y + 1.75, z + 0.32] });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.27), glow(lamps, 0xffffff, { map: this.board }));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.27), glow(ALWAYS, 0xffffff, { map: this.board }));
     face.position.set(x, y - 0.1, z + 0.27);
     const back = face.clone();
     back.position.z = z - 0.27;

@@ -6,7 +6,7 @@ import { AWAY, COME, HOP, airTime, arc } from "./flight";
 import { games } from "./games";
 import { DISTRICTS, OBSTACLES, PLACES, QUARTER, RIDES, SHIP, SHIP_OBSTACLES, SHORE, SPAWN, WALKABLE, heightAt, placeNear, type Place } from "./layout";
 import { life } from "./life";
-import { CityLights, SUNSET } from "./lighting";
+import { CityLights, hourNow, hoursTo, wrapHour } from "./lighting";
 import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED, ease, resolve, steer, turn, type Obstacles, type Vec } from "./movement";
 import { People, type Person } from "./people";
 import { PixelView } from "./pixelView";
@@ -20,7 +20,7 @@ const KEYS: Record<string, [number, number]> = {
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
-export type GameHud = { fps(value: number): void; moved(): void; near(place: Place | null): void; open(place: Place): void; stick(s: { x: number; y: number; dx: number; dy: number } | null): void; sprint(on: boolean): void; view(low: boolean): void; ride(news: string | null): void; aboard(on: boolean): void };
+export type GameHud = { fps(value: number): void; moved(): void; near(place: Place | null): void; open(place: Place): void; stick(s: { x: number; y: number; dx: number; dy: number } | null): void; sprint(on: boolean): void; view(low: boolean): void; ride(news: string | null): void; aboard(on: boolean): void; dial(): void; keys(): void };
 
 type Walker = { who: Person; route: Vec[]; next: number; pace: number };
 
@@ -50,7 +50,7 @@ export class CityGame {
   private hop: Hop | null = null;
   private trip: Trip | null = null;
   private speeder: ReturnType<typeof speeder>;
-  private sprint = false;
+  private sprint = true;
   private calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   private player = new Character(PLAYER);
   private pos: Vec = { ...SPAWN };
@@ -72,8 +72,12 @@ export class CityGame {
   /** Whoever is in the old quarter, and puts an umbrella up when it rains there. */
   private drenched: Person[];
   private time = 0;
+  /** The time of day in the city, and the one picked on the dial, if any. */
+  private hour = hourNow();
+  private chosen: number | null = null;
   private near: Place | null = null;
   private paused = false;
+  private reading = false;
   private marker: THREE.Mesh;
   private keys = new Set<string>();
   private goal: Vec | null = null;
@@ -96,10 +100,11 @@ export class CityGame {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    this.lights = new CityLights(this.scene, SUNSET);
+    this.lights = new CityLights(this.scene, this.hour);
     const ship = pickShip(), hull = SHIP_OBSTACLES[ship];
     this.world = buildWorld(this.scene, this.lights, ship, this.calm);
     this.obstacles = { boxes: [...OBSTACLES.boxes, ...hull.boxes], circles: [...OBSTACLES.circles, ...hull.circles] };
+    this.world.tell(this.hour);
     this.scene.add(this.player.root);
     this.speeder = speeder(this.scene, this.lights.lamps);
     this.people = new People(this.scene);
@@ -116,7 +121,7 @@ export class CityGame {
     this.marker.visible = false;
     this.scene.add(this.marker);
 
-    this.view = new PixelView(this.renderer, box, this.lights.haze);
+    this.view = new PixelView(this.renderer, box, this.lights.haze, this.lights.stars);
     this.view.sun = this.lights.from;
     if (this.calm) this.landing = null;
     else {
@@ -147,9 +152,25 @@ export class CityGame {
     this.view.turn(by, this.calm);
   }
 
+  /** Sets the time of day, or goes back to following the visitor's clock. */
+  setHour(hour: number | null) {
+    this.chosen = hour;
+  }
+
+  private moveTime(dt: number) {
+    const to = this.chosen ?? hourNow(), left = hoursTo(this.hour, to);
+    if (!left) return;
+    // A minute at a time is too small to notice; anything more sweeps the short way round.
+    this.hour = this.calm || Math.abs(left) < 0.02 ? to : wrapHour(this.hour + left * ease(3.5, dt));
+    this.lights.apply(this.hour);
+    this.world.tell(this.hour);
+  }
+
   /** Stops the visitor while they read a panel; the city keeps moving behind it. */
-  pause(place: Place | null) {
-    const on = (this.paused = !!place);
+  /** Holds the visitor still while a sign is up, or while they pick a time. */
+  pause(place: Place | null, held = !!place) {
+    const on = (this.reading = !!place);
+    this.paused = held;
     if (place?.shot) this.shown = place;
     // Keep the visitor in view beside the sign, where there's room for both.
     this.view.aside = on && !place?.shot && this.box.clientWidth > 1000 ? 0.18 : 0;
@@ -397,7 +418,7 @@ export class CityGame {
     const place = this.shown, shot = place?.shot;
     this.eye.copy(this.look);
     if (!place || !shot) return;
-    this.glide = this.calm ? Number(this.paused) : THREE.MathUtils.clamp(this.glide + (this.paused ? dt / 1.1 : -dt / 0.8), 0, 1);
+    this.glide = this.calm ? Number(this.reading) : THREE.MathUtils.clamp(this.glide + (this.reading ? dt / 1.1 : -dt / 0.8), 0, 1);
     const on = (this.view.shot.on = THREE.MathUtils.smootherstep(this.glide, 0, 1));
     this.world.signs.frame(place.id, on, Math.min(1, this.view.shot.zoom / 15));
     if (!this.glide) { this.shown = null; return; }
@@ -512,6 +533,8 @@ export class CityGame {
       if (e.code === "KeyQ" && !e.repeat) this.turn(1);
       if (e.code === "KeyR" && !e.repeat) this.turn(-1);
       if (e.code === "KeyV" && !e.repeat) this.switchView();
+      if (e.code === "KeyT" && !e.repeat) { this.hud.dial(); return; }
+      if (e.code === "KeyH" && !e.repeat) this.hud.keys();
       if (e.code === "Equal") this.zoom(0.85);
       if (e.code === "Minus") this.zoom(1 / 0.85);
     }, o);
@@ -639,6 +662,7 @@ export class CityGame {
     this.last = now;
     const dt = Math.min(Math.max(real, 0.001), 0.05);
     this.time += dt;
+    this.moveTime(dt);
     this.moveWalkers(dt);
     if (this.ride) this.moveRide(dt);
     if (this.hop) this.fly(dt);

@@ -6,6 +6,7 @@ import { drawLetters, roofLetters } from "./letters";
 import { dress } from "./dress";
 import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TRIM, box, deck, openings, paving, pieces, rear } from "./parts";
 import { Kit, canvasTexture, glow, seeded } from "./toon";
+import { ALWAYS } from "./lighting";
 
 /** The wall of screens: one picture for every project, drawn as each one loads. */
 function wall(lamps: { value: number }) {
@@ -33,7 +34,7 @@ function wall(lamps: { value: number }) {
     };
     image.src = p.image;
   });
-  const high = 6.1, mesh = new THREE.Mesh(new THREE.PlaneGeometry((high * W) / H, high), glow(lamps, 0xd8d0d0, { map }));
+  const high = 6.1, mesh = new THREE.Mesh(new THREE.PlaneGeometry((high * W) / H, high), glow(ALWAYS, 0xd8d0d0, { map }));
   mesh.geometry.addEventListener("dispose", () => { live = false; });
   return { mesh, wide: (high * W) / H, high };
 }
@@ -56,7 +57,7 @@ export function expo(scene: THREE.Scene, lamps: { value: number }) {
   k.add(new THREE.CylinderGeometry(3.3, 3.3, w - 1, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), 0x5fa39b, { at: [x, h + 0.35, z], scale: [1, 0.72, 1] });
   for (let i = 0; i <= 8; i++) k.add(new THREE.TorusGeometry(3.34, 0.09, 5, 16, Math.PI), COPPER, { at: [x - (w - 1) / 2 + (i * (w - 1)) / 8, h + 0.35, z], turn: [0, Math.PI / 2, 0], scale: [1, 0.72, 1] });
   // Name in lights, standing on the edge of the roof.
-  scene.add(roofLetters(lamps, "PROJECTS", x, h + 1.35, z1 + 0.2, 0.24, 0xffd890));
+  scene.add(roofLetters("PROJECTS", x, h + 1.35, z1 + 0.2, 0.24, 0xffd890));
   for (let i = 0; i < 8; i++) k.box(0.08, 0.6, 0.08, DARK, { at: [x - 5 + i * 1.44, h + 0.55, z1 + 0.12] });
   // Doors and windows under the board.
   for (let i = 0; i < 9; i++) lit.box(1.45, 1.5, 0.06, i === 4 ? 0xffe0a0 : 0xffb35a, { at: [x - 6.8 + i * 1.7, 1.25, z1 + 0.02] });

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { dress } from "./dress";
 import { BEACH_NET, HARBOUR, HUTS, LIFEGUARDS, PARASOLS, QUAYS, SHORE } from "./layout";
 import { letters } from "./letters";
+import { ALWAYS } from "./lighting";
 import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TRIM, box, deck, floor, loft, openings, paving, pieces } from "./parts";
 import { pier } from "./pier";
 import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
@@ -65,7 +66,7 @@ export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
   const fall = canvasTexture(64, 64, (c) => { c.fillStyle = "#3fa9ab"; c.fillRect(0, 0, 64, 64); for (let i = 0; i < 46; i++) { c.fillStyle = ["#7fd4d2", "#d9f4ee", "#2f8f94"][i % 3]; c.fillRect(Math.floor(rnd() * 64), Math.floor(rnd() * 64), 2, 8 + rnd() * 22); } });
   fall.wrapS = fall.wrapT = THREE.RepeatWrapping;
   fall.repeat.set(3, 3);
-  const falls = new THREE.InstancedMesh(new THREE.PlaneGeometry(8, 32).rotateY(Math.PI / 2), glow(lamps, 0xd8d0d8, { map: fall }), 10), m4 = new THREE.Matrix4();
+  const falls = new THREE.InstancedMesh(new THREE.PlaneGeometry(8, 32).rotateY(Math.PI / 2), glow(ALWAYS, 0xd8d0d8, { map: fall }), 10), m4 = new THREE.Matrix4();
   let n = 0;
   for (const [x, z0, z1] of [[q.x0, q.z1, SIDE], [BACK, -SIDE, b.z0]]) {
     const l = z1 - z0, z = (z0 + z1) / 2;

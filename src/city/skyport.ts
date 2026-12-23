@@ -37,7 +37,7 @@ export function skyport(scene: THREE.Scene, lamps: { value: number }, arrival: S
   for (let i = 0; i < 4; i++) lit.box(0.06, 3.6, 1.5, 0xffb35a, { at: [x1 + 0.03, 2.6, z0 + 1.4 + i * 2.1] });
   for (let i = 0; i < 16; i++) { const u = (i + 0.5) / 16 - 0.5; k.box(w / 16 + 0.35, 0.32, d + 3.4, i % 4 ? TEAL : 0x3f7c77, { at: [x + u * (w + 3), h + 0.5 + Math.abs(u) ** 1.6 * 6, z + 0.9], turn: [0, 0, Math.sign(u) * Math.min(0.3, Math.abs(u) * 0.62)] }); }
   rear(k, lit, TERMINAL, { from: 2.6, to: 2.6, tall: 3.6, wide: 1.5, step: 2.1, frame: PALE, ribs: true });
-  scene.add(roofLetters(lamps, "SKYPORT", x, h + 2.6, z1 + 0.6, 0.3, 0xffd890));
+  scene.add(roofLetters("SKYPORT", x, h + 2.6, z1 + 0.6, 0.3, 0xffd890));
   for (let i = 0; i < 6; i++) k.bar([x - 5.5 + i * 2.2, h, z1 - 0.4], [x - 5.5 + i * 2.2, h + 1.5, z1 + 0.5], 0.07, 0.07, DARK, 5);
   // Control tower with a glass top.
   const t = CONTROL;

@@ -25,8 +25,6 @@ export function station(scene: THREE.Scene, lamps: Lamps) {
   for (const { x, z } of BENCHES) bench(k, x, z);
   // Clock in the middle of the square.
   k.add(new THREE.CylinderGeometry(1.1, 1.3, 0.4, 16), STONE, { at: [38, 0.2, 7] }).bar([38, 0.4, 7], [38, 4.4, 7], 0.2, 0.13, DARK, 8).add(box(1.3, 1.3, 1.3, 0.1), COPPER, { at: [38, 4.8, 7] }).add(new THREE.ConeGeometry(1, 0.7, 4).rotateY(Math.PI / 4), TEAL, { at: [38, 5.8, 7] });
-  lit.box(0.95, 0.95, 0.05, 0xffe8b8, { at: [38, 4.8, 7.66] }).box(0.05, 0.95, 0.95, 0xffe8b8, { at: [38.66, 4.8, 7] });
-  k.box(0.08, 0.36, 0.03, DARK, { at: [38, 4.93, 7.7] }).box(0.28, 0.08, 0.03, DARK, { at: [38.1, 4.8, 7.7] }).box(0.03, 0.36, 0.08, DARK, { at: [38.7, 4.93, 7] }).box(0.03, 0.08, 0.28, DARK, { at: [38.7, 4.8, 6.9] });
 
   // Pier for the sky dock.
   deck(scene, k, lit, PIER, [{ side: "x0", at: (PIER.z0 + PIER.z1) / 2, half: 2.2 }, { side: "z1", at: GALLEON.x + 1, half: 2 }], paving(PIER.x1 - PIER.x0, PIER.z1 - PIER.z0, 43, (c, s) => {

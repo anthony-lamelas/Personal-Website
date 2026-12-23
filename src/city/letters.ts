@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SIDES, facing } from "./facing";
 import { Kit, glow } from "./toon";
+import { ALWAYS } from "./lighting";
 
 // Capital letters on a 5 by 7 grid, one number per row, for signs built out of glowing blocks.
 const ROWS: Record<string, string> = {
@@ -43,8 +44,8 @@ export function letters(k: Kit, text: string, x: number, y: number, z: number, d
 }
 
 /** Glowing material that is only drawn while the camera is on one of the given sides, for signs that would otherwise show through or read backwards. */
-export function sided(lamps: { value: number }, seen: (side: (typeof SIDES)[number]) => boolean) {
-  const m = glow(lamps, 0xffffff, { vertexColors: true }), before = m.onBeforeCompile, show = { value: new THREE.Vector4(...SIDES.map((s) => (seen(s) ? 1 : 0))) };
+export function sided(seen: (side: (typeof SIDES)[number]) => boolean) {
+  const m = glow(ALWAYS, 0xffffff, { vertexColors: true }), before = m.onBeforeCompile, show = { value: new THREE.Vector4(...SIDES.map((s) => (seen(s) ? 1 : 0))) };
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r);
     Object.assign(s.uniforms, { facing, show });
@@ -55,12 +56,12 @@ export function sided(lamps: { value: number }, seen: (side: (typeof SIDES)[numb
 }
 
 /** Letters standing on a roof with nothing behind them. A second set is swapped in when the view is turned, so they never read backwards. */
-export function roofLetters(lamps: { value: number }, text: string, x: number, y: number, z: number, dot: number, color: number) {
+export function roofLetters(text: string, x: number, y: number, z: number, dot: number, color: number) {
   const group = new THREE.Group();
   for (const front of [true, false]) {
     const k = new Kit();
     letters(k, text, 0, 0, 0, dot, color);
-    const mesh = new THREE.Mesh(k.geometry(), sided(lamps, (s) => s[1] > 0 === front));
+    const mesh = new THREE.Mesh(k.geometry(), sided((s) => s[1] > 0 === front));
     mesh.position.set(x, y, z);
     if (!front) mesh.rotation.y = Math.PI;
     group.add(mesh);

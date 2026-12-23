@@ -78,7 +78,7 @@ function gate(scene: THREE.Scene, lamps: Lamps, k: Kit, gx: number, gz: number, 
   letters(lit, "PIER", x + 0.36, 5.78, z, 0.13, NEON, true);
   const neon = lit.geometry();
   for (const front of [true, false]) {
-    const mesh = new THREE.Mesh(neon, sided(lamps, (s) => s[0] > 0 === front));
+    const mesh = new THREE.Mesh(neon, sided((s) => s[0] > 0 === front));
     mesh.position.set(gx, 0, gz);
     if (!front) mesh.rotation.y = Math.PI;
     scene.add(mesh);
