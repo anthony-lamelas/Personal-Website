@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { dress } from "./dress";
+import { slab } from "./blocks";
 import { BEACH_NET, HARBOUR, HUTS, LIFEGUARDS, PARASOLS, QUAYS, SHORE } from "./layout";
 import { letters } from "./letters";
 import { ALWAYS } from "./lighting";
@@ -9,7 +10,7 @@ import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
 
 type Lamps = { value: number };
 type Time = { value: number };
-const CREAM = 0xf0e2c8, WOOD = 0x7a5138, POST = 0x6b4a34, SKY_BLUE = 0x8fc3d2, SIGN_BLUE = 0x23568c;
+const CREAM = 0xf0e2c8, WOOD = 0x5c5668, POST = 0x4d4858, SLATE = 0x7d8494, SIGN_BLUE = 0x23568c;
 /** Height of the sea, and how far out from the top of the sand it starts. */
 const SEA = -1.1, WATERLINE = SHORE.x1 + SEA / SHORE.slope, OUT = -460, SIDE = 300, BACK = -70;
 
@@ -54,7 +55,7 @@ export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
     c.lineTo(0, Z(q.z1)); c.fill();
     for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? "#d8b27a" : "#f2d6a4"; c.fillRect(rnd() * 10.6 * s, Z(SHORE.z0 + 0.4 + rnd() * (q.z1 - SHORE.z0 - 0.6)), 0.13 * s, 0.09 * s); }
     // Boardwalk across the sand to the pier.
-    for (let x = q.x0; x < -34; x += 0.4) { c.fillStyle = ["#a07a58", "#94704f", "#ab8562"][Math.round(x * 5) % 3 === 0 ? 0 : Math.abs(Math.round(x * 2.5)) % 3]; c.fillRect(X(x), Z(27.6), 0.37 * s, 9.6 * s); }
+    for (let x = q.x0; x < -34; x += 0.4) { c.fillStyle = ["#857d8c", "#7d7585", "#8b8391"][Math.round(x * 5) % 3 === 0 ? 0 : Math.abs(Math.round(x * 2.5)) % 3]; c.fillRect(X(x), Z(27.6), 0.37 * s, 9.6 * s); }
     // Cycle path along the front.
     c.fillStyle = "#8f8087"; c.fillRect(X(-33.1), 0, 2 * s, (q.z1 - q.z0) * s);
     c.fillStyle = "#f0c860"; for (let z = q.z0; z < q.z1; z += 2.2) c.fillRect(X(-32.17), Z(z), 0.13 * s, 1.2 * s);
@@ -104,8 +105,7 @@ export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
   {
     const p = dock, pw = p.x1 - p.x0, pd = p.z1 - p.z0, x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2;
     scene.add(floor(new THREE.PlaneGeometry(pw, pd), canvasTexture(pw * 32, pd * 32, (c) => {
-      for (let j = 0; j * 0.4 < pw; j++) { c.fillStyle = ["#a07a58", "#94704f", "#ab8562"][(j * 7 + (j >> 2)) % 3]; c.fillRect(j * 12.8, 0, 12.8, pd * 32); c.fillStyle = "#6b4d3a"; c.fillRect(j * 12.8, 0, 1.4, pd * 32); }
-      c.fillStyle = "rgba(60,36,28,.25)"; for (let j = 0; j < pw * 3; j++) c.fillRect(rnd() * pw * 32, rnd() * pd * 32, 12, 2);
+      for (let j = 0; j * 0.4 < pw; j++) { c.fillStyle = ["#80788a", "#787182", "#867e8e"][(j * 7 + (j >> 2)) % 3]; c.fillRect(j * 12.8, 0, 12.8, pd * 32); c.fillStyle = "#5c5668"; c.fillRect(j * 12.8, 0, 1.4, pd * 32); }
     }), x, 0.01, z));
     k.box(pw, 0.4, pd, WOOD, { at: [x, -0.21, z] });
     for (let a = p.x0 + 0.6; a < p.x1; a += 4) for (let c = p.z0 + 0.4; c <= p.z1; c += (pd - 0.8) / Math.max(2, Math.round(pd / 6))) k.bar([a, SEA - 0.6, c], [a, -0.3, c], 0.2, 0.18, POST, 7);
@@ -117,41 +117,35 @@ export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
   };
   rail(dock.x0 + 0.1, dock.z1 - 0.1, dock.x1, dock.z1 - 0.1); rail(dock.x0 + 0.1, dock.z0 + 0.1, dock.x0 + 0.1, dock.z1 - 0.1);
 
-  // Lifeguard towers looking out to sea.
+  // Lifeguard pods looking out to sea.
   LIFEGUARDS.forEach(({ x, z }, i) => {
-    for (const s of [-1, 1]) for (const a of [-1, 1]) k.bar([x + a * 1.05, 0, z + s * 1.05], [x + a * 0.85, 1.3, z + s * 0.85], 0.08, 0.08, CREAM, 6);
-    k.box(2.9, 0.14, 2.9, CREAM, { at: [x, 1.32, z] }).box(1.8, 1.45, 1.9, SKY_BLUE, { at: [x + 0.3, 2.1, z] }).box(2.5, 0.14, 2.6, 0x5f93a8, { at: [x + 0.1, 2.95, z], turn: [0, 0, 0.07] });
-    k.box(1.7, 0.7, 0.05, 0x2f4f63, { at: [x + 0.3, 2.3, z + 0.95] }).box(0.05, 0.7, 1.2, 0x2f4f63, { at: [x - 0.62, 2.3, z] }).box(0.5, 0.5, 0.05, CORAL, { at: [x + 0.98, 1.72, z + 0.98] });
-    letters(lit, String(i + 1), x + 1.24, 2.25, z, 0.11, 0xfff3d2, true);
-    for (const s of [-1.4, 1.4]) k.bar([x - 1.4, 1.95, z + s], [x + 1.4, 1.95, z + s], 0.03, 0.03, CREAM, 4);
-    k.box(0.9, 0.08, 2.6, WOOD, { at: [x - 0.9, 0.66, z + 2.55], turn: [0.47, 0, 0] }).bar([x + 1.2, 1.3, z - 1.2], [x + 1.2, 4.2, z - 1.2], 0.04, 0.03, CREAM, 5).box(0.75, 0.45, 0.04, i % 2 ? 0xe0ac38 : CORAL, { at: [x + 0.8, 3.95, z - 1.2] });
-    k.add(new THREE.CylinderGeometry(0.13, 0.13, 0.55, 8), CORAL, { at: [x - 0.75, 1.75, z + 1.2], turn: [Math.PI / 2, 0, 0] });
+    k.add(new THREE.CylinderGeometry(0.4, 0.8, 1.3, 14), SLATE, { at: [x, 0.65, z] }).add(new THREE.CylinderGeometry(1.6, 1.35, 0.2, 22), CREAM, { at: [x, 1.4, z] }).add(new THREE.CylinderGeometry(1.05, 1.05, 1.3, 18), i % 2 ? 0xe0ac38 : CORAL, { at: [x, 2.1, z] }).add(new THREE.CylinderGeometry(1.08, 1.08, 0.6, 18), 0x26384a, { at: [x, 2.3, z] }).add(new THREE.CylinderGeometry(1.1, 1.65, 0.22, 22), CREAM, { at: [x, 2.86, z] });
+    lit.add(new THREE.CylinderGeometry(1.62, 1.62, 0.06, 22, 1, true), CYAN, { at: [x, 1.38, z] }).add(new THREE.CylinderGeometry(1.67, 1.67, 0.05, 22, 1, true), AMBER, { at: [x, 2.77, z] });
+    letters(lit, String(i + 1), x + 1.12, 2.3, z, 0.08, 0xfff3d2, true);
+    k.box(0.9, 0.08, 2.4, SLATE, { at: [x, 0.7, z + 2.6], turn: [0.53, 0, 0] });
   });
   // Volleyball net.
   const net = BEACH_NET;
-  for (const z of [net.z0, net.z1]) k.bar([net.x, 0, z], [net.x, 2.5, z], 0.07, 0.06, 0xe0ac38, 7);
-  for (const y of [2.4, 1.5]) k.box(0.05, 0.08, net.z1 - net.z0, CREAM, { at: [net.x, y, (net.z0 + net.z1) / 2] });
-  for (let z = net.z0 + 0.35; z < net.z1; z += 0.35) k.box(0.02, 0.9, 0.02, CREAM, { at: [net.x, 1.95, z] });
+  for (const z of [net.z0, net.z1]) k.bar([net.x, 0, z], [net.x, 2.5, z], 0.14, 0.07, SLATE, 7);
+  for (let i = 0; i < 4; i++) lit.box(0.04, i % 3 ? 0.03 : 0.07, net.z1 - net.z0, AMBER, { at: [net.x, 1.5 + i * 0.3, (net.z0 + net.z1) / 2] });
   k.add(new THREE.SphereGeometry(0.2, 10, 7), CREAM, { at: [net.x + 1.6, 0.2, net.z1 - 1] });
   PARASOLS.forEach(({ x, z }, i) => {
-    k.bar([x, 0, z], [x + 0.2, 2.3, z], 0.05, 0.04, CREAM, 6);
-    for (let j = 0; j < 8; j++) k.add(new THREE.CylinderGeometry(0.02, 1.5, 0.55, 1, 1, true, (j / 8) * 6.283, 0.8), j % 2 ? CREAM : [CORAL, TEAL, 0xe0ac38][i % 3], { at: [x + 0.2, 2.35, z], turn: [0, 0, -0.1] });
-    k.add(box(0.75, 0.1, 1.8, 0.03), [TEAL, CORAL][i % 2], { at: [x - 0.55, 0.3, z + 0.3], turn: [-0.08, 0, 0] }).box(0.7, 0.24, 1.6, DARK, { at: [x - 0.55, 0.13, z + 0.3] });
+    k.bar([x, 0, z], [x + 0.2, 2.3, z], 0.07, 0.05, SLATE, 6).add(new THREE.CylinderGeometry(1.4, 1.5, 0.1, 18), [CORAL, CREAM, TEAL][i % 3], { at: [x + 0.2, 2.35, z], turn: [0, 0, -0.1] });
+    k.add(box(0.75, 0.14, 1.8, 0.06), CREAM, { at: [x - 0.55, 0.34, z + 0.3], turn: [-0.08, 0, 0] }).box(0.3, 0.24, 1, SLATE, { at: [x - 0.55, 0.13, z + 0.3] });
   });
-  // Huts on the front.
+  // Round kiosks on the front.
   HUTS.map((h, i) => ({ ...h, name: i ? "ICES" : "SURF" })).forEach(({ x, z, s, c, name }) => {
-    k.box(s, 2.3, s, c, { at: [x, 1.15, z] }).add(new THREE.ConeGeometry(s * 0.98, 1.3, 4).rotateY(Math.PI / 4), 0xd9b56a, { at: [x, 2.95, z] }).box(s + 0.1, 0.4, s + 0.1, CREAM, { at: [x, 0.2, z] });
-    lit.box(1.5, 0.9, 0.05, 0xffd48a, { at: [x, 1.35, z + s / 2 + 0.02] }).box(0.05, 0.9, 1.5, 0xffd48a, { at: [x + s / 2 + 0.02, 1.35, z] });
-    k.box(1.8, 0.09, 0.5, 0xb98a5a, { at: [x, 0.88, z + s / 2 + 0.2] });
-    for (let i = 0; i < 6; i++) k.box(s / 6, 0.06, 0.6, i % 2 ? CREAM : CORAL, { at: [x - s / 2 + (i + 0.5) * (s / 6), 1.92, z + s / 2 + 0.28], turn: [0.4, 0, 0] });
-    letters(lit, name, x, 2.2, z + s / 2 + 0.06, 0.07, 0xfff0c8);
-    if (name === "SURF") for (let j = 0; j < 3; j++) k.add(new THREE.SphereGeometry(1, 10, 6), [CORAL, CREAM, 0xe0ac38][j], { at: [x + s / 2 + 0.25, 1.1, z - 0.9 + j * 0.55], scale: [0.07, 1.1, 0.23], turn: [0, 0, -0.12] });
+    const h = s / 2;
+    slab(k, [x - h, x + h, z - h, z + h], 0, 2.4, h * 0.55, c); slab(k, [x - h - 0.12, x + h + 0.12, z - h - 0.12, z + h + 0.12], 0.82, 0.94, h * 0.6, CREAM);
+    slab(k, [x - h - 0.55, x + h + 0.55, z - h - 0.4, z + h + 0.7], 2.4, 2.64, h * 0.9, CREAM); slab(lit, [x - h - 0.58, x + h + 0.58, z - h - 0.43, z + h + 0.73], 2.46, 2.54, h * 0.9, AMBER);
+    lit.box(h * 0.95, 0.95, 0.05, 0xffd48a, { at: [x, 1.5, z + h + 0.02] }).box(0.05, 0.95, h * 0.95, 0xffd48a, { at: [x + h + 0.02, 1.5, z] });
+    k.add(box(name.length * 0.62 + 0.3, 0.85, 0.16, 0.06), DARK, { at: [x, 3.1, z + h * 0.6] }); letters(lit, name, x, 3.1, z + h * 0.6 + 0.1, 0.09, 0xfff0c8);
   });
   // Lighthouse on its own rock, up the coast.
   const lx = -90, lz = -16;
   k.add(new THREE.CylinderGeometry(3, 4, 1.6, 9), 0x7d6a6a, { at: [lx, SEA + 0.5, lz] });
-  for (let i = 0; i < 6; i++) k.add(new THREE.CylinderGeometry(1.75 - i * 0.14, 1.89 - i * 0.14, 1.6, 16), i % 2 ? CORAL : CREAM, { at: [lx, 1 + i * 1.6, lz] });
-  k.add(new THREE.CylinderGeometry(1.6, 1.3, 0.3, 16), DARK, { at: [lx, 9.9, lz] }).add(new THREE.ConeGeometry(1.35, 1.1, 14), COPPER, { at: [lx, 12, lz] });
+  k.add(new THREE.CylinderGeometry(0.75, 1.9, 9.4, 18), CREAM, { at: [lx, 5, lz] }).add(new THREE.CylinderGeometry(1.9, 1, 0.5, 20), SLATE, { at: [lx, 9.85, lz] }).add(new THREE.CylinderGeometry(0.7, 1.7, 0.4, 20), CORAL, { at: [lx, 11.7, lz] }).bar([lx, 11.8, lz], [lx, 14, lz], 0.1, 0.03, SLATE, 5);
+  for (const [y, r] of [[2.6, 1.58], [5, 1.29], [7.4, 1]]) lit.add(new THREE.CylinderGeometry(r, r + 0.03, 0.16, 18, 1, true), CYAN, { at: [lx, y, lz] });
   lit.add(new THREE.CylinderGeometry(0.85, 0.85, 1.4, 12), 0xffe6a0, { at: [lx, 10.75, lz] });
   const fun = pier(scene, k, lit, lamps, rnd);
   dress(k, lit, b, rnd);
@@ -169,12 +163,13 @@ export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
   const LOOPS = [[-74, 57, 13, 8], [-124, 30, 8, 16], [-118, 0, 8, 5], [-114, 68, 14, 9]];
   const boats = [CORAL, TEAL, CREAM, 0xe0ac38, 0x8a5d74, COPPER].map((tint, i) => {
     const c = new Kit(), g = new Kit(), sails = i < LOOPS.length;
-    c.add(loft([{ z: -1.9, w: 0.55, h: 0.42, y: 0.3 }, { z: -0.6, w: 0.85, h: 0.55, y: 0.24 }, { z: 0.8, w: 0.75, h: 0.52, y: 0.27 }, { z: 2.1, w: 0.06, h: 0.12, y: 0.62 }], 12), 0x8f5f3c, {}).box(1.1, 0.08, 2.8, 0xc09468, { at: [0, 0.55, -0.4] }).box(1.5, 0.1, 0.3, tint, { at: [0, 0.68, -0.9] });
+    c.add(loft([{ z: -1.9, w: 0.55, h: 0.42, y: 0.3 }, { z: -0.6, w: 0.85, h: 0.55, y: 0.24 }, { z: 0.8, w: 0.75, h: 0.52, y: 0.27 }, { z: 2.1, w: 0.06, h: 0.12, y: 0.62 }], 12), CREAM, {}).box(1.1, 0.08, 2.8, SLATE, { at: [0, 0.55, -0.4] }).box(1.5, 0.1, 0.3, tint, { at: [0, 0.68, -0.9] });
+    g.box(1.3, 0.06, 2.6, CYAN, { at: [0, 0.16, -0.5] });
     if (sails) {
-      c.bar([0, 0.4, 0.3], [0, 4.6, 0.3], 0.07, 0.04, 0x6e452c, 6);
-      for (let j = 0; j < 7; j++) c.box(0.05, 0.5, 2 - j * 0.27, j % 3 ? CREAM : tint, { at: [0.1, 1.2 + j * 0.47, -0.75 + j * 0.13], turn: [0, 0.12, 0] });
+      c.bar([0, 0.4, 0.3], [0, 4.6, 0.3], 0.07, 0.04, SLATE, 6);
+      for (let j = 0; j < 7; j++) c.box(0.05, 0.5, 2 - j * 0.27, tint, { at: [0.1, 1.2 + j * 0.47, -0.75 + j * 0.13], turn: [0, 0.12, 0] });
       g.box(0.14, 0.14, 0.14, AMBER, { at: [0, 4.7, 0.3] });
-    } else c.bar([-1.3, 0.75, -0.2], [1.3, 0.75, -0.2], 0.04, 0.04, 0xc09468, 5);
+    } else c.add(box(0.8, 0.4, 0.7, 0.12), 0x26384a, { at: [0, 0.85, 0.3] });
     const boat = pieces(c, g, lamps);
     boat.scale.setScalar(sails ? 1.15 : 0.9);
     scene.add(boat);

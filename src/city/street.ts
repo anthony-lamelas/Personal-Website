@@ -1,100 +1,95 @@
 import * as THREE from "three";
+import { cityBlock, diner, drumBar, shade, skybridge, type Pool, type Tower } from "./blocks";
+import { astromech, gonk, mouse } from "./droids";
 import { dress } from "./dress";
-import { ROAD, SHOPS, SQUARE, STREET, TABLES, TRUCKS } from "./layout";
-import { letters } from "./letters";
+import { BAR, BLOCKS, CART, DINER, ROAD, STREET, TABLES } from "./layout";
 import type { Vec } from "./movement";
-import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TRIM, box, deck, openings, paving, pieces, rear } from "./parts";
-import { Kit, glow, painted, seeded } from "./toon";
+import { AMBER, CYAN, DARK, deck, openings } from "./parts";
+import { SPEEDERS, type Speeder } from "./speeders";
+import { finish, kits, type Staff } from "./stores";
+import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
 
-const CREAM = 0xf0e2c8;
-const shade = (c: number, by: number) => new THREE.Color(c).multiplyScalar(by).getHex();
+const PALE = 0xcfc3b8, SAND = 0xb9a48f, BRONZE = 0x8a6242, SLATE = 0x7d8494, STEEL = 0x9aa0ab;
+const ORANGE = 0xff7a2e, GREEN = 0x7fe88a, RED = 0xff4b38, WARM = 0xffe2a0;
+/** Where people cross. */
+const CROSSINGS = [47.7, 74.8, 111.8];
 
-function shop(k: Kit, lit: Kit, { x0, x1, z0, z1, h, c, kind }: (typeof SHOPS)[number], rnd: () => number) {
-  const w = x1 - x0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, d = z1 - z0, dark = shade(c, 0.62), cinema = kind === "cinema";
-  k.box(w - 0.1, h, d, c, { at: [x, h / 2, z] }).box(w, 0.35, d + 0.1, dark, { at: [x, 0.17, z] }).add(box(w + 0.1, 0.35, d + 0.5, 0.06), PALE, { at: [x, h, z] }).box(w - 0.3, 0.3, 0.3, dark, { at: [x, h - 0.32, z1 + 0.05] });
-  // Shop window, door and what's on show.
-  lit.box(w - 2.6, 1.5, 0.06, 0xffc878, { at: [x - 0.75, 1.35, z1 + 0.02] }).box(0.8, 1.1, 0.06, 0xffdca0, { at: [x1 - 1.05, 1.5, z1 + 0.06] });
-  k.box(1.1, 2.1, 0.1, dark, { at: [x1 - 1.05, 1.05, z1 + 0.02] }).box(w - 2.4, 0.16, 0.4, COPPER, { at: [x - 0.75, 0.55, z1 + 0.15] });
-  for (let i = 0; i <= 3; i++) k.box(0.09, 1.6, 0.12, dark, { at: [x0 + 0.55 + (i * (w - 2.6)) / 3, 1.35, z1 + 0.06] });
-  for (let i = 0; i < Math.floor((w - 2.8) / 0.55); i++) {
-    const px = x0 + 0.95 + i * 0.55, tint = [CORAL, TEAL, 0xd9a84a, CREAM, 0x8a5d74][Math.floor(rnd() * 5)];
-    if (kind === "flowers") k.add(new THREE.ConeGeometry(0.16, 0.3, 7), COPPER, { at: [px, 0.82, z1 + 0.32], turn: [Math.PI, 0, 0] }).add(new THREE.IcosahedronGeometry(0.21, 1), i % 2 ? [0xff8f6b, 0xffd9a0, 0xe98aa8][i % 3] : LEAF[i % 4], { at: [px, 1.08, z1 + 0.32] });
-    else if (kind === "books") k.box(0.4, 0.3 + rnd() * 0.25, 0.2, tint, { at: [px, 0.82, z1 + 0.28] });
-    else if (kind === "records") k.add(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 14), i % 2 ? 0x2a2429 : tint, { at: [px, 1.35 + (i % 2) * 0.4, z1 + 0.09], turn: [Math.PI / 2, 0, 0] });
-    else k.add(box(0.32, 0.22 + rnd() * 0.16, 0.26, 0.04), tint, { at: [px, 0.78, z1 + 0.28] });
-  }
-  if (cinema) {
-    // Marquee with running bulbs.
-    k.add(box(w - 0.6, 1.3, 1.9, 0.08), DARK, { at: [x, 3.3, z1 + 0.95] });
-    k.box(w - 1, 0.95, 0.06, 0x8a2f2a, { at: [x, 3.3, z1 + 1.92] }).box(0.06, 0.95, 1.6, 0x8a2f2a, { at: [x1 - 0.27, 3.3, z1 + 0.95] });
-    letters(lit, "NOW PLAYING", x, 3.3, z1 + 1.98, 0.1, 0xffe9b8);
-    for (let i = 0; i < 14; i++) for (const y of [2.72, 3.88]) lit.box(0.12, 0.12, 0.08, i % 2 ? AMBER : 0xfff0c8, { at: [x - (w - 1) / 2 + (i * (w - 1)) / 13, y, z1 + 1.93] });
-    k.add(box(1.5, 7.4, 0.5, 0.08), 0x7a2f2a, { at: [x, 7.6, z1 + 0.5] });
-    [..."CINEMA"].forEach((ch, i) => letters(lit, ch, x, 10.3 - i * 1.12, z1 + 0.8, 0.14, 0xffd890));
-  } else {
-    const n = Math.round(w / 0.62);
-    for (let i = 0; i < n; i++) k.box(w / n + 0.01, 0.08, 1.5, i % 2 ? CREAM : dark, { at: [x0 + ((i + 0.5) * w) / n, 2.62, z1 + 0.68], turn: [0.36, 0, 0] }).box(w / n + 0.01, 0.24, 0.05, i % 2 ? CREAM : dark, { at: [x0 + ((i + 0.5) * w) / n, 2.26, z1 + 1.38] });
-    const name = kind.toUpperCase();
-    k.box(name.length * 0.78 + 0.5, 1.15, 0.14, 0x33222e, { at: [x, 3.55, z1 + 0.1] });
-    letters(lit, name, x, 3.55, z1 + 0.2, 0.13, 0xffd890);
-  }
-  // Rooms above, seen from the street and from the end of the row.
-  for (let y = 5; y < h - 0.6; y += 1.9) for (let a = x0 + 1.1; a < x1 - 0.5; a += 1.5) { const on = rnd() > 0.35; if (cinema && Math.abs(a - x) < 1.4) continue; (on ? lit : k).box(0.8, 1.05, 0.06, on ? 0xffb35a : 0x43353f, { at: [a, y, z1 + 0.02] }); k.box(0.95, 0.12, 0.26, PALE, { at: [a, y - 0.6, z1 + 0.1] }); if (rnd() > 0.5) for (let j = 0; j < 3; j++) k.add(new THREE.IcosahedronGeometry(0.14, 0), j % 2 ? 0xff8f6b : LEAF[j], { at: [a - 0.25 + j * 0.25, y - 0.46, z1 + 0.18] }); }
-  for (let y = 1.7; y < h - 0.6; y += 1.9) for (let a = z0 + 1.6; a < z1 - 1; a += 2) (rnd() > 0.4 ? lit : k).box(0.06, 1, 0.85, 0xf09a45, { at: [x1 - 0.03, y, a] });
-  rear(k, lit, { x0: x0 + 0.04, x1, z0, z1 }, { from: 1.7, to: h - 0.9, frame: PALE });
-  k.add(box(1.2, 0.7, 1, 0.06), 0x8d8589, { at: [x - w * 0.2, h + 0.5, z] }).bar([x + w * 0.25, h, z - 1], [x + w * 0.25, h + 1.5, z - 1], 0.17, 0.17, COPPER, 8);
-}
-
-function truck(k: Kit, lit: Kit, { x, z, c }: (typeof TRUCKS)[number], i: number) {
-  k.add(box(4.6, 2, 2.1, 0.22), c, { at: [x, 1.55, z] }).add(box(4.64, 0.5, 2.14, 0.1), CREAM, { at: [x, 0.95, z] }).add(box(1, 1.1, 1.9, 0.2), shade(c, 0.7), { at: [x + 2.35, 1.2, z] });
-  k.box(4.3, 0.24, 1.8, DARK, { at: [x, 0.5, z] });
-  lit.box(3.9, 0.08, 0.24, CYAN, { at: [x, 0.34, z + 0.7] }).box(2.6, 0.95, 0.05, 0xffd48a, { at: [x - 0.4, 1.85, z + 1.06] });
-  k.box(2.9, 0.09, 0.55, 0xb98a5a, { at: [x - 0.4, 1.3, z + 1.3] });
-  for (let j = 0; j < 7; j++) k.box(0.44, 0.07, 1.25, j % 2 ? CREAM : c, { at: [x - 1.72 + j * 0.44, 2.6, z + 1.6], turn: [0.25, 0, 0] });
-  // What they sell, standing on the roof.
-  if (i === 0) k.add(new THREE.CylinderGeometry(0.75, 0.5, 0.5, 14), CREAM, { at: [x - 0.4, 2.85, z] }).add(new THREE.SphereGeometry(0.62, 12, 6, 0, 7, 0, 1.6), 0xe0ab50, { at: [x - 0.4, 3.02, z], scale: [1, 0.4, 1] }).bar([x - 0.2, 3.1, z], [x + 0.7, 3.9, z - 0.2], 0.05, 0.04, 0x7a4c33, 5);
-  if (i === 1) { k.add(new THREE.ConeGeometry(0.42, 1.1, 12), 0xd9a84a, { at: [x - 0.4, 3.15, z], turn: [Math.PI, 0, 0] }); [0xf5c9b8, CREAM, 0x8fd0b8].forEach((t, j) => k.add(new THREE.SphereGeometry(0.4 - j * 0.05, 12, 8), t, { at: [x - 0.4, 3.85 + j * 0.42, z] })); }
-  if (i === 2) k.add(new THREE.SphereGeometry(0.7, 14, 6, 0, 7, 0, 1.6), 0xd08a40, { at: [x - 0.4, 3.15, z], scale: [1, 0.7, 1] }).add(new THREE.CylinderGeometry(0.76, 0.76, 0.16, 14), LEAF[2], { at: [x - 0.4, 3.12, z] }).add(new THREE.CylinderGeometry(0.72, 0.72, 0.2, 14), 0x7a3f2a, { at: [x - 0.4, 2.95, z] }).add(new THREE.CylinderGeometry(0.7, 0.6, 0.24, 14), 0xd08a40, { at: [x - 0.4, 2.76, z] });
-}
-
-/** High street: a row of shops, a road with hover vans, food trucks and a square with a clock. */
-export function street(scene: THREE.Scene, lamps: { value: number }) {
-  const k = new Kit(), lit = new Kit(), rnd = seeded(151), W = STREET.x1 - STREET.x0, D = STREET.z1 - STREET.z0, mid = (ROAD.z0 + ROAD.z1) / 2;
-  deck(scene, k, lit, STREET, openings(STREET), paving(W, D, 71, (c, s) => {
-    const X = (v: number) => (v - STREET.x0) * s, Z = (v: number) => (v - STREET.z0) * s, R = (ROAD.z1 - ROAD.z0) * s;
-    c.fillStyle = "#54484f"; c.beginPath(); c.roundRect(X(30.4), Z(ROAD.z0), 83.2 * s, R, 3.6 * s); c.fill();
-    c.strokeStyle = "#d8c5b2"; c.lineWidth = 0.3 * s; c.stroke();
-    c.fillStyle = "#e0a83c"; for (let x = 35; x < 110; x += 3) c.fillRect(X(x), Z(mid) - 0.09 * s, 1.6 * s, 0.18 * s);
-    // Crossings.
-    c.fillStyle = "#e8dcc8"; for (const x of [49, 76, 104]) for (let i = 0; i < 7; i++) c.fillRect(X(x), Z(ROAD.z0 + 0.45 + i * 1.02), 3 * s, 0.55 * s);
-  }, 32), rnd);
-  for (const s of SHOPS) shop(k, lit, s, rnd);
-  TRUCKS.forEach((t, i) => truck(k, lit, t, i));
-  TABLES.forEach(({ x, z }, i) => {
-    k.add(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 14), PALE, { at: [x, 0.78, z] }).bar([x, 0, z], [x, 0.78, z], 0.07, 0.07, DARK, 6).bar([x, 0.8, z], [x, 2.3, z], 0.04, 0.04, DARK, 5);
-    for (let j = 0; j < 8; j++) { const a = (j / 8) * 6.283 + 0.39; k.add(new THREE.CylinderGeometry(0.02, 1.25, 0.42, 1, 1, true, a - 0.4, 0.8), j % 2 ? CREAM : [CORAL, TEAL, 0xe0ac38][i % 3], { at: [x, 2.4, z] }); }
-    for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.24, 0.2, 0.46, 9), COPPER, { at: [x + s * 0.95, 0.23, z] });
-    k.add(new THREE.CylinderGeometry(0.07, 0.06, 0.14, 8), CREAM, { at: [x + 0.25, 0.89, z + 0.1] });
+/** Wide plates, one speeder lane and rings where the avenues meet. */
+function plates(w: number, d: number) {
+  const rnd = seeded(4), s = 20, X = (v: number) => (v - STREET.x0) * s, Z = (v: number) => (v - STREET.z0) * s;
+  const map = canvasTexture(w * s, d * s, (c) => {
+    c.fillStyle = "#94878a"; c.fillRect(0, 0, 9999, 9999);
+    for (let x = 0; x < w; x += 4) for (let z = 0; z < d; z += 4) { c.fillStyle = ["#aba09a", "#a59993", "#b0a49c", "#a1958f"][Math.floor(rnd() * 4)]; c.fillRect(x * s + 1, z * s + 1, 4 * s - 2, 4 * s - 2); }
+    c.fillStyle = "#4a4651"; c.fillRect(0, Z(ROAD.z0), 9999, (ROAD.z1 - ROAD.z0) * s);
+    c.fillStyle = "#55515d"; for (let x = 0; x < w; x += 8) c.fillRect(x * s, Z(ROAD.z0 + 0.2), 4 * s, (ROAD.z1 - ROAD.z0 - 0.4) * s);
+    c.fillStyle = "#6f6b78"; c.fillRect(0, Z(45.1), 9999, 0.3 * s);
+    c.fillStyle = "#c9b9a8"; for (const x of CROSSINGS) for (let i = 0; i < 6; i++) c.fillRect(X(x - 2), Z(41.9 + i * 1.2), 4 * s, 0.6 * s);
+    c.strokeStyle = "#8a5f42"; c.lineWidth = 0.3 * s;
+    for (const [x, z] of [[74.8, 37.6], [47.7, 37.6], [74.8, 55]]) for (const r of [1.5, 2.5]) { c.beginPath(); c.arc(X(x), Z(z), r * s, 0, 7); c.stroke(); }
   });
-  // Clock tower in the square.
-  const { x, z, r } = SQUARE;
-  k.add(new THREE.CylinderGeometry(r, r + 0.2, 0.3, 28), STONE, { at: [x, 0.15, z] }).add(new THREE.CylinderGeometry(r - 0.7, r - 0.6, 0.3, 24), PALE, { at: [x, 0.42, z] });
-  k.add(box(2.1, 1.4, 2.1, 0.08), TRIM, { at: [x, 1.2, z] }).add(box(1.5, 5, 1.5, 0.08), 0x86696f, { at: [x, 4.2, z] }).add(box(2, 0.3, 2, 0.06), PALE, { at: [x, 6.6, z] }).add(box(1.8, 1.8, 1.8, 0.08), 0x7a6069, { at: [x, 7.6, z] }).add(box(2.2, 0.26, 2.2, 0.06), COPPER, { at: [x, 8.6, z] }).add(new THREE.ConeGeometry(1.5, 2, 4).rotateY(Math.PI / 4), TEAL, { at: [x, 9.7, z] }).bar([x, 10.6, z], [x, 11.6, z], 0.06, 0.02, PALE, 5);
-  for (const y of [2.8, 4, 5.2]) lit.box(0.4, 0.7, 0.05, 0xffb35a, { at: [x, y, z + 0.77] }).box(0.05, 0.7, 0.4, 0xffb35a, { at: [x + 0.77, y, z] });
-  dress(k, lit, STREET, rnd);
-  scene.add(pieces(k, lit, lamps));
+  return map;
+}
 
-  // Hover vans going round and round the road.
-  const a = new Kit(), b = new Kit();
-  a.add(box(2.9, 1.25, 1.5, 0.22), 0xffffff, { at: [-0.25, 1.05, 0] }).add(box(1.1, 0.85, 1.42, 0.2), 0xe8e0d4, { at: [1.55, 0.85, 0] }).add(box(0.5, 0.5, 1.3, 0.1), 0x3b4356, { at: [1.75, 1.12, 0] }).box(3.6, 0.2, 1.3, 0x55505c, { at: [0.1, 0.4, 0] });
-  b.box(3, 0.08, 0.22, 0x9fe8ff, { at: [0, 0.28, 0.45] }).box(3, 0.08, 0.22, 0x9fe8ff, { at: [0, 0.28, -0.45] }).box(0.06, 0.18, 0.3, 0xfff0c8, { at: [2.1, 0.72, 0.45] }).box(0.06, 0.18, 0.3, 0xfff0c8, { at: [2.1, 0.72, -0.45] }).box(0.06, 0.16, 1.1, 0xff5530, { at: [-1.72, 0.75, 0] });
-  const tint = [0xd9583c, 0x4f8a86, 0xe0a03c, 0x8a7fae], count = tint.length;
-  const body = new THREE.InstancedMesh(a.geometry(), painted({ vertexColors: true }), count), lights = new THREE.InstancedMesh(b.geometry(), glow(lamps, 0xffffff, { vertexColors: true }), count);
-  tint.forEach((c, i) => body.setColorAt(i, new THREE.Color(c)));
-  body.castShadow = body.receiveShadow = true;
-  body.frustumCulled = lights.frustumCulled = false;
-  scene.add(body, lights);
-  const rad = 1.95, left = 34.4, long = 75, lap = 2 * long + 2 * Math.PI * rad, vans = tint.map((_, i) => ({ s: (i * lap) / count, v: 5, x: 0, z: 0 }));
+/** Light spilling out of the shops onto the pavement after dark. */
+function spill(lamps: { value: number }, pools: Pool[]) {
+  const at: number[] = [], uv: number[] = [], col: number[] = [], c = new THREE.Color();
+  for (const [x, z, w, d, tint, by] of pools) { c.set(tint).multiplyScalar(by); for (const [a, b] of [[-0.5, 0], [-0.5, 1], [0.5, 0], [0.5, 0], [-0.5, 1], [0.5, 1]]) { at.push(x + a * w, 0.07, z + b * d); uv.push(a + 0.5, 1 - b); c.toArray(col, col.length); } }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { lamps }, transparent: true, depthWrite: false, vertexColors: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: "varying vec2 at; varying vec3 c; void main(){ at = uv; c = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "uniform float lamps; varying vec2 at; varying vec3 c; void main(){ float x = smoothstep(0., .22, at.x) * smoothstep(1., .78, at.x); gl_FragColor = vec4(c * x * at.y * at.y * lamps, 0.); }",
+  }));
+  m.renderOrder = 3;
+  return m;
+}
+
+/** High street: two rows of shops under towers, a speeder lane, a drum-shaped bar and a diner. */
+export function street(scene: THREE.Scene, lamps: { value: number }) {
+  const u = kits(), { k, lit } = u, rnd = seeded(151), pools: Pool[] = [], staff: Staff[] = [];
+  deck(scene, k, lit, STREET, openings(STREET), plates(STREET.x1 - STREET.x0, STREET.z1 - STREET.z0), rnd);
+  const T = (x0: number, x1: number, z0: number, z1: number, from: number, to: number, r: number, c: number, crown?: Tower["crown"], fins = false): Tower => ({ at: [x0, x1, z0, z1], from, to, r, c, crown, fins });
+  const [a, b, c, d, e] = BLOCKS;
+  cityBlock(u, pools, staff, { x0: a.x0, back: a.z0, front: a.z1, c: SAND, podium: 5, shops: [{ kind: "bakery", name: "BAKERY", w: 5.2, c: BRONZE, glow: AMBER }, { kind: "books", name: "BOOKS", w: 4.6, c: 0x4f7f80, glow: CYAN }], towers: [T(33.5, 43, 23, 32.5, 5, 9.8, 2.2, SAND), T(35, 41.5, 23.6, 30, 9.8, 15.5, 2.6, PALE, "dome")], signs: [[33, 7.4, 4, GREEN]] }, 3);
+  cityBlock(u, pools, staff, { x0: b.x0, back: b.z0, front: b.z1, c: PALE, podium: 7.6, shops: [{ kind: "flowers", name: "FLOWERS", w: 5.6, c: 0x5f8f6b, glow: GREEN }, { kind: "records", name: "RECORDS", w: 5.8, c: 0xa04a34, glow: ORANGE }, { kind: "droids", name: "DROIDS", w: 5.6, c: 0x5a6a80, glow: CYAN }], towers: [T(53.5, 61.5, 23, 31.5, 7.6, 15.4, 2.4, SLATE, "spire", true), T(63.5, 71, 23.4, 33, 7.6, 11, 2.8, SAND, "pad")], signs: [[53.2, 7.6, 5, RED], [70.9, 6.8, 4, AMBER]] }, 5);
+  cityBlock(u, pools, staff, { x0: c.x0, back: c.z0, front: c.z1, c: SLATE, podium: 7.6, shops: [{ kind: "holo", name: "CINEMA", w: 6, c: 0x7a3a34, glow: AMBER }, { kind: "coffee", name: "COFFEE", w: 5.6, c: 0x4a6a60, glow: WARM }, { kind: "cantina", name: "CANTINA", w: 7, c: 0x8a5a3a, glow: ORANGE }, { kind: "barber", name: "BARBER", w: 5, c: 0x4f7f90, glow: CYAN }], towers: [T(80, 88.5, 23, 32, 7.6, 12.6, 3, PALE, "drum"), T(90.6, 98, 23, 31, 7.6, 17.6, 1.4, BRONZE, "spire", true), T(99.6, 104.6, 23.4, 32, 7.6, 10.2, 2.2, SAND)], signs: [[79.6, 7.2, 4, CYAN], [104.4, 6.8, 4, RED]] }, 8);
+  // The second row stays low enough to see over.
+  cityBlock(u, pools, staff, { x0: d.x0, back: d.z0, front: d.z1, c: SAND, podium: 5, shops: [{ kind: "noodles", name: "NOODLES", w: 5.8, c: 0xa04a34, glow: RED }, { kind: "deli", name: "MARKET", w: 5.6, c: 0x5f7f5a, glow: GREEN }, { kind: "books", name: "ARCHIVE", w: 5.6, c: 0x5a6a80, glow: CYAN }], towers: [], signs: [[70.6, 6.2, 3, AMBER]] }, 13);
+  cityBlock(u, pools, staff, { x0: e.x0, back: e.z0, front: e.z1, c: PALE, podium: 5, shops: [{ kind: "barber", name: "TAILOR", w: 5, c: 0x6a5a4a, glow: WARM }, { kind: "bakery", name: "SWEETS", w: 5.4, c: 0xb06a4a, glow: ORANGE }, { kind: "flowers", name: "GARDEN", w: 5.6, c: 0x5f8f6b, glow: GREEN }], towers: [], signs: [[79.6, 6.2, 3, CYAN]] }, 17);
+  drumBar(u, BAR.x, BAR.z); diner(u, DINER.x, DINER.z);
+  pools.push([BAR.x + 2, BAR.z + 3, 7, 5, ORANGE, 0.4], [DINER.x, DINER.z + 2.4, 10, 4, AMBER, 0.35]);
+  skybridge(k, lit, 72, 79, 5.4, 28.5, "x"); skybridge(k, lit, 45, 52.4, 5.4, 27.5, "x");
+  // Lit edges along the lane.
+  for (let x = STREET.x0 + 2; x < STREET.x1 - 2; x += 3) for (const z of [ROAD.z0 - 0.15, ROAD.z1 + 0.15]) if (!CROSSINGS.some((p) => Math.abs(p - x) < 2.6)) lit.box(2.2, 0.05, 0.12, AMBER, { at: [x, 0.06, z] });
+  // A fruit cart under a round canopy.
+  { const { x, z } = CART;
+    k.add(new THREE.CylinderGeometry(1.5, 1.4, 0.95, 16, 1, false, -1.9, 3.8), 0x6a5a58, { at: [x, 0.48, z] }).add(new THREE.CylinderGeometry(1.62, 1.62, 0.08, 18), 0xd9c49a, { at: [x, 0.99, z] }).bar([x, 0, z - 0.9], [x, 2.9, z - 0.9], 0.1, 0.08, STEEL, 6).add(new THREE.CylinderGeometry(0.5, 2.1, 0.5, 16), 0xb8563c, { at: [x, 2.9, z] });
+    lit.add(new THREE.CylinderGeometry(2.14, 2.14, 0.05, 16, 1, true), AMBER, { at: [x, 2.6, z] });
+    for (let i = 0; i < 12; i++) { const t = -1.5 + (i / 11) * 3; k.add(new THREE.IcosahedronGeometry(0.16, 0), [0xf08a3c, 0x8fbf4a, 0xd9402e, 0x6fc0c8, 0xf0cf4a][i % 5], { at: [x + Math.sin(t) * 1.25, 1.15, z + Math.cos(t) * 1.25] }); } }
+  for (const { x, z } of TABLES) {
+    k.add(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 14), SLATE, { at: [x, 0.78, z] }).bar([x, 0, z], [x, 0.78, z], 0.16, 0.08, DARK, 8);
+    lit.add(new THREE.CylinderGeometry(0.63, 0.63, 0.03, 14, 1, true), AMBER, { at: [x, 0.78, z] }).add(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 8), WARM, { at: [x, 0.9, z] });
+    for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.26, 0.2, 0.46, 10), shade(BRONZE, 0.9), { at: [x + s * 0.95, 0.23, z] });
+  }
+  astromech(k, lit, 57.4, 36.6, 0.4, 0x3f6fd0); astromech(k, lit, 84, 36.8, -0.3, 0xd9583c); mouse(k, 71.6, 37, 1.2); gonk(k, lit, 51, 36.8, 0.9);
+  dress(k, lit, STREET, rnd);
+  scene.add(finish(lamps, u), spill(lamps, pools));
+  return { staff, ...lane(scene, lamps) };
+}
+
+/** Speeders of different makes going up one side of the lane and back down the other. */
+function lane(scene: THREE.Scene, lamps: { value: number }) {
+  const mid = (ROAD.z0 + ROAD.z1) / 2, S = SPEEDERS, paint = painted({ vertexColors: true }), shine = glow(lamps, 0xffffff, { vertexColors: true });
+  const fleet: [Speeder, number, number][] = [[S.taxi, 0xe2ab2c, 0.15], [S.coupe, 0xa32c34, 0.1], [S.airbus, 0xb8563c, 0.2], [S.racer, 0xe8b830, 0.1], [S.patrol, 0, 0.25], [S.runabout, 0x7fb0a8, 0.1]];
+  const rad = 1.95, left = 34.4, long = 75, lap = 2 * long + 2 * Math.PI * rad;
+  const vans = fleet.map(([make, c, y], i) => {
+    const k = new Kit(), lit = new Kit(), body = new THREE.Group();
+    make(k, lit, c);
+    body.add(k.mesh(paint), new THREE.Mesh(lit.geometry(), shine));
+    scene.add(body);
+    return { s: (i * lap) / fleet.length, v: 5, x: 0, z: 0, y, body };
+  });
   const spot = (s: number) => {
     const d = ((s % lap) + lap) % lap, bend = Math.PI * rad;
     if (d < long) return { x: left + d, z: mid + rad, a: 0 };
@@ -102,21 +97,18 @@ export function street(scene: THREE.Scene, lamps: { value: number }) {
     if (d < 2 * long + bend) return { x: left + long - (d - long - bend), z: mid - rad, a: Math.PI };
     const t = (d - 2 * long - bend) / rad; return { x: left - Math.sin(t) * rad, z: mid - Math.cos(t) * rad, a: Math.PI + t };
   };
-  const o = new THREE.Object3D();
   return {
     vans: vans as Vec[],
-    /** Vans wait for anyone standing in the road ahead. */
+    /** Speeders wait for anyone standing in the road ahead, and for each other. */
     update(t: number, dt: number, people: Vec[]) {
       vans.forEach((v, i) => {
-        const now = spot(v.s), ahead = spot(v.s + 3.6), wait = people.some((p) => Math.hypot(p.x - ahead.x, p.z - ahead.z) < 2.1);
+        const now = spot(v.s), ahead = spot(v.s + 3.9), front = vans[(i + 1) % vans.length], gap = (((front.s - v.s) % lap) + lap) % lap;
+        const wait = gap < 8 || people.some((p) => Math.hypot(p.x - ahead.x, p.z - ahead.z) < 2.1);
         v.v += ((wait ? 0 : 5) - v.v) * (1 - Math.exp(-(wait ? 9 : 2) * dt));
         v.s += v.v * dt; v.x = now.x; v.z = now.z;
-        o.position.set(now.x, Math.sin(t * 2.2 + i * 2) * 0.05, now.z);
-        o.rotation.y = now.a;
-        o.updateMatrix();
-        body.setMatrixAt(i, o.matrix); lights.setMatrixAt(i, o.matrix);
+        v.body.position.set(now.x, v.y + Math.sin(t * 2.2 + i * 2) * 0.05, now.z);
+        v.body.rotation.y = now.a;
       });
-      body.instanceMatrix.needsUpdate = lights.instanceMatrix.needsUpdate = true;
     },
   };
 }

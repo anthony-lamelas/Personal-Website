@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Outfit } from "./character";
+import { bald, build } from "./folk";
 import { RUN_SPEED, ease, turn, type Vec } from "./movement";
 import { Kit, toon } from "./toon";
 
@@ -43,7 +44,7 @@ export function go(p: Person, x: number, z: number, pace: number, dt: number, lo
   return d;
 }
 
-type Part = { mesh: THREE.InstancedMesh; nodes: THREE.Object3D[]; color: (o: Outfit) => number | undefined; n: number; umbrella?: boolean };
+type Part = { mesh: THREE.InstancedMesh; nodes: THREE.Object3D[]; color: (o: Outfit) => number | undefined; n: number; umbrella?: boolean; far?: boolean };
 
 export class People {
   all: Person[] = [];
@@ -55,7 +56,7 @@ export class People {
   private arms: THREE.Object3D[][] = [];
   private parts: Part[] = [];
 
-  constructor(scene: THREE.Scene, private max = 380) {
+  constructor(scene: THREE.Scene, private max = 460) {
     const join = (to: THREE.Object3D, x: number, y: number, z: number, o = new THREE.Object3D()) => { o.position.set(x, y, z); to.add(o); return o; };
     join(this.root, 0, HIP, 0, this.body);
     join(this.body, 0, 0, 0, this.chest);
@@ -67,17 +68,17 @@ export class People {
       this.arms.push([shoulder, elbow]);
     }
     const mat = toon({ vertexColors: true }), pair = (list: THREE.Object3D[][], i: number) => list.map((l) => l[i]);
-    const part = (nodes: THREE.Object3D[], color: Part["color"], build: (k: Kit) => void, umbrella = false) => {
+    const part = (nodes: THREE.Object3D[], color: Part["color"], build: (k: Kit) => void, umbrella = false, far = false) => {
       const k = new Kit();
       build(k);
       const mesh = new THREE.InstancedMesh(k.geometry(), mat, max * nodes.length);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * nodes.length * 3), 3);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = mesh.receiveShadow = !far;
       mesh.frustumCulled = false;
       mesh.count = 0;
       scene.add(mesh);
-      this.parts.push({ mesh, nodes, color, n: 0, umbrella });
+      this.parts.push({ mesh, nodes, color, n: 0, umbrella, far });
     };
     const { body, chest, head, legs, arms } = this;
     part([body], (o) => o.legs, (k) => k.add(new THREE.SphereGeometry(0.2, 10, 6), WHITE, { scale: [1.12, 0.75, 0.85] }));
@@ -90,19 +91,35 @@ export class People {
     part([chest], (o) => o.scarf, (k) => k.add(new THREE.TorusGeometry(0.105, 0.05, 5, 10), WHITE, { at: [0, 0.6, 0.01], turn: [Math.PI / 2, 0, 0] }).box(0.08, 0.32, 0.04, WHITE, { at: [0.08, 0.42, 0.18] }));
     part([chest], (o) => o.pack, (k) => k.add(new RoundedBoxGeometry(0.32, 0.42, 0.2, 1, 0.06), WHITE, { at: [0, 0.3, -0.26] }));
     part([head], (o) => o.skin, (k) => k.add(new THREE.SphereGeometry(0.175, 12, 8), WHITE, { scale: [0.94, 1.06, 0.98] }).add(new THREE.CylinderGeometry(0.07, 0.08, 0.14, 7), WHITE, { at: [0, -0.17, 0] }).box(0.03, 0.035, 0.03, WHITE, { at: [0, -0.04, 0.178] }));
-    part([head], () => WHITE, (k) => { for (const s of [-1, 1]) k.box(0.03, 0.045, 0.02, DARK, { at: [s * 0.062, -0.005, 0.168] }); });
-    part([head], (o) => (o.hat ? undefined : o.hair), (k) => k.add(new THREE.SphereGeometry(0.192, 12, 7, 0, 7, 0, 1.75), WHITE, { at: [0, 0.03, -0.025], turn: [-0.38, 0, 0] }));
+    part([head], (o) => (o.folk === "trooper" || o.folk === "rodian" ? undefined : WHITE), (k) => { for (const s of [-1, 1]) k.box(0.03, 0.045, 0.02, DARK, { at: [s * 0.062, -0.005, 0.168] }); });
+    part([head], (o) => (o.hat || bald(o) ? undefined : o.hair), (k) => k.add(new THREE.SphereGeometry(0.192, 12, 7, 0, 7, 0, 1.75), WHITE, { at: [0, 0.03, -0.025], turn: [-0.38, 0, 0] }));
     part([head], (o) => (o.bun && !o.hat ? o.hair : undefined), (k) => k.add(new THREE.SphereGeometry(0.085, 8, 6), WHITE, { at: [0, 0.23, -0.06] }));
-    part([head], (o) => o.hat, (k) => k.add(new THREE.SphereGeometry(0.197, 12, 6, 0, 7, 0, 1.5), WHITE, { at: [0, 0.04, -0.01] }).add(new THREE.CylinderGeometry(0.203, 0.203, 0.05, 12), 0x9a9a9a, { at: [0, 0.05, -0.01] }));
+    part([head], (o) => (o.folk === "pilot" ? undefined : o.hat), (k) => k.add(new THREE.SphereGeometry(0.197, 12, 6, 0, 7, 0, 1.5), WHITE, { at: [0, 0.04, -0.01] }).add(new THREE.CylinderGeometry(0.203, 0.203, 0.05, 12), 0x9a9a9a, { at: [0, 0.05, -0.01] }));
+    // Robes, hoods and the heads of everyone who isn't human.
+    const IVORY = 0xf4eee2, long = ["robed", "togruta", "ithorian"], is = (f: string, c?: (o: Outfit) => number) => (o: Outfit) => (o.folk === f ? (c ? c(o) : WHITE) : undefined), skin = (o: Outfit) => o.skin;
+    part([chest], (o) => (o.robe && long.includes(o.folk!) ? o.top : undefined), (k) => k.add(new THREE.CylinderGeometry(0.25, 0.36, 0.86, 10), WHITE, { at: [0, -0.38, 0], scale: [1, 1, 0.86] }).add(new THREE.CylinderGeometry(0.256, 0.26, 0.07, 10), 0x7a7a7a, { at: [0, 0.05, 0], scale: [1, 1, 0.84] }).add(new THREE.CylinderGeometry(0.13, 0.27, 0.16, 10), 0xc4c4c4, { at: [0, 0.5, -0.01], scale: [1, 1, 0.82] }));
+    part([head], is("robed", (o) => o.top), (k) => k.add(new THREE.SphereGeometry(0.245, 10, 6, 0, 7, 0, 1.95), 0xd4d4d4, { at: [0, 0.02, -0.05], turn: [-0.62, 0, 0], scale: [1, 1.08, 1.05] }));
+    part([head], is("twilek", skin), (k) => { for (const i of [-1, 1]) k.bar([i * 0.09, 0.1, -0.13], [i * 0.15, -0.18, -0.24], 0.085, 0.075, WHITE, 6).bar([i * 0.15, -0.18, -0.24], [i * 0.17, -0.55, -0.22], 0.075, 0.03, WHITE, 6); k.add(new THREE.SphereGeometry(0.196, 10, 5, 0, 7, 0, 1.15), 0x7a6258, { at: [0, 0.035, -0.02], turn: [-0.25, 0, 0] }); });
+    part([head], is("togruta"), (k) => { for (const i of [-1, 1]) k.bar([i * 0.09, 0.12, -0.02], [i * 0.2, 0.44, -0.04], 0.085, 0.015, IVORY, 6).bar([i * 0.17, 0.02, 0.02], [i * 0.17, -0.42, 0.13], 0.07, 0.035, IVORY, 6).add(new THREE.CylinderGeometry(0.064, 0.068, 0.07, 6), 0x3f5a9a, { at: [i * 0.17, -0.1, 0.055], turn: [-0.24, 0, 0] }).add(new THREE.CylinderGeometry(0.056, 0.062, 0.07, 6), 0x3f5a9a, { at: [i * 0.17, -0.27, 0.09], turn: [-0.24, 0, 0] }); k.add(new THREE.SphereGeometry(0.19, 10, 5, 0, 7, 0, 1.3), IVORY, { at: [0, 0.03, -0.03], turn: [-0.35, 0, 0] }).bar([0, 0.02, -0.17], [0, -0.36, -0.2], 0.08, 0.03, IVORY, 6); });
+    part([head], is("rodian", skin), (k) => { k.bar([0, -0.05, 0.12], [0, -0.09, 0.27], 0.075, 0.055, WHITE, 7); for (const i of [-1, 1]) k.add(new THREE.SphereGeometry(0.078, 8, 5), 0x20203a, { at: [i * 0.1, 0.05, 0.12] }).bar([i * 0.07, 0.16, 0], [i * 0.12, 0.35, 0], 0.024, 0.03, WHITE, 5).add(new THREE.ConeGeometry(0.05, 0.12, 5), WHITE, { at: [i * 0.19, 0.04, -0.02], turn: [0, 0, i * -1.3] }); });
+    part([head], is("ithorian", skin), (k) => k.bar([0, -0.02, 0], [0, 0.16, 0.22], 0.12, 0.1, WHITE, 7).add(new THREE.SphereGeometry(1, 10, 6), WHITE, { at: [0, 0.2, 0.24], scale: [0.3, 0.09, 0.15] }).add(new THREE.SphereGeometry(0.05, 6, 5), DARK, { at: [0.28, 0.23, 0.27] }).add(new THREE.SphereGeometry(0.05, 6, 5), DARK, { at: [-0.28, 0.23, 0.27] }));
+    part([head], is("wookiee", (o) => o.hair), (k) => { for (let i = 0; i < 12; i++) { const a = i * 2.4; k.add(new THREE.ConeGeometry(0.075, 0.3, 4), i % 2 ? WHITE : 0xd0d0d0, { at: [Math.sin(a) * 0.17, 0.02 - (i % 4) * 0.06, Math.cos(a) * 0.12 - 0.06], turn: [Math.PI, 0, 0] }); } k.box(0.09, 0.05, 0.05, 0x3a3030, { at: [0, -0.05, 0.18] }); });
+    part([head], is("trooper"), (k) => k.add(new THREE.SphereGeometry(0.215, 10, 7), IVORY, { at: [0, 0.03, 0], scale: [1, 1.12, 1.05] }).box(0.3, 0.06, 0.06, 0x17171c, { at: [0, 0.05, 0.2] }).box(0.06, 0.2, 0.06, 0x17171c, { at: [0, -0.05, 0.2] }).box(0.06, 0.06, 0.34, 0x3f6fc0, { at: [0, 0.27, 0] }));
+    part([chest], is("trooper"), (k) => { for (const i of [-1, 1]) k.add(new THREE.SphereGeometry(0.15, 8, 4, 0, 7, 0, 1.6), IVORY, { at: [i * 0.26, 0.45, 0], scale: [1, 0.75, 1] }); k.add(new THREE.CylinderGeometry(0.238, 0.238, 0.12, 10), 0x25232a, { at: [0, 0.02, 0], scale: [1, 1, 0.78] }).box(0.12, 0.16, 0.02, 0x3f6fc0, { at: [0.12, 0.38, 0.17] }); });
+    part([head], is("pilot", (o) => o.hat ?? IVORY), (k) => k.add(new THREE.SphereGeometry(0.215, 10, 7, 0, 7, 0, 1.75), WHITE, { at: [0, 0.03, -0.02], turn: [-0.3, 0, 0] }).box(0.05, 0.1, 0.3, 0x9a9a9a, { at: [0, 0.2, -0.02] }).box(0.28, 0.07, 0.06, 0x3a3f4c, { at: [0, 0.09, 0.17] }));
     part(pair(arms, 0), (o) => o.top, (k) => k.add(new THREE.SphereGeometry(0.088, 8, 6), WHITE).add(new THREE.CylinderGeometry(0.086, 0.088, 0.27, 8), WHITE, { at: [0, -0.135, 0] }));
     part(pair(arms, 1), (o) => o.top, (k) => k.add(new THREE.SphereGeometry(0.088, 8, 5), WHITE).add(new THREE.CylinderGeometry(0.088, 0.074, 0.25, 8), WHITE, { at: [0, -0.125, 0] }));
     part(pair(arms, 1), (o) => o.skin, (k) => k.add(new THREE.SphereGeometry(0.064, 7, 5), WHITE, { at: [0, -0.29, 0.005], scale: [0.85, 1.15, 1] }));
     part([chest], (o) => o.scarf ?? o.hat ?? 0x3f7f96, (k) => k.add(new THREE.ConeGeometry(0.72, 0.34, 8, 1, true), WHITE, { at: [0.2, 1.42, 0.12] }).add(new THREE.ConeGeometry(0.72, 0.3, 8), 0x9a9a9a, { at: [0.2, 1.4, 0.12] }).bar([0.2, 0.4, 0.2], [0.2, 1.62, 0.12], 0.02, 0.02, 0x6a6a6a, 5), true);
+    // From a long way off everyone is three plain shapes that don't bend.
+    part([this.root], (o) => (o.robe ? o.top : o.legs), (k) => k.add(new THREE.CylinderGeometry(0.2, 0.17, HIP, 5, 1, true), WHITE, { at: [0, HIP / 2, 0], scale: [1.1, 1, 0.8] }), false, true);
+    part([this.root], (o) => o.top, (k) => k.add(new THREE.CylinderGeometry(0.27, 0.28, 0.66, 6), WHITE, { at: [0, HIP + 0.25, 0], scale: [1.15, 1, 0.75] }), false, true);
+    part([this.root], (o) => (o.folk === "robed" ? o.top : o.folk === "trooper" ? WHITE : o.folk === "wookiee" ? o.hair : o.hat ?? (bald(o) ? o.skin : o.hair)), (k) => k.add(new THREE.SphereGeometry(0.2, 6, 4), WHITE, { at: [0, HIP + 0.82, 0] }), false, true);
   }
 
   add(look: Outfit, size = 1) {
     if (this.all.length >= this.max) throw new Error("The city is full");
-    const p = new Person(look, size);
+    const p = new Person(look, size * build(look));
     p.colors = this.parts.map(({ color }) => { const c = color(look); return c === undefined ? null : new THREE.Color(c); });
     this.all.push(p);
     return p;
@@ -143,17 +160,28 @@ export class People {
     this.head.rotation.set(-p.tilt * 0.7, Math.sin(p.phase) * 0.06 * m + Math.sin(p.idle * 0.5) * 0.18 * (1 - m), 0);
   }
 
-  /** Poses and draws everyone near enough to be seen. */
-  update(dt: number, eye: Vec, reach: number) {
+  /** Poses and draws everyone within `reach` who isn't behind the camera. Past `close` they're drawn plainly. */
+  update(dt: number, eye: Vec, reach: number, close: number, ahead: Vec) {
     for (const part of this.parts) part.n = 0;
     for (const p of this.all) {
-      const dx = p.x - eye.x, dz = p.z - eye.z;
-      if (p.away || dx * dx + dz * dz > reach * reach || dx + dz > 48) continue;
-      this.stand(p, dt);
-      this.root.updateMatrixWorld(true);
+      const dx = p.x - eye.x, dz = p.z - eye.z, d = dx * dx + dz * dz;
+      if (p.away || d > reach * reach || dx * ahead.x + dz * ahead.z < -34) continue;
+      const far = d > close * close;
+      if (far) {
+        p.idle += dt;
+        this.root.position.set(p.x, p.y - (p.sit === "ground" ? 0.72 : p.sit ? 0.36 : 0), p.z);
+        this.root.rotation.set(0, p.face, Math.sin(p.idle * 8) * 0.06 * Math.min(1, p.speed));
+        this.root.scale.setScalar(p.size);
+        this.root.updateMatrix();
+        this.root.matrixWorld.copy(this.root.matrix);
+      } else {
+        this.root.rotation.z = 0;
+        this.stand(p, dt);
+        this.root.updateMatrixWorld(true);
+      }
       this.parts.forEach((part, i) => {
         const c = p.colors[i];
-        if (!c || (part.umbrella && !p.umbrella)) return;
+        if (!c || !!part.far !== far || (part.umbrella && !p.umbrella)) return;
         for (const node of part.nodes) {
           part.mesh.setMatrixAt(part.n, node.matrixWorld);
           part.mesh.setColorAt(part.n++, c);

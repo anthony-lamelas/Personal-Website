@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { FIELD, HOOPS, PALMS, PARK, STATUE, VOLLEY } from "./layout";
-import { COPPER, DARK, LEAF, PALE, STONE, TRIM, box, deck, flame, floor, openings, paving, pieces, weather } from "./parts";
+import { DARK, LEAF, STONE, TRIM, box, deck, flame, floor, openings, paving, pieces, weather } from "./parts";
 import { PLAYER_RADIUS, type Vec } from "./movement";
 import { Kit, canvasTexture, painted, seeded } from "./toon";
 
@@ -19,7 +19,7 @@ function letterB(c: CanvasRenderingContext2D, x: number, y: number, size: number
 function volleyFloor() {
   const s = 64, { w, d } = VOLLEY;
   return canvasTexture(w * s, d * s, (c) => {
-    c.fillStyle = "#e0a238"; c.fillRect(0, 0, w * s, d * s);
+    c.fillStyle = "#16233f"; c.fillRect(0, 0, w * s, d * s);
     c.fillStyle = "#223a70"; c.fillRect(1.5 * s, 1.5 * s, (w - 3) * s, (d - 3) * s);
     c.strokeStyle = "#f6f1e4"; c.lineWidth = 0.1 * s;
     c.strokeRect(1.5 * s, 1.5 * s, (w - 3) * s, (d - 3) * s);
@@ -32,7 +32,7 @@ function volleyFloor() {
 function hoopFloor() {
   const s = 64, { w, d } = HOOPS, m = w / 2;
   return canvasTexture(w * s, d * s, (c) => {
-    c.fillStyle = "#a82f33"; c.fillRect(0, 0, w * s, d * s);
+    c.fillStyle = "#3a1c24"; c.fillRect(0, 0, w * s, d * s);
     c.fillStyle = "#2b2629"; c.fillRect(0.9 * s, 0.9 * s, (w - 1.8) * s, (d - 1.8) * s);
     c.fillStyle = "#a82f33"; c.fillRect((m - 1.9) * s, 0.9 * s, 3.8 * s, 4.6 * s);
     c.strokeStyle = "#f2ead9"; c.lineWidth = 0.09 * s;
@@ -67,46 +67,43 @@ function fieldFloor() {
   });
 }
 
+/** A bowl of glowing tiers under a curved roof, with snow that never lets up. */
 function stadium(k: Kit, lit: Kit, rnd: () => number) {
-  const { x, z, w, d } = FIELD, back = z - d / 2 - 1, left = x - w / 2 - 1, rows = 7;
+  const { x, z, w, d } = FIELD, back = z - d / 2 - 1, left = x - w / 2 - 1, rows = 7, STEEL = 0x9aa0ab;
   for (let i = 0; i < rows; i++) {
-    const y = 0.7 + i * 0.62, out = i * 1.15 + 0.6;
-    // Back stand, then the end stand, each row a step higher.
-    k.box(w + 3 + out, y, 1.15, i % 2 ? GREEN : 0x376a4c, { at: [x - out / 2 + 0.6, y / 2, back - out] });
-    const l = d + 2 + out;
-    k.box(1.0, y, l, i % 2 ? GREEN : 0x376a4c, { at: [left - out * 0.62, y / 2, z - out / 2 + 0.4] });
-    for (let j = 0; j < 24; j++) {
-      const fx = x - w / 2 + j * 1.2 + rnd() * 0.5, on = rnd();
-      if (on < 0.24) k.add(box(1.3, 0.16, 1, 0.07), SNOW, { at: [fx, y + 0.06, back - out] });
-    }
-    for (let j = 0; j < 11; j++) if (rnd() > 0.72) k.add(box(0.8, 0.16, 1.2, 0.07), SNOW, { at: [left - out * 0.62, y + 0.06, z - d / 2 + j * 1.3] });
+    const y = 0.7 + i * 0.62, out = i * 1.15 + 0.6, c = i % 2 ? GREEN : 0x376a4c, l = d + 2 + out;
+    // Back stand, then the end stand, each row a step higher, with a line of light along the front of it.
+    k.box(w + 3 + out, y, 1.15, c, { at: [x - out / 2 + 0.6, y / 2, back - out] }).box(1.0, y, l, c, { at: [left - out * 0.62, y / 2, z - out / 2 + 0.4] });
+    if (i % 2 === 0) lit.box(w + 2 + out, 0.07, 0.05, YELLOW, { at: [x - out / 2 + 0.6, y - 0.12, back - out + 0.6] }).box(0.05, 0.07, l - 1, YELLOW, { at: [left - out * 0.62 + 0.52, y - 0.12, z - out / 2 + 0.6] });
+    for (let j = 0; j < 12; j++) if (rnd() < 0.3) k.add(box(1.8, 0.16, 1, 0.07), SNOW, { at: [x - w / 2 + j * 2.4 + rnd() * 0.5, y + 0.06, back - out] });
   }
   const topY = 0.7 + rows * 0.62, zb = back - rows * 1.15 - 0.4;
-  k.box(w + 12, topY + 0.8, 0.5, DARK, { at: [x - 1.5, (topY + 0.8) / 2, zb] });
-  for (let i = 0; i < 14; i++) k.add(box(3.1, 0.34, 0.95, 0.14), SNOW, { at: [x - w / 2 - 6 + i * 2.85, topY + 0.92 + rnd() * 0.08, zb] });
-  // Snow bank round the front, open in the middle.
+  k.box(w + 12, topY + 0.8, 0.5, 0x25352f, { at: [x - 1.5, (topY + 0.8) / 2, zb] }).box(w + 12, 0.3, 0.8, STEEL, { at: [x - 1.5, topY + 0.9, zb] });
+  // Ribs curl up over the back stand and carry a thin roof with lights under its edge.
+  const curve = (f: number): [number, number] => [topY + 0.8 + Math.sin(f * 1.35) * 4.2, zb + 0.1 + (1 - Math.cos(f * 1.35)) * 5.6];
+  for (let i = 0; i <= 6; i++) { const rx = x - w / 2 - 5.6 + i * 6.4; for (let j = 0; j < 4; j++) { const [y0, z0] = curve(j / 4), [y1, z1] = curve((j + 1) / 4); k.bar([rx, y0, z0], [rx, y1, z1], 0.2 - j * 0.03, 0.17 - j * 0.03, STEEL, 6); } }
+  for (let j = 1; j < 4; j++) { const [y0, z0] = curve(j / 4), [y1, z1] = curve((j + 1) / 4), a = Math.atan2(y1 - y0, z1 - z0), l = Math.hypot(y1 - y0, z1 - z0); k.box(w + 11.6, 0.1, l, j % 2 ? 0xe9edf4 : 0xd9dfe8, { at: [x - 1.4, (y0 + y1) / 2 + 0.16, (z0 + z1) / 2], turn: [-a, 0, 0] }); }
+  { const [y, zz] = curve(1); k.box(w + 11.8, 0.3, 0.3, GREEN, { at: [x - 1.4, y + 0.1, zz] }); lit.box(w + 11, 0.12, 0.1, 0xfff4d8, { at: [x - 1.4, y - 0.02, zz + 0.16] }); }
+  // Low wall round the front with snow along it, open in the middle.
   const bank = (bx: number, bz: number, l: number, alongX: boolean) => {
-    k.box(alongX ? l : 0.55, 0.8, alongX ? 0.55 : l, GREEN, { at: [bx, 0.4, bz] }).box(alongX ? l : 0.6, 0.12, alongX ? 0.6 : l, YELLOW, { at: [bx, 0.55, bz] });
-    for (let i = 0; i < l / 1.1; i++) { const a = -l / 2 + 0.55 + i * 1.1; k.add(box(1.3, 0.28 + rnd() * 0.14, 0.85, 0.12), SNOW, { at: [bx + (alongX ? a : 0), 0.88, bz + (alongX ? 0 : a)], turn: [0, alongX ? 0 : Math.PI / 2, 0] }); }
+    k.add(alongX ? box(l, 0.8, 0.55, 0.12) : box(0.55, 0.8, l, 0.12), GREEN, { at: [bx, 0.4, bz] }).add(alongX ? box(l - 0.3, 0.2, 0.7, 0.09) : box(0.7, 0.2, l - 0.3, 0.09), SNOW, { at: [bx, 0.86, bz] });
+    lit.box(alongX ? l - 0.4 : 0.6, 0.08, alongX ? 0.6 : l - 0.4, YELLOW, { at: [bx, 0.52, bz] });
   };
   const front = z + d / 2 + 1, half = w / 2 - 1;
   bank(x - 2 - half / 2 - 0.3, front, half, true); bank(x + 2 + half / 2 + 0.3, front, half, true); bank(x + w / 2 + 1, z, d + 1.6, false);
-  for (const s of [-1, 1]) k.add(box(0.7, 2.4, 0.7, 0.06), GREEN, { at: [x + s * 2.1, 1.2, front] }).add(box(0.9, 0.24, 0.9, 0.08), SNOW, { at: [x + s * 2.1, 2.5, front] });
-  // Goalposts.
+  for (const s of [-1, 1]) { k.add(new THREE.CylinderGeometry(0.34, 0.44, 2.6, 12), GREEN, { at: [x + s * 2.1, 1.3, front] }).add(new THREE.SphereGeometry(0.42, 10, 5, 0, 7, 0, 1.6), SNOW, { at: [x + s * 2.1, 2.56, front], scale: [1, 0.6, 1] }); for (const y of [0.9, 1.6, 2.3]) lit.add(new THREE.CylinderGeometry(0.43, 0.43, 0.07, 12, 1, true), YELLOW, { at: [x + s * 2.1, y, front] }); }
+  // Goalposts that light up.
   for (const s of [-1, 1]) {
     const gx = x + s * (w / 2 - 0.4);
-    k.bar([gx, 0, z], [gx, 1.7, z], 0.13, 0.13, YELLOW, 8).bar([gx, 1.7, z - 1.6], [gx, 1.7, z + 1.6], 0.09, 0.09, YELLOW, 6);
-    for (const e of [-1, 1]) k.bar([gx, 1.7, z + e * 1.6], [gx, 5, z + e * 1.6], 0.08, 0.07, YELLOW, 6);
-    k.add(box(0.5, 1, 0.5, 0.08), GREEN, { at: [gx, 0.5, z] });
+    k.bar([gx, 0, z], [gx, 1.7, z], 0.26, 0.12, GREEN, 10).bar([gx, 1.7, z - 1.6], [gx, 1.7, z + 1.6], 0.09, 0.09, STEEL, 6);
+    for (const e of [-1, 1]) lit.bar([gx, 1.7, z + e * 1.6], [gx, 5, z + e * 1.6], 0.09, 0.07, YELLOW, 6);
   }
-  // Floodlights over the back stand.
-  for (const s of [-1, 1]) { const fx = x + s * 11; k.bar([fx, topY, zb], [fx, topY + 3.6, zb], 0.14, 0.1, DARK, 6).box(2.2, 1, 0.2, DARK, { at: [fx, topY + 3.9, zb + 0.1] }); for (let i = 0; i < 6; i++) lit.box(0.5, 0.34, 0.06, 0xfff4d8, { at: [fx - 0.7 + (i % 3) * 0.7, topY + 3.68 + Math.floor(i / 3) * 0.46, zb + 0.24] }); }
 }
 
 /** Bronze wolverine: low and heavy in front, short legs, bushy tail, pale stripe along each side. */
 function wolverine(k: Kit) {
   const { x, z } = STATUE, B = 0x9a6a3a, L = 0xc99a55, D = 0x6f4a2a;
-  k.add(box(2.1, 0.3, 2.1, 0.05), TRIM, { at: [x, 0.15, z] }).add(box(1.7, 1.1, 1.7, 0.05), DARK, { at: [x, 0.85, z] }).add(box(1.9, 0.16, 1.9, 0.04), GOLD, { at: [x, 1.45, z] });
+  k.add(new THREE.CylinderGeometry(1.1, 1.2, 0.3, 18), TRIM, { at: [x, 0.15, z] }).add(box(1.7, 1.1, 1.7, 0.2), DARK, { at: [x, 0.85, z] }).add(new THREE.CylinderGeometry(1.1, 0.95, 0.16, 18), GOLD, { at: [x, 1.45, z] });
   k.box(0.9, 0.6, 0.04, NAVY, { at: [x, 0.85, z + 0.86] }).box(0.04, 0.6, 0.9, NAVY, { at: [x + 0.86, 0.85, z] });
   // Paw mark on both plates.
   for (const [a, y, r] of [[0, 0.78, 0.13], [-0.18, 0.96, 0.06], [-0.06, 1.03, 0.06], [0.06, 1.03, 0.06], [0.18, 0.96, 0.06]]) k.add(new THREE.SphereGeometry(r, 8, 6), GOLD, { at: [x + a, y, z + 0.88], scale: [1, 1, 0.3] }).add(new THREE.SphereGeometry(r, 8, 6), GOLD, { at: [x + 0.88, y, z - a], scale: [0.3, 1, 1] });
@@ -122,7 +119,7 @@ function wolverine(k: Kit) {
 }
 
 export function palm(k: Kit, { x, z, tall }: Vec & { tall?: number }, rnd: () => number) {
-  k.add(box(1.5, 0.6, 1.5, 0.08), STONE, { at: [x, 0.3, z] }).box(1.2, 0.08, 1.2, 0x4d3a38, { at: [x, 0.62, z] });
+  k.add(new THREE.CylinderGeometry(0.8, 0.62, 0.6, 14), STONE, { at: [x, 0.3, z] }).add(new THREE.CylinderGeometry(0.66, 0.66, 0.04, 12), 0x4d3a38, { at: [x, 0.62, z] });
   const lean = (rnd() - 0.5) * 0.8, H = tall ?? 3.6 + rnd() * 0.8, p = (t: number): [number, number, number] => [x + lean * t * t, 0.6 + H * t, z];
   for (let i = 0; i < 7; i++) k.bar(p(i / 7), p((i + 1) / 7), 0.17 - i * 0.008, 0.13 - i * 0.008, i % 2 ? 0x9a7450 : 0x87643f, 7);
   const [cx, cy, cz] = p(1);
@@ -144,12 +141,16 @@ export function sports(scene: THREE.Scene, lamps: { value: number }, air: { valu
   scene.add(pieces(base, baseLit, lamps));
   for (const [spot, map] of [[VOLLEY, volleyFloor()], [HOOPS, hoopFloor()], [FIELD, fieldFloor()]] as const) scene.add(floor(new THREE.PlaneGeometry(spot.w, spot.d), map, spot.x, 0.02, spot.z));
 
-  // Net, posts and pads.
+  // Lines of light set into the courts.
+  const line = (ax: number, az: number, bx: number, bz: number, c: number) => lit.box(Math.abs(bx - ax) + 0.1, 0.03, Math.abs(bz - az) + 0.1, c, { at: [(ax + bx) / 2, 0.04, (az + bz) / 2] });
+  const outline = (cx: number, cz: number, w: number, d: number, c: number) => { for (const s of [-1, 1]) { line(cx - w / 2, cz + (s * d) / 2, cx + w / 2, cz + (s * d) / 2, c); line(cx + (s * w) / 2, cz - d / 2, cx + (s * w) / 2, cz + d / 2, c); } };
+  outline(VOLLEY.x, VOLLEY.z, VOLLEY.w - 3, VOLLEY.d - 3, GOLD); outline(VOLLEY.x, VOLLEY.z, VOLLEY.w - 0.4, VOLLEY.d - 0.4, 0x5f8fe0);
+  outline(HOOPS.x, HOOPS.z, HOOPS.w - 1.8, HOOPS.d - 1.8, 0xff8a4a); outline(HOOPS.x, HOOPS.z, HOOPS.w - 0.4, HOOPS.d - 0.4, 0xd8443a);
+  // A net of light between two emitters.
   const { x: vx, z: vz } = VOLLEY;
-  for (const s of [-1, 1]) k.bar([vx, 0, vz + s * 4.7], [vx, 2.5, vz + s * 4.7], 0.08, 0.08, GOLD, 8).add(box(0.42, 1.5, 0.42, 0.06), NAVY, { at: [vx, 0.75, vz + s * 4.7] });
-  k.box(0.06, 0.12, 9.3, 0xf6f1e4, { at: [vx, 2.35, vz] }).box(0.05, 0.07, 9.3, 0xf6f1e4, { at: [vx, 1.35, vz] });
-  for (let i = 0; i < 31; i++) k.box(0.025, 1, 0.025, 0xe9e2d6, { at: [vx, 1.85, vz - 4.6 + i * 0.307] });
-  for (let i = 1; i < 4; i++) k.box(0.025, 0.025, 9.3, 0xe9e2d6, { at: [vx, 1.35 + i * 0.25, vz] });
+  for (const s of [-1, 1]) { k.add(new THREE.CylinderGeometry(0.2, 0.32, 0.5, 10), NAVY, { at: [vx, 0.25, vz + s * 4.7] }).bar([vx, 0.4, vz + s * 4.7], [vx, 2.6, vz + s * 4.7], 0.12, 0.08, NAVY, 8); for (const y of [1.35, 2.35]) lit.add(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 10), GOLD, { at: [vx, y, vz + s * 4.7] }); }
+  for (let i = 0; i < 5; i++) lit.box(0.04, i % 4 ? 0.03 : 0.09, 9.3, i % 4 ? 0xffd98a : GOLD, { at: [vx, 1.35 + i * 0.25, vz] });
+  for (let i = 0; i < 16; i++) lit.box(0.03, 1, 0.03, 0xffd98a, { at: [vx, 1.85, vz - 4.6 + i * 0.613] });
   // Navy banners with the letter, kept to this court only.
   const cloth = canvasTexture(96, 176, (c) => { c.fillStyle = "#1f3566"; c.fillRect(0, 0, 96, 176); c.fillStyle = "#e8aa35"; c.fillRect(0, 0, 96, 9); c.fillRect(0, 160, 96, 7); letterB(c, 48, 82, 80); });
   const flag = painted({ map: cloth, side: THREE.DoubleSide });
@@ -163,9 +164,10 @@ export function sports(scene: THREE.Scene, lamps: { value: number }, air: { valu
 
   // Basketball hoop facing the camera, rim on fire.
   const hx = HOOPS.x, hz = HOOPS.z - HOOPS.d / 2 - 0.2, rim: Vec = { x: hx, z: hz + 1.75 };
-  k.add(box(0.9, 0.3, 0.9, 0.05), 0x8f2a2e, { at: [hx, 0.15, hz] }).bar([hx, 0.2, hz], [hx, 2.6, hz + 0.35], 0.22, 0.16, 0xa82f33, 8).bar([hx, 2.6, hz + 0.35], [hx, 3.1, hz + 1.1], 0.14, 0.12, 0xa82f33, 7);
-  k.add(box(2.1, 1.4, 0.1, 0.03), 0xf2ead9, { at: [hx, 3.5, hz + 1.2] }).box(0.8, 0.06, 0.03, 0xa82f33, { at: [hx, 3.62, hz + 1.27] }).box(0.8, 0.06, 0.03, 0xa82f33, { at: [hx, 3.06, hz + 1.27] });
-  for (const s of [-1, 1]) k.box(0.06, 0.6, 0.03, 0xa82f33, { at: [hx + s * 0.38, 3.34, hz + 1.27] });
+  k.add(new THREE.CylinderGeometry(0.5, 0.62, 0.3, 14), 0x2b2629, { at: [hx, 0.15, hz] }).bar([hx, 0.2, hz], [hx, 2.4, hz + 0.1], 0.24, 0.17, 0x3a3640, 8).bar([hx, 2.4, hz + 0.1], [hx, 3.5, hz + 1.1], 0.17, 0.1, 0x3a3640, 8);
+  k.add(box(2.1, 1.4, 0.08, 0.06), 0x8fa6b4, { at: [hx, 3.5, hz + 1.2] });
+  lit.add(new THREE.CylinderGeometry(0.57, 0.59, 0.07, 14, 1, true), 0xff6a3c, { at: [hx, 0.18, hz] });
+  for (const [w, h, y] of [[2.16, 1.46, 3.5], [0.8, 0.62, 3.34]]) { for (const s of [-1, 1]) lit.box(0.06, h, 0.05, 0xff6a3c, { at: [hx + (s * w) / 2, y, hz + 1.26] }).box(w, 0.06, 0.05, 0xff6a3c, { at: [hx, y + (s * h) / 2, hz + 1.26] }); }
   k.add(new THREE.TorusGeometry(0.42, 0.05, 6, 18), 0xe8743a, { at: [rim.x, 3, rim.z], turn: [Math.PI / 2, 0, 0] });
   for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283; k.bar([rim.x + Math.cos(a) * 0.4, 2.98, rim.z + Math.sin(a) * 0.4], [rim.x + Math.cos(a + 0.4) * 0.24, 2.4, rim.z + Math.sin(a + 0.4) * 0.24], 0.018, 0.018, 0xf2ead9, 4); }
   const fires = Array.from({ length: 6 }, (_, i) => {

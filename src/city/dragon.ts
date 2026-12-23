@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ALWAYS } from "./lighting";
-import { Kit, glow, toon } from "./toon";
+import { Kit, glow } from "./toon";
 
 type P = [number, number, number];
 
@@ -105,7 +105,7 @@ function trunk() {
 const NECK: P = [0, 1.72, 5.4];
 
 /** Long wedge of a skull with a heavy brow and a crown of swept-back horns, and a jaw that opens. */
-function skull(mat: THREE.Material) {
+function skull(pair: (g: THREE.BufferGeometry, bent: boolean) => THREE.Mesh[]) {
   const head = new THREE.Group(), jaw = new THREE.Group(), up: THREE.BufferGeometry[] = [], h = new Kit(), j = new Kit(), eyes = new Kit();
   up.push(loft([[0, 0.06, -0.25], [0, 0.12, 0.2], [0, 0.1, 0.75], [0, 0.02, 1.3], [0, -0.03, 1.62]], [0.32, 0.45, 0.33, 0.24, 0.13], (_t, a) => (Math.sin(a) > 0.3 ? BACK : SIDE), 10, 16, 0.74).g);
   const chin = loft([[0, 0, -0.1], [0, -0.03, 0.5], [0, -0.02, 1], [0, 0.03, 1.32]], [0.27, 0.26, 0.18, 0.07], (_t, a) => (Math.sin(a) < -0.2 ? BELLY : GUM), 8, 10, 0.42).g;
@@ -116,7 +116,7 @@ function skull(mat: THREE.Material) {
       j.add(new THREE.ConeGeometry(0.032, i === 5 ? 0.22 : 0.14, 4), TOOTH, { at: [s * (w - 0.05), 0.1, z - 0.22] });
     }
     h.add(new THREE.BoxGeometry(0.16, 0.13, 0.52), BACK, { at: [s * 0.27, 0.33, 0.42], turn: [0.24, s * 0.22, s * -0.35] }).add(new THREE.SphereGeometry(0.07, 6, 5), BACK, { at: [s * 0.12, 0.15, 1.46] });
-    eyes.add(new THREE.SphereGeometry(0.085, 8, 6), 0xff5a26, { at: [s * 0.345, 0.21, 0.5] });
+    eyes.add(new THREE.SphereGeometry(0.085, 8, 6), 0xffe2a0, { at: [s * 0.345, 0.21, 0.5] });
     for (const [r, ...pts] of [
       [0.15, [0.2, 0.3, 0.05], [0.36, 0.62, -0.5], [0.44, 0.76, -1.1], [0.36, 0.98, -1.65]],
       [0.11, [0.34, 0.2, 0], [0.62, 0.36, -0.42], [0.76, 0.42, -0.85], [0.78, 0.58, -1.2]],
@@ -124,10 +124,9 @@ function skull(mat: THREE.Material) {
       [0.075, [0.08, 0.38, 0.15], [0.12, 0.62, -0.2], [0.14, 0.72, -0.5], [0.1, 0.86, -0.8]],
     ] as [number, ...P[]][]) up.push(loft(pts.map(([x, y, z]) => [s * x, y, z] as P), [r, r * 0.72, r * 0.38, 0.012], (t) => mix(BACK, HORN, Math.min(1, t * 2.2)), 7, 12).g);
   }
-  const solid = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m; };
   jaw.position.set(0, -0.16, 0.15);
-  jaw.add(solid(mergeGeometries([chin, j.geometry()])!));
-  head.add(solid(mergeGeometries([...up, h.geometry()])!), new THREE.Mesh(eyes.geometry(), glow(ALWAYS, 0xffffff, { vertexColors: true })), jaw);
+  jaw.add(...pair(mergeGeometries([chin, j.geometry()])!, false));
+  head.add(...pair(mergeGeometries([...up, h.geometry()])!, false), new THREE.Mesh(eyes.geometry(), glow(ALWAYS, 0xffffff, { vertexColors: true })), jaw);
   head.scale.setScalar(1.15);
   return { head, jaw };
 }
@@ -153,34 +152,56 @@ const BEND = `
   }
 `;
 
-/** The black dragon that lives round the tower. It circles, glides, and breathes fire now and then. */
-export function dragon(scene: THREE.Scene, x: number, z: number) {
+// A picture made of light: brighter at its edges, with lines running up it, and only its nearest surface showing.
+const clock = { value: 0 };
+const LOOK = `
+  uniform float clock, day; varying vec3 seen, facing, tint; varying float high;
+  void main(){
+    float edge = 1. - abs(dot(normalize(facing), isOrthographic ? vec3(0., 0., 1.) : normalize(-seen)));
+    float lum = dot(tint, vec3(.5, .3, .2)), line = step(.42, fract(high * 4.2 - clock * .9)), sweep = smoothstep(.93, 1., fract(high * .07 - clock * .22));
+    vec3 c = mix(vec3(.02, .2, .42), vec3(.16, .72, .95), clamp(lum * 2.6 + edge * .7, 0., 1.)) + vec3(.55, .9, 1.) * (pow(edge, 3.) * .8 + sweep * .7);
+    c *= (.72 + .28 * line) * (.94 + .06 * sin(clock * 31.));
+    gl_FragColor = vec4(c, .66 + .2 * edge);
+  }`;
+function hologram(u: Record<string, { value: number }>, bent: boolean, unseen = false) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...u, clock }, vertexColors: true, side: THREE.DoubleSide, transparent: !unseen, colorWrite: !unseen, depthFunc: THREE.LessEqualDepth,
+    // Zero alpha in the result marks it as something that glows.
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor,
+    vertexShader: `varying vec3 seen, facing, tint; varying float high; ${bent ? BEND : ""}
+      void main(){ vec3 n = normal, p = ${bent ? "bend(position, n)" : "position"}; vec4 w = modelMatrix * vec4(p, 1.), e = viewMatrix * w; high = w.y; seen = e.xyz; facing = normalMatrix * n; tint = color; gl_Position = projectionMatrix * e; }`,
+    fragmentShader: LOOK,
+  });
+  return m;
+}
+
+/** The dragon the tower projects into the air. It circles, glides, and breathes light now and then. */
+export function dragon(scene: THREE.Scene, x: number, z: number, base: number) {
   const R = 10.5, SIZE = 0.95, LEAN = 0.5, CURL = SIZE / (2 * R);
   const u = { flap: { value: 0 }, sway: { value: 0 }, lean: { value: LEAN }, curl: { value: CURL } };
-  const bends = <T extends THREE.Material>(m: T, name: string) => {
-    m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, u);
-      s.vertexShader = BEND + s.vertexShader.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvec3 bentAt = bend(position, objectNormal);").replace("#include <begin_vertex>", name === "body" ? "vec3 transformed = bentAt;" : "vec3 bentN = vec3(0., 1., 0.); vec3 transformed = bend(position, bentN);");
-    };
-    m.customProgramCacheKey = () => `dragon ${name}`;
-    return m;
-  };
   const pieces = [trunk(), wing(-1), wing(1)].map((g, i) => g.setAttribute("wing", new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill([0, -1, 1][i]), 1)));
-  const body = new THREE.Mesh(mergeGeometries(pieces)!, bends(toon({ vertexColors: true, side: THREE.DoubleSide }), "body"));
-  body.customDepthMaterial = bends(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), "shadow");
-  body.castShadow = body.receiveShadow = true;
-  body.frustumCulled = false;
+  const skin = mergeGeometries(pieces)!, all = new THREE.Group();
+  // Drawn once into the depth alone, so the far side doesn't show through the near one.
+  const pair = (g: THREE.BufferGeometry, bent: boolean) => [true, false].map((unseen) => { const m = new THREE.Mesh(g, hologram(u, bent, unseen)); m.renderOrder = unseen ? 3 : 4; m.frustumCulled = false; return m; });
 
-  const { head, jaw } = skull(toon({ vertexColors: true, side: THREE.DoubleSide })), all = new THREE.Group();
+  const { head, jaw } = skull(pair);
   const PUFFS = 44, fire = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), glow(ALWAYS, 0xffffff), PUFFS);
-  const heat = [0xe8431f, 0xff9a2a, 0xffe58a].map((c) => new THREE.Color(c)), o = new THREE.Object3D();
+  const heat = [0x1f7fe8, 0x46d8ff, 0xe0fbff].map((c) => new THREE.Color(c)), o = new THREE.Object3D();
   fire.setColorAt(0, heat[0]);
   fire.frustumCulled = false;
   head.add(fire);
-  all.add(body, head);
+  all.add(...pair(skin, true), head);
   all.scale.setScalar(SIZE);
   all.rotation.order = "YXZ";
-  scene.add(all);
+  // The beam that draws it.
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 0.12, 1, 14, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({
+    uniforms: { clock }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: "varying vec2 at; void main(){ at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "uniform float clock; varying vec2 at; void main(){ float ray = .5 + .5 * step(.5, fract(at.x * 14. + clock * .15)); gl_FragColor = vec4(vec3(.12, .5, .7) * ray * (1. - at.y) * .5, 0.); }",
+  }));
+  beam.position.set(x, base, z); beam.renderOrder = 5; beam.frustumCulled = false;
+  scene.add(all, beam);
+  const UP = new THREE.Vector3(0, 1, 0), aim = new THREE.Vector3();
 
   /** Where to look to keep the dragon in view. */
   const at = new THREE.Vector3(x, 8.3, z);
@@ -193,6 +214,10 @@ export function dragon(scene: THREE.Scene, x: number, z: number) {
     const work = THREE.MathUtils.smoothstep(Math.sin(t * 0.7), -0.5, 0.3);
     u.flap.value = 0.18 + Math.sin(t * 3.6) * 0.62 * work;
     u.sway.value = t * 1.7;
+    clock.value = t % 1000;
+    aim.copy(all.position).sub(beam.position);
+    beam.scale.set(1, aim.length(), 1);
+    beam.quaternion.setFromUnitVectors(UP, aim.normalize());
 
     const [, y0, z0] = NECK, off = z0 * z0 * CURL;
     head.position.set(-Math.cos(LEAN) * off, y0 + Math.sin(LEAN) * off + Math.sin(u.sway.value * 0.9) * (z0 - 2.4) * 0.07, z0);

@@ -1,186 +1,188 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { DOME, GARDEN, HARBOUR, atSea, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, STREET } from "./layout";
 import { SIDES, facing } from "./facing";
+import { DOME, GARDEN, HARBOUR, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, STREET, atSea } from "./layout";
 import { LOOP } from "./rail";
 import { Kit, canvasTexture, glow, seeded, toon } from "./toon";
 
-/** Corners in one box, as the kit stores it. */
-const BOX = 36;
 type Lamps = { value: number };
-type Tier = { w: number; from: number; to: number; round?: boolean; taper?: number };
-
-/** One tower: stacked tiers measured down from its roof at y = 0, with window rows at a steady real-world size. */
-function tower(tiers: Tier[], width: number) {
-  const parts = tiers.map(({ w, from, to, round, taper = 1 }) => {
-    const h = from - to;
-    const g = round ? new THREE.CylinderGeometry((w / 2) * taper, w / 2, h, 16) : new THREE.CylinderGeometry((w / Math.SQRT2) * taper, w / Math.SQRT2, h, 4).rotateY(Math.PI / 4);
-    const n = g.toNonIndexed();
-    if (!round) n.computeVertexNormals();
-    n.translate(0, (from + to) / 2, 0);
-    const uv = n.attributes.uv, p = n.attributes.position, nr = n.attributes.normal;
-    const around = (round ? Math.PI : 4) * w * width;
-    for (let i = 0; i < uv.count; i++) {
-      if (Math.abs(nr.getY(i)) > 0.8) uv.setXY(i, 0.002, 0.002);
-      else uv.setXY(i, Math.round(around / 6.4) * uv.getX(i), p.getY(i) / 12.8);
-    }
-    return n;
-  });
-  return mergeGeometries(parts);
-}
-
+/** Widths are parts of the tower's own width, heights are metres measured from its roof. */
+type Tier = { w: number; from: number; to: number; taper?: number; sides?: number; x?: number; z?: number; deep?: number };
+const FOOT = -190;
+/** Towers close by are shorter versions of the ones on the horizon. */
+const SQUASH = 0.5;
 const SHAPES: Tier[][] = [
-  [{ w: 0.5, from: 0, to: -1.2 }, { w: 0.82, from: -1.2, to: -9 }, { w: 1, from: -9, to: -60 }, { w: 1.08, from: -9, to: -9.7 }, { w: 1.08, from: -24, to: -24.8 }],
-  [{ w: 0.3, from: 1.4, to: 0, round: true, taper: 0.1 }, { w: 0.8, from: 0, to: -0.7, round: true, taper: 0.6 }, { w: 0.92, from: -0.7, to: -60, round: true }, { w: 1.04, from: -4, to: -4.8, round: true }, { w: 1.04, from: -16, to: -16.8, round: true }],
-  [{ w: 0.05, from: 7, to: 0 }, { w: 0.4, from: 1.6, to: 0, taper: 0.4 }, { w: 0.62, from: 0, to: -5 }, { w: 0.8, from: -5, to: -14 }, { w: 1, from: -14, to: -60 }],
-  [{ w: 1.06, from: 0, to: -1 }, { w: 1, from: -1, to: -60 }, { w: 0.34, from: 0.9, to: 0 }],
+  // Stepped slab with a mast.
+  [{ w: 0.05, from: 22, to: 0, taper: 0.2 }, { w: 0.3, from: 3, to: -4, taper: 0.6 }, { w: 0.5, from: -4, to: -16 }, { w: 0.56, from: -15, to: -16.4 }, { w: 0.72, from: -16, to: -38 }, { w: 0.78, from: -37, to: -38.6 }, { w: 0.9, from: -38, to: -70 }, { w: 1, from: -70, to: FOOT }],
+  // Needle with collars.
+  [{ w: 0.07, from: 30, to: 0, taper: 0.1, sides: 8 }, { w: 0.26, from: 0, to: -14, taper: 0.3, sides: 10 }, { w: 0.46, from: -14, to: -15.4, sides: 10 }, { w: 0.42, from: -15, to: -42, taper: 0.62, sides: 10 }, { w: 0.74, from: -42, to: -44, sides: 10 }, { w: 0.7, from: -44, to: -84, taper: 0.62, sides: 10 }, { w: 1.04, from: -84, to: -86, sides: 10 }, { w: 1, from: -86, to: FOOT, taper: 0.75, sides: 10 }],
+  // Rounded bullet, like the old Republic towers.
+  [{ w: 0.05, from: 12, to: 0, taper: 0.1, sides: 6 }, { w: 0.3, from: 1.5, to: -2, taper: 0.25, sides: 12 }, { w: 0.56, from: -2, to: -8, taper: 0.54, sides: 12 }, { w: 0.78, from: -8, to: -20, taper: 0.72, sides: 12 }, { w: 0.92, from: -20, to: -42, taper: 0.85, sides: 12 }, { w: 0.97, from: -42, to: -43.4, sides: 12 }, { w: 1, from: -43, to: FOOT, taper: 0.92, sides: 12 }],
+  // Landing disc on a stalk.
+  [{ w: 0.05, from: 18, to: 0, taper: 0.2, sides: 6 }, { w: 0.5, from: 2, to: -2, taper: 0.4, sides: 12 }, { w: 1.3, from: -2, to: -5, taper: 0.5, sides: 14 }, { w: 1.34, from: -5, to: -6.4, sides: 14 }, { w: 1.2, from: -6.4, to: -10, taper: 1.1, sides: 14 }, { w: 0.6, from: -9, to: -60, taper: 0.8, sides: 12 }, { w: 0.9, from: -60, to: FOOT, taper: 0.8, sides: 12 }],
+  // Two blades sharing a base.
+  [{ w: 0.36, from: 0, to: FOOT, x: -0.3, deep: 0.8, taper: 0.9 }, { w: 0.36, from: -14, to: FOOT, x: 0.3, deep: 0.8, taper: 0.9 }, { w: 0.05, from: 16, to: 0, x: -0.3, taper: 0.2 }, { w: 0.62, from: -34, to: -36, deep: 0.7 }, { w: 1, from: -62, to: FOOT }],
+  // Tapering ziggurat.
+  [{ w: 0.05, from: 14, to: 0, taper: 0.2, sides: 6 }, { w: 0.34, from: 0, to: -8, taper: 0.7, sides: 8 }, { w: 0.58, from: -8, to: -20, taper: 0.82, sides: 8 }, { w: 0.86, from: -20, to: -38, taper: 0.86, sides: 8 }, { w: 1.16, from: -38, to: FOOT, taper: 0.9, sides: 8 }],
 ];
 
-/** True when a tower rising above walking height at this spot would stand in a district, or between it and a camera on this side. */
-function inTheWay(x: number, z: number, [sx, sz]: [number, number]) {
-  const reach = 17;
-  const rects = [PARK, QUARTER, STATION, PIER, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET, LOOP, ...[GARDEN, MARKET, SIGNAL, { ...DOME, r: 9 }].map((c) => ({ x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r }))];
-  return rects.some((r) => x > r.x0 - (sx < 0 ? reach : 5) && x < r.x1 + (sx > 0 ? reach : 5) && z > r.z0 - (sz < 0 ? reach : 5) && z < r.z1 + (sz > 0 ? reach : 5));
+/** A tier with a top and no underside, which nobody can see. */
+function lidded(top: number, foot: number, h: number, sides: number) {
+  const g = new THREE.CylinderGeometry(top, foot, h, sides);
+  g.setIndex(Array.from(g.index!.array).slice(0, -sides * 3));
+  g.clearGroups();
+  return g;
 }
 
-/** Lets each tower stand at a different height for each camera angle, gliding between them as the view turns. */
-function rising<M extends THREE.Material>(m: M) {
-  const before = m.onBeforeCompile, key = `${m.customProgramCacheKey()} rising`;
-  m.onBeforeCompile = (s, r) => {
-    before.call(m, s, r);
-    s.uniforms.facing = facing;
-    s.vertexShader = "attribute vec4 rise; uniform vec4 facing;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += dot(rise, facing);");
+function tower(tiers: Tier[], width: number, grain: number) {
+  return mergeGeometries(tiers.map(({ w, from, to, taper = 1, sides = 4, x = 0, z = 0, deep = 1 }) => {
+    const four = sides === 4, r = four ? w / Math.SQRT2 : w / 2;
+    const n = lidded(r * taper, r, from - to, sides).rotateY(four ? Math.PI / 4 : 0).scale(1, 1, deep).toNonIndexed();
+    n.computeVertexNormals(); n.translate(x, (from + to) / 2, z);
+    const uv = n.attributes.uv, p = n.attributes.position, nr = n.attributes.normal, around = Math.max(1, Math.round(((four ? 4 : Math.PI) * w * width) / grain));
+    for (let i = 0; i < uv.count; i++) if (Math.abs(nr.getY(i)) > 0.9) uv.setXY(i, 0.01, 0.004); else uv.setXY(i, around * uv.getX(i), p.getY(i) / (grain * 2));
+    return n;
+  }));
+}
+
+/** Pale ribs and bands, and thousands of tiny windows. */
+function skins(seed: number) {
+  const rnd = seeded(seed), W = 128, H = 256;
+  const panels = canvasTexture(W, H, (c) => {
+    c.fillStyle = "#e6e2de"; c.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x += 16) { c.fillStyle = "#a9a4a6"; c.fillRect(x, 0, 5, H); c.fillStyle = "#faf7f2"; c.fillRect(x + 5, 0, 2, H); if (rnd() > 0.6) { c.fillStyle = "#c9c4c4"; c.fillRect(x + 8, 0, 6, H); } }
+    for (let y = 0; y < H; y += 64) { c.fillStyle = "#8c878c"; c.fillRect(0, y, W, 6); c.fillStyle = "#fffdf8"; c.fillRect(0, y + 6, W, 2); }
+    for (let y = 30; y < H; y += 32) { c.fillStyle = "rgba(90,84,92,.35)"; c.fillRect(0, y, W, 2); }
+  });
+  const lights = canvasTexture(W, H, (c) => {
+    c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+    for (let y = 10; y < H; y += 5) { const busy = y % 64 < 8 ? 0 : 0.08 + rnd() * rnd() * 0.85; for (let x = 8; x < W; x += 4) { if (x % 16 < 7 || rnd() > busy) continue; c.fillStyle = ["#ffd9a0", "#fff0d2", "#ffb765", "#ffe6b8", "#a9dcff"][Math.floor(rnd() * 5)]; c.fillRect(x, y, 2, 2); } }
+    for (const x of [40, 104]) for (let y = 70; y < 180; y++) { c.fillStyle = x === 40 ? "#8fd8ff" : "#ffcf8a"; c.fillRect(x + 1, y, 2, 1); }
+  });
+  for (const t of [panels, lights]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; }
+  return { panels, lights };
+}
+function facade(lamps: Lamps, { panels, lights }: ReturnType<typeof skins>, rise = false) {
+  const m = toon({ map: panels, emissive: 0xffffff, emissiveMap: lights });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.lamps = lamps; s.uniforms.facing = facing;
+    s.fragmentShader = "uniform float lamps;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lamps * 1.5;");
+    if (rise) s.vertexShader = "attribute vec4 rise; uniform vec4 facing;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += dot(rise, facing);");
   };
-  m.customProgramCacheKey = () => key;
+  m.customProgramCacheKey = () => `coruscant${rise}`;
   return m;
 }
 
-/** Under a deck, where nobody would ever see it. */
+function inTheWay(x: number, z: number, [sx, sz]: [number, number]) {
+  const reach = 20, rects = [PARK, QUARTER, STATION, PIER, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET, LOOP, ...[GARDEN, MARKET, SIGNAL, { ...DOME, r: 9 }].map((c) => ({ x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r }))];
+  return rects.some((r) => x > r.x0 - (sx < 0 ? reach : 6) && x < r.x1 + (sx > 0 ? reach : 6) && z > r.z0 - (sz < 0 ? reach : 6) && z < r.z1 + (sz > 0 ? reach : 6));
+}
 const hidden = (x: number, z: number) => [PARK, QUARTER, STATION, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET].some((r) => x > r.x0 + 1 && x < r.x1 - 1 && z > r.z0 + 1 && z < r.z1 - 1);
+const PAINT = [0x766f7c, 0x5a5c72, 0x86705f, 0x494b63, 0x6e544e, 0x928985, 0x3f3c54];
 
-export function skyline(lamps: Lamps) {
-  const rnd = seeded(11), group = new THREE.Group();
-  const windows = canvasTexture(128, 256, (c) => {
-    c.fillStyle = "#000";
-    c.fillRect(0, 0, 128, 256);
-    for (let y = 6; y < 256; y += 12) {
-      const busy = rnd() * 0.75;
-      for (let x = 4; x < 128; x += 8) {
-        if (rnd() > busy) continue;
-        c.fillStyle = ["#ffbe5e", "#ffa347", "#ffd890", "#e8823c"][Math.floor(rnd() * 4)];
-        c.fillRect(x, y, 4, 7);
-      }
-    }
-  });
-  windows.wrapS = windows.wrapT = THREE.RepeatWrapping;
-  const facade = () => {
-    const m = toon({ emissive: 0xffffff, emissiveMap: windows });
-    m.onBeforeCompile = (s) => {
-      s.uniforms.lamps = lamps;
-      s.fragmentShader = "uniform float lamps;\n" + s.fragmentShader.replace(
-        "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lamps * .95;");
-    };
-    return m;
-  };
-  const mat = facade(), near = rising(facade());
-
-  const colors = [0x6d4f5c, 0x5b4657, 0x7c5658, 0x4d4456, 0x85615a];
-  const spots: { x: number; z: number; w: number; top: number; rise: number[]; kind: number; c: number }[] = [];
-  for (let gx = -23; gx <= 27; gx++) for (let gz = -29; gz <= 14; gz++) {
-    if (rnd() < 0.16) continue;
-    const x = gx * 7.5 + (rnd() - 0.5) * 3.4, z = gz * 7.5 + (rnd() - 0.5) * 3.4;
-    // Towers beyond the walkways may rise past them; those in front stay low so they never block the view. Which is which depends on the camera angle.
-    const w = 3 + rnd() * 2.8, tall = rnd() > 0.75, roll = rnd();
-    if (Math.hypot(x - SPIRE.x, z - SPIRE.z) < 8 || hidden(x, z) || atSea({ x, z })) continue;
-    const tops = SIDES.map((side) => (tall && !inTheWay(x, z, side) ? roll * 12 : -9 - roll * 22));
-    spots.push({ x, z, w, top: tops[0], rise: tops.map((t) => t - tops[0]), kind: Math.floor(rnd() * 4), c: colors[Math.floor(rnd() * 5)] });
-  }
-  const m = new THREE.Matrix4(), col = new THREE.Color();
-  SHAPES.forEach((shape, kind) => {
-    const list = spots.filter((s) => s.kind === kind), body = tower(shape, 4.4);
-    body.setAttribute("rise", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((s) => s.rise)), 4));
-    const mesh = new THREE.InstancedMesh(body, near, list.length);
-    list.forEach((s, i) => {
-      mesh.setMatrixAt(i, m.makeScale(s.w, 1, s.w).setPosition(s.x, s.top, s.z));
-      mesh.setColorAt(i, col.set(s.c));
-    });
-    group.add(mesh);
-  });
-
-  // Bigger towers all the way out, only for the lower view.
-  const far = new THREE.Group(), more = seeded(47);
-  const outer: Omit<(typeof spots)[number], "rise">[] = [];
-  for (let x = -440; x <= 470; x += 17) for (let z = -470; z <= 370; z += 17) {
-    const beside = x > -180 && x < 212 && z > -226 && z < 112, w = 6 + more() * 6, up = more(), kind = Math.floor(more() * 4), c = colors[Math.floor(more() * 5)];
-    const at = { x: x + (more() - 0.5) * 9, z: z + (more() - 0.5) * 9 };
-    if (beside || more() < 0.2 || atSea(at)) continue;
-    outer.push({ ...at, w, top: up > 0.9 ? 8 + more() * 24 : -34 + up * 40, kind, c });
-  }
-  SHAPES.forEach((shape, kind) => {
-    const list = outer.filter((s) => s.kind === kind), mesh = new THREE.InstancedMesh(tower(shape, 9), mat, list.length);
-    list.forEach((s, i) => {
-      mesh.setMatrixAt(i, m.makeScale(s.w, 1.4, s.w).setPosition(s.x, s.top, s.z));
-      mesh.setColorAt(i, col.set(s.c));
-    });
-    far.add(mesh);
-  });
-  far.visible = false;
-  group.add(far);
-
-  // Tall glowing signs, which go up and down with their tower.
-  const signs = new Kit(), rise: number[] = [], tints = [0xff6d52, 0xff9345, 0x55e0bd, 0xff7f63, 0x4fc9d8];
-  for (const s of spots) {
-    if (s.kind === 1 || rnd() > 0.34) continue;
-    const h = 4 + rnd() * 8, w = 0.9 + rnd() * 1.1, y = s.top - 14.8 - h / 2 - rnd() * 3, out = s.w / 2 + 0.08, side = rnd() > 0.5, c = tints[Math.floor(rnd() * 5)];
-    const shift = (rnd() - 0.5) * s.w * 0.4;
-    // One on the front and one on the back, so there's something to see from every angle.
-    for (const o of [out, -out]) {
-      signs.box(side ? 0.1 : w, h, side ? w : 0.1, c, { at: side ? [s.x + o, y, s.z + shift] : [s.x + shift, y, s.z + o] });
-      signs.box(side ? 0.14 : w * 0.5, h * 0.05, side ? w * 0.5 : 0.14, 0xfff0d0, { at: side ? [s.x + o, y + h * 0.3, s.z + shift] : [s.x + shift, y + h * 0.3, s.z + o] });
-    }
-    for (let i = 0; i < 4 * BOX; i++) rise.push(...s.rise);
-  }
-  const boards = signs.geometry();
-  boards.setAttribute("rise", new THREE.Float32BufferAttribute(rise, 4));
-  group.add(new THREE.Mesh(boards, rising(glow(lamps, 0xffffff, { vertexColors: true }))));
-  return { group, far };
+/** Splits a list up, so the parts out of view needn't be drawn. */
+function tiles<T>(all: T[], key: (t: T) => string, build: (list: T[]) => void) {
+  const by = new Map<string, T[]>();
+  for (const t of all) by.set(key(t), [...(by.get(key(t)) ?? []), t]);
+  by.forEach(build);
 }
 
-export function traffic(lamps: Lamps) {
-  const rnd = seeded(23), group = new THREE.Group(), LONG = 400;
-  const paint = [0xd9583c, 0x4f8a86, 0xe8dcc8, 0x6f6480, 0xe0a03c];
-  // Every lane keeps to a gap between the districts.
-  const lanes = [{ x: true, at: 17, y: -6 }, { x: true, at: 20, y: -10 }, { x: true, at: -13, y: -11 }, { x: true, at: -95, y: -6 }, { x: true, at: -92.4, y: -10 }, { x: false, at: 14.9, y: -7 }, { x: false, at: -18.6, y: -5 }, { x: false, at: 24, y: -11 }, { x: false, at: -21.4, y: -10 }, { x: false, at: 99.6, y: -6 }],
-    each = 13;
-  const cars = Array.from({ length: lanes.length * each }, (_, i) => {
-    const lane = lanes[i % lanes.length];
-    return { ...lane, at2: lane.at + (rnd() - 0.5), y: lane.y + (rnd() - 0.5) * 0.6, s: (Math.floor(i / lanes.length) + rnd() * 0.6) * (LONG / each), v: (i % 2 ? 1 : -1) * (7 + (i % 7)) };
+export function skyline(lamps: Lamps) {
+  const into = new THREE.Group(), rnd = seeded(77), skin = skins(5);
+  const m = new THREE.Matrix4(), col = new THREE.Color();
+  // Close by: towers that climb out of the depths between the districts, tall only where they don't block a view.
+  const near = facade(lamps, skin, true), spots: { x: number; z: number; w: number; top: number; rise: number[]; kind: number; c: number }[] = [];
+  for (let gx = -22; gx <= 26; gx++) for (let gz = -28; gz <= 14; gz++) {
+    const x = gx * 8 + (rnd() - 0.5) * 3, z = gz * 8 + (rnd() - 0.5) * 3, w = 4 + rnd() * 3.4, tall = rnd() > 0.45, roll = rnd();
+    if (rnd() < 0.08 || Math.hypot(x - SPIRE.x, z - SPIRE.z) < 9 || hidden(x, z) || atSea({ x, z })) continue;
+    const tops = SIDES.map((s) => (tall && !inTheWay(x, z, s) ? 4 + roll * 26 : -8 - roll * 20));
+    spots.push({ x, z, w, top: tops[0], rise: tops.map((t) => t - tops[0]), kind: Math.floor(rnd() * 6), c: PAINT[Math.floor(rnd() * 7)] });
+  }
+  SHAPES.forEach((shape, kind) => {
+    const list = spots.filter((s) => s.kind === kind), body = tower(shape, 5.6, 9);
+    body.setAttribute("rise", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((s) => s.rise.map((r) => r / SQUASH))), 4));
+    const mesh = new THREE.InstancedMesh(body, near, list.length); mesh.frustumCulled = false;
+    list.forEach((s, i) => { mesh.setMatrixAt(i, m.makeScale(s.w, SQUASH, s.w).setPosition(s.x, s.top, s.z)); mesh.setColorAt(i, col.set(s.c)); });
+    into.add(mesh);
   });
-  const box = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 2, r);
-  const shape = new Kit().add(box(2.7, 0.42, 1.25, 0.18), 0xffffff).add(box(1.35, 0.42, 0.98, 0.17), 0x3b4356, { at: [-0.12, 0.34, 0] })
-    .box(0.5, 0.1, 1.4, 0x8d8d96, { at: [-1.05, 0.02, 0] }).box(1.5, 0.12, 0.9, 0x55505c, { at: [0, -0.25, 0] }).geometry();
-  const body = new THREE.InstancedMesh(shape, toon({ vertexColors: true }), cars.length);
-  const lights = new THREE.InstancedMesh(
-    new Kit().box(0.08, 0.14, 0.95, 0xff5530, { at: [-1.36, 0.02, 0] }).box(0.08, 0.12, 0.3, 0xfff0c8, { at: [1.35, 0, 0.36] }).box(0.08, 0.12, 0.3, 0xfff0c8, { at: [1.35, 0, -0.36] })
-      .box(1.3, 0.05, 0.12, 0x9fe8ff, { at: [-2.1, -0.05, 0] }).geometry(),
-    glow(lamps, 0xffffff, { vertexColors: true }), cars.length);
-  const c = new THREE.Color(), d = new THREE.Object3D();
-  cars.forEach((_, i) => body.setColorAt(i, c.set(paint[i % paint.length])));
-  body.frustumCulled = lights.frustumCulled = false;
-  group.add(body, lights);
-  const update = (dt: number) => {
-    cars.forEach((car, i) => {
-      car.s = (car.s + car.v * dt + LONG) % LONG;
-      const p = car.s - 210;
-      d.position.set(car.x ? p + 35 : car.at2, car.y, car.x ? car.at2 : p);
-      d.rotation.y = car.x ? (car.v > 0 ? 0 : Math.PI) : car.v > 0 ? -Math.PI / 2 : Math.PI / 2;
-      d.updateMatrix();
-      body.setMatrixAt(i, d.matrix);
-      lights.setMatrixAt(i, d.matrix);
-    });
-    body.instanceMatrix.needsUpdate = lights.instanceMatrix.needsUpdate = true;
+  // Further out, wall to wall, with giants standing over the rest.
+  const far = new THREE.Group(), mat = facade(lamps, skin), outer: { x: number; z: number; w: number; top: number; kind: number; c: number }[] = [];
+  for (let x = -460; x <= 490; x += 18) for (let z = -490; z <= 390; z += 18) {
+    const beside = x > -118 && x < 178 && z > -172 && z < 108, up = rnd(), w = 11 + rnd() * 10, at = { x: x + (rnd() - 0.5) * 9, z: z + (rnd() - 0.5) * 9 }, kind = Math.floor(rnd() * 6), c = PAINT[Math.floor(rnd() * 7)], away = Math.hypot(at.x - 40, at.z + 30);
+    if (beside || (atSea(at) && at.x > -190) || MARKS.some((k) => Math.hypot(k.x - at.x, k.z - at.z) < k.r)) continue;
+    const top = up > 0.95 ? 62 + rnd() * 30 : up > 0.7 ? 30 + rnd() * 26 : 2 + up * 30;
+    const shade = MARKS.slice(0, 2).some((k) => { const dx = 20 - k.x, dz = 10 - k.z, l = Math.hypot(dx, dz), t = ((at.x - k.x) * dx + (at.z - k.z) * dz) / l, side = Math.abs((at.x - k.x) * dz - (at.z - k.z) * dx) / l; return t > 0 && side < k.r * 0.8; });
+    if (shade && top > 6) continue;
+    outer.push({ ...at, w: up > 0.965 ? w * 1.5 : w, top: top * Math.min(1, 0.25 + away / 330), kind, c });
+  }
+  SHAPES.forEach((shape, kind) => tiles(outer.filter((s) => s.kind === kind), (s) => `${Math.floor(((Math.atan2(s.z + 30, s.x - 40) / Math.PI + 1) / 2) * 6) % 6}`, (list) => {
+    const mesh = new THREE.InstancedMesh(tower(shape, 16, 20), mat, list.length);
+    list.forEach((s, i) => { mesh.setMatrixAt(i, m.makeScale(s.w, 1, s.w).setPosition(s.x, s.top, s.z)); mesh.setColorAt(i, col.set(s.c)); });
+    far.add(mesh);
+  }));
+  landmarks(far, mat, lamps);
+  far.visible = false;
+  into.add(far);
+  far.add(...stream(lamps, SKY, 12)); searchlights(far, lamps);
+  return { group: into, far };
+}
+
+const MARKS = [{ x: -176, z: -186, r: 62 }, { x: -62, z: -262, r: 52 }, { x: -214, z: -52, r: 24 }];
+/** The Senate, the Jedi Temple and one enormous apartment tower. */
+function landmarks(into: THREE.Object3D, mat: THREE.Material, lamps: Lamps) {
+  const add = (tiers: Tier[], w: number, x: number, y: number, z: number, c: number, grain = 16) => { const mesh = new THREE.InstancedMesh(tower(tiers, w, grain), mat, 1); mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(w, 1, w).setPosition(x, y, z)); mesh.setColorAt(0, new THREE.Color(c)); mesh.frustumCulled = false; into.add(mesh); };
+  const lit = new Kit(), [senate, temple, block] = MARKS;
+  add([{ w: 0.05, from: 15, to: 9, taper: 0.2, sides: 8 }, { w: 0.3, from: 9.4, to: 7.6, taper: 0.4, sides: 28 }, { w: 0.62, from: 7.6, to: 3.6, taper: 0.5, sides: 28 }, { w: 0.86, from: 3.6, to: -2, taper: 0.72, sides: 28 }, { w: 1, from: -2, to: -9, taper: 0.86, sides: 28 }, { w: 1.02, from: -9, to: -12, sides: 28 }, { w: 0.98, from: -12, to: -18, taper: 1.03, sides: 28 }, { w: 0.62, from: -17, to: -40, taper: 1.05, sides: 28 }, { w: 1.12, from: -40, to: -44, taper: 0.9, sides: 28 }, { w: 1.2, from: -44, to: FOOT, taper: 0.96, sides: 28 }], 74, senate.x, 22, senate.z, 0xc9c6c6);
+  add([{ w: 0.7, from: 0, to: -10, taper: 0.92 }, { w: 0.86, from: -10, to: -22, taper: 0.93 }, { w: 1, from: -22, to: FOOT, taper: 0.96 }], 60, temple.x, 26, temple.z, 0xc9a98c);
+  const spire: Tier[] = [{ w: 0.12, from: 8, to: 0, taper: 0.1, sides: 6 }, { w: 1.25, from: 0, to: -3, taper: 0.5, sides: 12 }, { w: 1.35, from: -3, to: -6, sides: 12 }, { w: 0.9, from: -6, to: -60, taper: 0.86, sides: 12 }];
+  add(spire, 11, temple.x, 60, temple.z, 0xd0b195); for (const a of [-1, 1]) for (const b of [-1, 1]) add(spire, 7, temple.x + a * 20, 47, temple.z + b * 20, 0xc9a98c);
+  add(SHAPES[0].map((t) => ({ ...t, from: t.from * 1.3, to: Math.max(FOOT, t.to * 1.3) })), 34, block.x, 74, block.z, 0x9c96a4, 18);
+  for (let i = 0; i < 30; i++) { const a = (i / 30) * 6.283; lit.box(3.4, 1.1, 0.6, 0xffe2b0, { at: [senate.x + Math.sin(a) * 38, 11.4, senate.z + Math.cos(a) * 38], turn: [0, a, 0] }); }
+  into.add(new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
+}
+
+type Lane = { x: number; z: number; y: number; a: number; n: number; gap: number; v: number };
+const E = 0, W = Math.PI, N = Math.PI / 2, S = -Math.PI / 2;
+/** Streams of traffic, one above another, crossing the whole sky. */
+const SKY: Lane[] = [
+  { x: -20, z: -52, y: 12.5, a: E, n: 34, gap: 12.6, v: 9 }, { x: -20, z: -58, y: 15, a: W, n: 32, gap: 13.4, v: 8 }, { x: 10, z: -168, y: 21, a: E, n: 46, gap: 13, v: 11 }, { x: 10, z: -176, y: 25, a: W, n: 46, gap: 13, v: 9 }, { x: 0, z: -205, y: 33, a: 0.1, n: 42, gap: 15, v: 12 },
+  { x: -22.5, z: -60, y: 17, a: N, n: 32, gap: 12.6, v: 8 }, { x: -122, z: -120, y: 26, a: N + 0.12, n: 42, gap: 13.6, v: 10 }, { x: -130, z: -120, y: 30, a: S + 0.12, n: 42, gap: 13.6, v: 9 }, { x: 96, z: -80, y: 18, a: N, n: 32, gap: 12.6, v: 9 }, { x: -60, z: -150, y: 38, a: 0.7, n: 46, gap: 16, v: 12 },
+];
+/** More of it in the gaps between the districts, below the walkways. */
+const DEEP: Lane[] = ([[E, 17, -6], [W, 20, -10], [W, -13, -11], [E, -95, -6], [W, -92.4, -10], [S, 14.9, -7], [N, -18.6, -5], [S, 24, -11], [N, -21.4, -10], [N, 99.6, -6]] as const)
+  .map(([a, at, y], i) => ({ x: a === E || a === W ? 25 : at, z: a === E || a === W ? at : -10, y, a, n: 14, gap: 28, v: 7 + (i % 5) * 1.6 }));
+
+const clock = { value: 0 };
+/** Traffic that drives itself on the graphics card, so any number of speeders costs nothing to move. */
+function stream(lamps: Lamps, lanes: Lane[], seed: number) {
+  const rnd = seeded(seed), total = lanes.reduce((n, l) => n + l.n, 0), o = new THREE.Object3D(), c = new THREE.Color(), run = new Float32Array(total * 3);
+  const driving = <M extends THREE.Material>(m: M) => {
+    m.onBeforeCompile = (s) => { s.uniforms.clock = clock; s.vertexShader = "attribute vec3 run; uniform float clock;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.x += mod(run.x + run.y * clock, run.z) - run.z * .5;"); };
+    m.customProgramCacheKey = () => `driving ${m.type}`;
+    return m;
   };
-  update(0);
-  return { group, update };
+  const body = new Kit().add(new THREE.CylinderGeometry(0.5, 0.34, 2.5, 6).rotateZ(-Math.PI / 2), 0xffffff, { scale: [1, 0.5, 1.1] }).add(new THREE.ConeGeometry(0.32, 0.9, 5).rotateZ(-Math.PI / 2), 0xffffff, { at: [1.6, 0, 0.3], scale: [1, 0.6, 1] }).add(new THREE.ConeGeometry(0.32, 0.9, 5).rotateZ(-Math.PI / 2), 0xffffff, { at: [1.6, 0, -0.3], scale: [1, 0.6, 1] })
+    .add(new THREE.SphereGeometry(0.44, 6, 4), 0x35404f, { at: [0.05, 0.22, 0], scale: [1.25, 0.6, 0.8] }).bar([-1.7, 0.02, 0.62], [-0.5, 0.02, 0.62], 0.13, 0.2, 0x77767f, 5).bar([-1.7, 0.02, -0.62], [-0.5, 0.02, -0.62], 0.13, 0.2, 0x77767f, 5).geometry();
+  const lamp = new Kit().box(0.1, 0.12, 0.24, 0xfff4d8, { at: [1.95, 0, 0.3] }).box(0.1, 0.12, 0.24, 0xfff4d8, { at: [1.95, 0, -0.3] }).box(0.5, 0.14, 0.18, 0xff6a3c, { at: [-1.95, 0.02, 0.62] }).box(0.5, 0.14, 0.18, 0xff6a3c, { at: [-1.95, 0.02, -0.62] }).geometry();
+  const cars = new THREE.InstancedMesh(body, driving(toon({ vertexColors: true })), total), tips = new THREE.InstancedMesh(lamp, driving(glow(lamps, 0xffffff, { vertexColors: true })), total);
+  let i = 0;
+  for (const l of lanes) for (let j = 0; j < l.n; j++) {
+    const big = rnd() > 0.93, long = big ? 2.6 : 1.05, off = (rnd() - 0.5) * 1.4;
+    run.set([((j + rnd() * 0.6) * l.gap) / long, l.v / long, (l.n * l.gap) / long], i * 3);
+    o.position.set(l.x + Math.sin(l.a) * off, l.y + (rnd() - 0.5) * 0.9, l.z + Math.cos(l.a) * off); o.rotation.y = l.a; o.scale.set(long, big ? 1.9 : 1.05, big ? 1.7 : 1.05); o.updateMatrix();
+    cars.setMatrixAt(i, o.matrix); tips.setMatrixAt(i, o.matrix); cars.setColorAt(i++, c.set([0xd9a23c, 0xa8463a, 0x7f8c98, 0xe6ddd0, 0x4f7f86, 0x54506a][Math.floor(rnd() * 6)]));
+  }
+  for (const mesh of [cars, tips]) { mesh.geometry.setAttribute("run", new THREE.InstancedBufferAttribute(run, 3)); mesh.frustumCulled = false; }
+  return [cars, tips];
+}
+export function traffic(lamps: Lamps) {
+  const group = new THREE.Group();
+  group.add(...stream(lamps, DEEP, 23));
+  return { group, update: (dt: number) => { clock.value = (clock.value + dt) % 36000; } };
+}
+
+/** Beams sweeping up out of the city after dark. */
+function searchlights(into: THREE.Object3D, lamps: Lamps) {
+  const m = new THREE.ShaderMaterial({ uniforms: { lamps }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: "varying vec2 at; void main(){ at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform float lamps; varying vec2 at; void main(){ float e = 1. - abs(at.x - .5) * 2.; gl_FragColor = vec4(vec3(.62, .74, 1.) * e * (1. - at.y) * .34 * lamps * lamps, 0.); }" });
+  for (const [x, z, a] of [[-150, -210, 0.3], [-120, -240, -0.25], [-10, -260, 0.2], [70, -250, -0.32], [-190, -120, 0.1], [-250, -20, 0.28]] as const) { const g = new THREE.PlaneGeometry(1, 1), p = g.attributes.position; p.setXYZ(0, -9, 170, 0); p.setXYZ(1, 9, 170, 0); p.setXYZ(2, -1, 0, 0); p.setXYZ(3, 1, 0, 0); const b = new THREE.Mesh(g, m); b.position.set(x, 0, z); b.rotation.set(0, 0.7, a, "YXZ"); b.renderOrder = 5; b.userData.solid = true; into.add(b); }
 }

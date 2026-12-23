@@ -1,10 +1,11 @@
+import type { Folk } from "./folk";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { myHead } from "./face";
 import { RUN_SPEED, ease } from "./movement";
 import { Kit, canvasTexture, toon } from "./toon";
 
-export type Outfit = { top: number; legs: number; shoes: number; hair: number; skin: number; coat?: boolean; turtles?: boolean; bun?: boolean; pack?: number; scarf?: number; hat?: number };
+export type Outfit = { top: number; legs: number; shoes: number; hair: number; skin: number; coat?: boolean; turtles?: boolean; bun?: boolean; pack?: number; scarf?: number; hat?: number; folk?: Folk; robe?: boolean };
 
 export const PLAYER: Outfit = { top: 0x24232c, legs: 0x2c5fa6, shoes: 0xf4efe6, hair: 0x35231d, skin: 0xe2a884, turtles: true };
 

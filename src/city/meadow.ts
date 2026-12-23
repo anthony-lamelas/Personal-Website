@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { dress } from "./dress";
 import { BANDSTAND, MEADOW, POND } from "./layout";
-import { CORAL, COPPER, CYAN, LEAF, PALE, STONE, TEAL, box, deck, openings, pieces, water } from "./parts";
+import { AMBER, CORAL, CYAN, LEAF, PALE, STONE, TEAL, box, deck, openings, pieces, water } from "./parts";
 import { Kit, canvasTexture, painted, seeded } from "./toon";
 
 /** The way through the park: from the garden bridge past the bandstand, and round the pond. */
@@ -33,13 +33,13 @@ export function meadow(scene: THREE.Scene, lamps: { value: number }, time: { val
   scene.add(water(time, x, z, r));
   // Bandstand.
   const b = BANDSTAND;
-  k.add(new THREE.CylinderGeometry(b.r, b.r + 0.2, 0.6, 8), STONE, { at: [b.x, 0.3, b.z] }).add(new THREE.CylinderGeometry(b.r + 0.1, b.r + 0.1, 0.1, 8), 0xa9764a, { at: [b.x, 0.63, b.z] });
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, px = b.x + Math.sin(a) * (b.r - 0.25), pz = b.z + Math.cos(a) * (b.r - 0.25); k.bar([px, 0.6, pz], [px, 3.7, pz], 0.08, 0.07, PALE, 6); lit.box(0.16, 0.2, 0.16, 0xffb75c, { at: [px, 3.45, pz] }); }
-  for (let i = 0; i < 8; i++) k.add(new THREE.CylinderGeometry(0.3, b.r + 0.6, 1.4, 1, 1, true, (i / 8) * 6.283, 0.785), i % 2 ? CORAL : 0xf0e2c8, { at: [b.x, 4.4, b.z] });
-  k.add(new THREE.CylinderGeometry(b.r + 0.62, b.r + 0.62, 0.16, 8, 1, true), COPPER, { at: [b.x, 3.7, b.z] }).add(new THREE.SphereGeometry(0.32, 10, 7), COPPER, { at: [b.x, 5.2, b.z] });
+  k.add(new THREE.CylinderGeometry(b.r, b.r + 0.2, 0.6, 28), STONE, { at: [b.x, 0.3, b.z] }).add(new THREE.CylinderGeometry(b.r - 0.2, b.r - 0.2, 0.1, 28), 0x6d7086, { at: [b.x, 0.63, b.z] });
+  lit.add(new THREE.CylinderGeometry(b.r + 0.14, b.r + 0.16, 0.08, 28, 1, true), CYAN, { at: [b.x, 0.4, b.z] }).add(new THREE.CylinderGeometry(b.r + 0.52, b.r + 0.52, 0.08, 32, 1, true), AMBER, { at: [b.x, 3.78, b.z] });
+  for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * 6.283, sx = Math.sin(a), sz = Math.cos(a), d = b.r - 0.25; k.bar([b.x + sx * d, 0.6, b.z + sz * d], [b.x + sx * (d - 0.4), 3.8, b.z + sz * (d - 0.4)], 0.16, 0.09, PALE, 8); }
+  k.add(new THREE.CylinderGeometry(b.r + 0.35, b.r + 0.5, 0.22, 32), PALE, { at: [b.x, 3.86, b.z] }).add(new THREE.CylinderGeometry(b.r * 0.4, b.r * 0.86, 0.5, 28), CORAL, { at: [b.x, 4.2, b.z] }).add(new THREE.CylinderGeometry(0.25, b.r * 0.34, 0.35, 20), PALE, { at: [b.x, 4.6, b.z] });
   // Picnic blankets.
   BLANKETS.forEach(({ x: px, z: pz }, n) => {
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) k.box(0.55, 0.04, 0.55, (i + j) % 2 ? 0xf0e2c8 : [CORAL, TEAL, 0xe0ac38][n % 3], { at: [px - 0.82 + i * 0.55, 0.03, pz - 0.82 + j * 0.55] });
+    k.add(box(2.2, 0.05, 2.2, 0.02), [CORAL, TEAL, 0xe0ac38][n % 3], { at: [px, 0.03, pz] }).add(box(1.8, 0.05, 1.8, 0.02), 0xf0e2c8, { at: [px, 0.045, pz] });
     k.add(box(0.5, 0.3, 0.34, 0.06), 0xa9764a, { at: [px + 0.1, 0.2, pz - 0.1] }).add(new THREE.SphereGeometry(0.1, 7, 5), 0xd2502f, { at: [px + 0.55, 0.14, pz + 0.3] });
   });
   dress(k, lit, MEADOW, rnd);

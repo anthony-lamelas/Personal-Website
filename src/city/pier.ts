@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { letters, sided } from "./letters";
+import { slab } from "./blocks";
 import { BIG_TOP, BOARDING, BOULEVARD, DROP_TOWER, GATE, PIER_SHOPS, PIER_TABLES, QUAYS, RESTAURANT, RIDES, TELESCOPES, WHEEL, bigTopPosts } from "./layout";
 import type { Rect } from "./movement";
 import { AMBER, CYAN, DARK, PALE, box, floor, pieces } from "./parts";
@@ -18,30 +19,29 @@ function rideable(motion: Motion, at: P3) {
   return Object.assign(motion, { seat }) as Ridable;
 }
 
-const WHITE = 0xf1ebe2, STEEL = 0xd5d8da, INK = 0x2a1826, PINK = 0xff4f9e, NEON = 0xfff2ea, GOLD = 0xffc23d, RAIL = 0xe8931f, BLUE = 0x2b5fa3, NAVY = 0x27324f;
-const SEA = -1.1, WOOD = 0x7a5138, POST = 0x5f4335, TAU = Math.PI * 2;
+const WHITE = 0xf1ebe2, STEEL = 0xd5d8da, INK = 0x2a1826, PINK = 0xff4f9e, NEON = 0xfff2ea, GOLD = 0xffc23d, RAIL = 0xe9e4ea, BLUE = 0x2b5fa3, NAVY = 0x27324f;
+const SEA = -1.1, WOOD = 0x5c5668, POST = 0x4d4858, TAU = Math.PI * 2;
 
-/** A planked deck on posts. */
+/** A deck on posts. */
 function planks(scene: THREE.Scene, k: Kit, p: Rect, rnd: () => number, y = 0) {
   const w = p.x1 - p.x0, d = p.z1 - p.z0, x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2;
   scene.add(floor(new THREE.PlaneGeometry(w, d), canvasTexture(w * 24, d * 24, (c) => {
-    for (let j = 0; j * 0.4 < w; j++) { c.fillStyle = ["#b08c66", "#a5815d", "#ba9670"][(j * 7 + (j >> 2)) % 3]; c.fillRect(j * 9.6, 0, 9.6, d * 24); c.fillStyle = "#7d5c45"; c.fillRect(j * 9.6, 0, 1.2, d * 24); }
-    c.fillStyle = "rgba(60,36,28,.22)"; for (let j = 0; j < w * d * 0.12; j++) c.fillRect(rnd() * w * 24, rnd() * d * 24, 10, 2);
+    for (let j = 0; j * 0.4 < w; j++) { c.fillStyle = ["#857d8c", "#7d7585", "#8b8391"][(j * 7 + (j >> 2)) % 3]; c.fillRect(j * 9.6, 0, 9.6, d * 24); c.fillStyle = "#625b6d"; c.fillRect(j * 9.6, 0, 1.2, d * 24); }
   }), x, y + 0.01, z));
   k.box(w, 0.4, d, WOOD, { at: [x, y - 0.21, z] });
   for (let a = p.x0 + 0.6; a < p.x1; a += 3.4) for (const c of [p.z0 + 0.3, p.z1 - 0.3]) k.bar([a, SEA - 0.8, c], [a, y - 0.3, c], 0.24, 0.22, POST, 7);
 }
 
 /** Railings round every edge that has water beyond it. */
-function rails(k: Kit, decks: Rect[], land: number) {
+function rails(k: Kit, lit: Kit, decks: Rect[], land: number) {
   const dry = (x: number, z: number) => x > land || decks.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
   for (const r of decks) for (const [ax, az, bx, bz, ox, oz] of [[r.x0, r.z0, r.x1, r.z0, 0, -1], [r.x0, r.z1, r.x1, r.z1, 0, 1], [r.x0, r.z0, r.x0, r.z1, -1, 0], [r.x1, r.z0, r.x1, r.z1, 1, 0]]) {
     const n = Math.round(Math.hypot(bx - ax, bz - az)), at = (i: number): [number, number] => [ax + ((bx - ax) * i) / n - ox * 0.12, az + ((bz - az) * i) / n - oz * 0.12];
     for (let i = 0; i < n; i++) {
       const [x, z] = at(i), [x1, z1] = at(i + 1);
       if (dry((x + x1) / 2 + ox * 0.5, (z + z1) / 2 + oz * 0.5) || (oz < 0 && r.z0 === QUAYS[2].z0 && x < BOARDING.x1 && x1 > BOARDING.x0)) continue;
-      if (i % 2 === 0) k.box(0.14, 1.05, 0.14, 0x8a6a50, { at: [x, 0.52, z] });
-      k.bar([x, 1.02, z], [x1, 1.02, z1], 0.07, 0.07, 0xa07a58, 5).bar([x, 0.55, z], [x1, 0.55, z1], 0.035, 0.035, 0x8a6a50, 4);
+      if (i % 2 === 0) k.bar([x, 0, z], [x, 1, z], 0.09, 0.05, STEEL, 5);
+      k.bar([x, 1.02, z], [x1, 1.02, z1], 0.07, 0.07, WHITE, 5); lit.bar([x, 0.62, z], [x1, 0.62, z1], 0.03, 0.03, CYAN, 4);
     }
   }
 }
@@ -127,31 +127,31 @@ function wheel(scene: THREE.Scene, lamps: Lamps, k: Kit, lit: Kit, x: number, z:
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** The coaster: fat orange track with bulbs along it, standing in the water beside the pier so the deck stays clear. */
+/** The coaster: smooth white track with lights along it, standing in the water beside the pier so the deck stays clear. */
 function coaster(scene: THREE.Scene, k: Kit, lit: Kit, pts: P3[], station: { x: number; z: number; long: number }): { ride: Ridable; update: Update } {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), true, "centripetal"), long = curve.getLength(), N = Math.round(long * 1.5);
   const at = (i: number, s: number, dy = 0): P3 => { const u = (((i % N) + N) % N) / N, p = curve.getPointAt(u), side = curve.getTangentAt(u).cross(UP).normalize(); return [p.x + side.x * s, p.y + dy, p.z + side.z * s]; };
   for (let i = 0; i < N; i++) {
     for (const s of [-0.5, 0.5]) k.bar(at(i, s), at(i + 1, s), 0.12, 0.12, RAIL, 6);
-    k.bar(at(i, 0, -0.34), at(i + 1, 0, -0.34), 0.16, 0.16, 0xb8651c, 6);
-    if (i % 2 === 0) { k.bar(at(i, -0.5), at(i, 0, -0.34), 0.06, 0.06, 0x7a3f1c, 4).bar(at(i, 0.5), at(i, 0, -0.34), 0.06, 0.06, 0x7a3f1c, 4); lit.box(0.17, 0.17, 0.17, [GOLD, PINK, 0x7dff8a, CYAN][(i / 2) % 4], { at: at(i, 0.7, -0.05) }); }
+    k.bar(at(i, 0, -0.34), at(i + 1, 0, -0.34), 0.16, 0.16, 0x6d7086, 6);
+    if (i % 2 === 0) { k.bar(at(i, -0.5), at(i, 0, -0.34), 0.06, 0.06, 0x6d7086, 4).bar(at(i, 0.5), at(i, 0, -0.34), 0.06, 0.06, 0x6d7086, 4); lit.box(0.17, 0.17, 0.17, i % 4 ? PINK : CYAN, { at: at(i, 0.7, -0.05) }); }
     if (i % 8) continue;
     const [x, y, z] = at(i, 0, -0.4);
     const split = Math.min(y, 3);
-    k.bar([x, SEA - 0.8, z], [x, split, z], 0.24, 0.24, BLUE, 8);
+    k.bar([x, SEA - 0.8, z], [x, split, z], 0.3, 0.24, 0x6d7086, 8);
     if (y > split) k.bar([x, split, z], [x, y, z], 0.22, 0.2, WHITE, 8);
     k.add(new THREE.CylinderGeometry(0.5, 0.6, 0.7, 8), 0x7d6a6a, { at: [x, SEA + 0.1, z] });
   }
-  // Boarding platform with its sloping blue roof, and tentacles round the sign.
+  // Boarding platform with its sloping blue roof.
   const { x, z, long: l } = station;
-  k.box(l, 0.8, 1.3, WOOD, { at: [x, 0.4, z] }).box(l, 0.4, 0.38, 0x8f6446, { at: [x, 0.2, z + 0.84] }).box(l + 0.6, 0.16, 3.6, 0x3f7fc4, { at: [x, 4, z - 0.9], turn: [0.16, 0, 0] });
+  k.box(l, 0.8, 1.3, WOOD, { at: [x, 0.4, z] }).box(l, 0.4, 0.38, 0x6d7086, { at: [x, 0.2, z + 0.84] }).box(l + 0.6, 0.16, 3.6, WHITE, { at: [x, 4, z - 0.9], turn: [0.1, 0, 0] });
   for (const s of [-1, 1]) for (const d of [0.5, -2.4]) k.bar([x + (s * l) / 2, 0, z + d], [x + (s * l) / 2, 3.9, z + d], 0.09, 0.09, BLUE, 6);
-  k.add(box(l + 0.8, 1.9, 0.22, 0.05), 0x1f4a86, { at: [x, 5.1, z + 0.8] });
+  lit.box(l + 0.6, 0.07, 0.05, CYAN, { at: [x, 3.86, z + 0.9] });
+  k.add(box(l + 0.8, 1.9, 0.22, 0.12), NAVY, { at: [x, 5.1, z + 0.8] });
   letters(lit, "LEVIATHAN", x, 5.15, z + 0.98, Math.min(0.15, l / 58), 0xd6f6ff);
-  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const f = (j: number): P3 => [x + s * (l / 2 + 0.2 + Math.sin(j * 0.9) * 0.55), 3.6 + j * 0.34, z + 1]; k.bar(f(i), f(i + 1), 0.26 - i * 0.02, 0.24 - i * 0.02, RAIL, 7); }
 
   const cars = [0, 1, 2, 3].map((i) => {
-    const c = new Kit().add(box(1.15, 0.6, 1.7, 0.14), i ? 0xf0b429 : 0xd8372f, { at: [0, 0.5, 0] }).box(0.9, 0.4, 0.22, 0xc62f2a, { at: [0, 0.95, -0.6] }).box(0.9, 0.4, 0.22, 0xc62f2a, { at: [0, 0.95, 0.15] });
+    const c = new Kit().add(box(1.15, 0.6, 1.7, 0.14), i % 2 ? WHITE : 0xd8372f, { at: [0, 0.5, 0] }).box(0.9, 0.4, 0.22, 0xc62f2a, { at: [0, 0.95, -0.6] }).box(0.9, 0.4, 0.22, 0xc62f2a, { at: [0, 0.95, 0.15] });
     if (!i) c.add(new THREE.SphereGeometry(0.5, 10, 7), 0xf0b429, { at: [0, 0.5, 0.85], scale: [1.05, 0.62, 0.8] });
     // The front seats are kept for the visitor.
     for (const s of [-0.26, 0.26]) for (const d of i ? [-0.35, 0.4] : [-0.35]) c.add(new THREE.SphereGeometry(0.17, 8, 6), [0xd99a6c, 0x8a5637, 0xe0ab80, 0xb97a52][(i + (s > 0 ? 1 : 0) + (d > 0 ? 2 : 0)) % 4], { at: [s, 1.36, d] }).box(0.32, 0.42, 0.24, [0x4b918b, WHITE, 0x5b5872, 0xe06a45][(i * 2 + (d > 0 ? 1 : 0) + (s > 0 ? 2 : 0)) % 4], { at: [s, 1.02, d] });
@@ -171,16 +171,13 @@ function coaster(scene: THREE.Scene, k: Kit, lit: Kit, pts: P3[], station: { x: 
   } };
 }
 
-/** The Pleasure Pier entrance: a striped big top on a ring of blue columns, with gold letters round the front. */
+/** The Pleasure Pier entrance: a round pavilion under a layered disc, with gold letters round the front. */
 function bigTop(k: Kit, lit: Kit, x: number, z: number, R: number) {
-  const top = 4.3, tints = [0xd9366b, 0x1fa39a, 0xf4bb2e, 0x46ad58];
-  for (const p of bigTopPosts) k.bar([p.x, 0, p.z], [p.x, top, p.z], 0.26, 0.26, BLUE, 8);
-  for (const y of [top - 0.35, top + 0.35]) k.add(new THREE.TorusGeometry(R + 0.35, 0.12, 6, 40), BLUE, { at: [x, y, z], turn: [Math.PI / 2, 0, 0] });
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU, b = ((i + 1) / 24) * TAU, r = R + 0.35; k.bar([x + Math.cos(a) * r, top - 0.35, z + Math.sin(a) * r], [x + Math.cos(b) * r, top + 0.35, z + Math.sin(b) * r], 0.05, 0.05, BLUE, 4); lit.add(new THREE.SphereGeometry(0.12, 6, 5), i % 2 ? GOLD : NEON, { at: [x + Math.cos(a) * (r + 0.12), top - 0.4, z + Math.sin(a) * (r + 0.12)] }); }
-  for (let i = 0; i < 16; i++) k.add(new THREE.CylinderGeometry(0.06, R + 0.2, R * 0.72, 1, 1, true, (i / 16) * TAU, TAU / 16 + 0.01), tints[i % 4], { at: [x, top + 0.3 + R * 0.36, z] });
-  const peak = top + 0.3 + R * 0.72;
-  k.add(new THREE.SphereGeometry(0.22, 8, 6), GOLD, { at: [x, peak, z] });
-  flag(k, x, peak, z, 2.6);
+  const top = 4.3, disc = (r1: number, r0: number, h: number, y: number, c: number) => k.add(new THREE.CylinderGeometry(r1, r0, h, 36), c, { at: [x, y, z] }), ring = (r: number, h: number, y: number, c: number) => lit.add(new THREE.CylinderGeometry(r, r, h, 36, 1, true), c, { at: [x, y, z] });
+  for (const p of bigTopPosts) { k.bar([p.x, 0, p.z], [p.x, top, p.z], 0.3, 0.2, WHITE, 8); lit.add(new THREE.CylinderGeometry(0.29, 0.31, 0.12, 8, 1, true), PINK, { at: [p.x, 0.5, p.z] }); }
+  disc(R + 0.4, R + 0.1, 0.5, top, 0x6d7086); ring(R + 0.42, 0.1, top + 0.12, PINK);
+  disc(R + 0.2, R + 0.45, 0.3, top + 1.75, WHITE); disc(R * 0.62, R * 0.86, 0.8, top + 2.3, 0xc8553a); ring(R * 0.8, 0.12, top + 2.05, GOLD); disc(R * 0.26, R * 0.48, 0.6, top + 2.95, WHITE); ring(R * 0.44, 0.1, top + 2.78, PINK);
+  k.bar([x, top + 3.2, z], [x, top + 6, z], 0.2, 0.03, STEEL, 6);
   // A dark band all the way round behind the letters, with an inside face too, so the ones on the far side never show through backwards.
   k.add(new THREE.LatheGeometry([[0.5, -0.65], [0.5, 0.65], [0.42, 0.65], [0.42, -0.65]].map(([out, y]) => new THREE.Vector2(R + out, y)), 40), NAVY, { at: [x, top + 0.95, z] });
   const text = "PLEASURE PIER", dot = 0.13, r = R + 0.65;
@@ -192,18 +189,13 @@ function bigTop(k: Kit, lit: Kit, x: number, z: number, R: number) {
 }
 const oneLetter = (ch: string, dot: number) => { const k = new Kit(); letters(k, ch, 0, 0, 0, dot, 0xffffff); return k.geometry(); };
 
-function flag(k: Kit, x: number, y: number, z: number, h: number) {
-  k.bar([x, y, z], [x, y + h, z], 0.06, 0.05, WHITE, 6);
-  for (let i = 0; i < 7; i++) k.box(1.7, 0.14, 0.05, i % 2 ? WHITE : 0xc23a3a, { at: [x + 0.88, y + h - 0.1 - i * 0.14, z] });
-  k.box(0.72, 0.56, 0.08, 0x2d4a8a, { at: [x + 0.4, y + h - 0.31, z] });
-}
-
-/** A black and yellow tower with a ring of red seats that creeps up and drops. */
+/** A slim white tower with a ring of red seats that creeps up and drops. */
 function dropTower(scene: THREE.Scene, k: Kit, lit: Kit, x: number, z: number, H: number): { ride: Ridable; update: Update } {
-  k.box(DROP_TOWER.s, 0.5, DROP_TOWER.s, 0x8d8a90, { at: [x, 0.25, z] }).box(0.95, H, 0.95, 0x3a3436, { at: [x, H / 2, z] }).add(box(1.9, 1.3, 1.9, 0.08), 0xe3a92a, { at: [x, H + 0.4, z] }).box(2.1, 0.2, 2.1, 0xb23a2e, { at: [x, H - 0.3, z] });
-  for (const a of [-1, 1]) for (const b of [-1, 1]) { k.box(0.24, H, 0.24, 0xe3a92a, { at: [x + a * 0.5, H / 2, z + b * 0.5] }); for (let y = 1.4; y < H - 0.6; y += 1.1) lit.box(0.16, 0.34, 0.16, [GOLD, PINK][Math.round(y / 1.1) % 2], { at: [x + a * 0.6, y, z + b * 0.6] }); }
+  k.add(box(DROP_TOWER.s, 0.5, DROP_TOWER.s, 0.2), 0x6d7086, { at: [x, 0.25, z] }).add(new THREE.CylinderGeometry(0.5, 0.62, H, 14), WHITE, { at: [x, H / 2, z] }).add(new THREE.CylinderGeometry(1.7, 0.9, 0.7, 20), 0x6d7086, { at: [x, H + 0.1, z] }).add(new THREE.CylinderGeometry(0.7, 1.6, 0.6, 20), 0xd8372f, { at: [x, H + 0.75, z] }).bar([x, H + 1, z], [x, H + 3.4, z], 0.16, 0.03, STEEL, 6);
+  lit.add(new THREE.CylinderGeometry(1.68, 1.68, 0.12, 20, 1, true), PINK, { at: [x, H + 0.4, z] });
+  for (const a of [-1, 1]) for (const b of [-1, 1]) lit.box(0.1, H - 1.4, 0.1, a === b ? PINK : CYAN, { at: [x + a * 0.42, H / 2 + 0.3, z + b * 0.42] });
   const c = new Kit();
-  c.box(1.7, 0.5, 1.7, 0xe3a92a, { at: [0, 0.6, 0] });
+  c.add(new THREE.CylinderGeometry(1, 1.2, 0.5, 16), 0x6d7086, { at: [0, 0.6, 0] });
   for (let i = 0; i < 4; i++) for (const s of [-0.62, 0, 0.62]) {
     const a = (i / 4) * TAU, p = (d: number, y: number): P3 => [Math.sin(a) * d + Math.cos(a) * s, y, Math.cos(a) * d - Math.sin(a) * s];
     c.box(0.52, 0.16, 0.52, 0xd8372f, { at: p(1.12, 0.36), turn: [0, a, 0] }).box(0.52, 0.8, 0.14, 0xd8372f, { at: p(0.92, 0.8), turn: [0, a, 0] });
@@ -218,40 +210,31 @@ function dropTower(scene: THREE.Scene, k: Kit, lit: Kit, x: number, z: number, H
 }
 
 /** A shop with its name in lights, open towards +z. */
-function shop(k: Kit, lit: Kit, x0: number, x1: number, z0: number, z1: number, h: number, c: number, name: string, peak: boolean, tint = NEON) {
-  const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2;
-  k.box(w, h, d, c, { at: [x, h / 2, z] }).box(w - 0.7, 1.9, 0.1, 0x2b1d24, { at: [x, 1.15, z1 + 0.01] });
-  if (peak) k.add(new THREE.CylinderGeometry(w * 0.577, w * 0.577, d + 0.4, 3).rotateX(Math.PI / 2).rotateZ(Math.PI), c, { at: [x, h + w * 0.13, z], scale: [1, 0.45, 1] });
-  else for (let i = 0; i < 12; i++) k.box(w / 12 + 0.02, 0.8 + Math.sin(i * 0.9) * 0.4, d, c, { at: [x0 + ((i + 0.5) * w) / 12, h + 0.2, z] });
-  for (let i = 0; i < Math.floor(w / 1.4); i++) lit.box(0.95, 1.35, 0.06, 0xffcf86, { at: [x0 + 0.95 + i * ((w - 1.9) / Math.max(1, Math.floor(w / 1.4) - 1)), 1.25, z1 + 0.06] });
-  const dot = Math.min(0.13, (w - 0.8) / (name.length * 6 - 1));
-  k.box(name.length * 6 * dot + 0.4, dot * 7 + 0.4, 0.14, INK, { at: [x, h - 0.45, z1 + 0.08] });
-  letters(lit, name, x, h - 0.45, z1 + 0.2, dot, tint);
-  for (let i = 0; i < w; i++) k.box(1, 0.07, 0.8, i % 2 ? WHITE : 0xc8583a, { at: [x0 + i + 0.5, 2.25, z1 + 0.4], turn: [0.35, 0, 0] });
+function shop(k: Kit, lit: Kit, x0: number, x1: number, z0: number, z1: number, h: number, c: number, name: string, tint = NEON) {
+  const w = x1 - x0, x = (x0 + x1) / 2, n = Math.floor(w / 1.4), dot = Math.min(0.13, (w - 1.4) / (name.length * 6 - 1));
+  slab(k, [x0, x1, z0, z1], 0, h, 0.8, c); slab(k, [x0 - 0.06, x1 + 0.06, z0, z1 + 0.06], 0, 0.45, 0.8, 0x3a3644);
+  for (let i = 0; i < n; i++) lit.box(1.05, 1.5, 0.06, 0xffcf86, { at: [x + (i - (n - 1) / 2) * 1.2, 1.35, z1 + 0.04] });
+  slab(k, [x0 - 0.2, x1 + 0.2, z0, z1 + 1], 2.4, 2.64, 1.2, WHITE); slab(lit, [x0 - 0.23, x1 + 0.23, z0, z1 + 1.03], 2.48, 2.55, 1.2, 0xffd59a);
+  slab(k, [x0 + 0.5, x1 - 0.5, z0 + 0.3, z1 - 0.3], h, h + 0.4, 0.8, 0x6d7086);
+  k.add(box(name.length * 6 * dot + 0.4, dot * 7 + 0.4, 0.16, 0.06), INK, { at: [x, h - 0.5, z1 + 0.1] });
+  letters(lit, name, x, h - 0.5, z1 + 0.22, dot, tint);
 }
 
-/** The seafood restaurant at the far end, under its wide blue roof. */
+/** The seafood restaurant at the far end: a glass drum under a wide blue saucer. */
 function restaurant(k: Kit, lit: Kit, { x0, x1, z0, z1 }: Rect) {
-  const x = (x0 + x1) / 2, z = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0, q = Math.PI / 4, eave = 10, top = 4.6, flat = 0.74, ex = eave * Math.SQRT1_2, tx = top * Math.SQRT1_2;
-  k.box(w, 3.4, d, 0x4d6470, { at: [x, 1.7, z] });
-  for (let i = 0; i < 7; i++) if (i !== 3) lit.box(1.05, 1.7, 0.08, 0xffcf86, { at: [x - 4.5 + i * 1.5, 1.8, z1 + 0.02] });
-  k.box(1.5, 2.5, 0.12, 0x2b3a44, { at: [x, 1.25, z1 + 0.03] });
-  lit.box(1.1, 2, 0.06, 0xffe2ae, { at: [x, 1.15, z1 + 0.1] });
-  for (let i = 0; i < 4; i++) lit.box(0.08, 1.7, 1.05, 0xffcf86, { at: [x1 + 0.02, 1.8, z - 2.25 + i * 1.5] });
-  k.add(new THREE.CylinderGeometry(top, eave, 2.2, 4).rotateY(q), 0x4a78b8, { at: [x, 4.5, z], scale: [1, 1, flat] }).add(new THREE.CylinderGeometry(eave, eave, 0.24, 4).rotateY(q), WHITE, { at: [x, 3.36, z], scale: [1, 1, flat] });
-  for (let i = -6; i <= 6; i++) k.bar([x + i, 3.5, z + ex * flat], [x + (i * tx) / ex, 5.62, z + tx * flat], 0.06, 0.05, 0x7aa3d4, 4);
-  for (let i = -4; i <= 4; i++) k.bar([x + ex, 3.5, z + i], [x + tx, 5.62, z + (i * tx) / ex], 0.06, 0.05, 0x7aa3d4, 4);
-  k.box(5.6, 1.7, 3.8, 0xcfd3cc, { at: [x, 6.1, z] }).box(6, 0.2, 4.2, WHITE, { at: [x, 7, z] }).add(new THREE.CylinderGeometry(1.3, 1.3, 0.2, 24), BLUE, { at: [x + 2.9, 6.5, z], turn: [0, 0, Math.PI / 2] }).box(5.4, 1.25, 0.16, 0x1f4a86, { at: [x, 6.15, z + 1.96] });
-  letters(lit, "PEARLS", x, 6.15, z + 2.1, 0.14, 0xd6f6ff);
-  lit.add(new THREE.TorusGeometry(1.3, 0.07, 6, 26), CYAN, { at: [x + 3.02, 6.5, z], turn: [0, Math.PI / 2, 0] });
-  // A pearl in its shell, on the round sign.
-  for (let i = -3; i <= 3; i++) k.bar([x + 3.02, 5.8, z], [x + 3.02, 5.8 + Math.cos(i * 0.36) * 1.15, z + Math.sin(i * 0.36) * 1.15], 0.06, 0.12, WHITE, 5);
-  lit.add(new THREE.SphereGeometry(0.24, 10, 7), NEON, { at: [x + 3.12, 5.95, z] });
-  k.bar([x - 1.4, 7, z - 0.8], [x - 1.4, 11.4, z - 0.8], 0.09, 0.05, WHITE, 6).bar([x - 2.5, 10, z - 0.8], [x - 0.3, 10, z - 0.8], 0.05, 0.05, WHITE, 5);
-  lit.add(new THREE.SphereGeometry(0.16, 7, 5), 0xff5f4a, { at: [x - 1.4, 11.5, z - 0.8] });
+  const x = (x0 + x1) / 2, z = (z0 + z1) / 2, d = z1 - z0, disc = (r1: number, r0: number, h: number, y: number, c: number) => k.add(new THREE.CylinderGeometry(r1, r0, h, 40), c, { at: [x, y, z], scale: [1, 1, 0.74] }), ring = (r: number, y: number, c: number) => lit.add(new THREE.CylinderGeometry(r, r, 0.12, 40, 1, true), c, { at: [x, y, z], scale: [1, 1, 0.74] });
+  slab(k, [x0, x1, z0, z1], 0, 3.4, 1.6, 0x4d6470); slab(k, [x0 - 0.08, x1 + 0.08, z0 - 0.08, z1 + 0.08], 0, 0.5, 1.6, 0x3a3644);
+  for (let i = 0; i < 7; i++) if (i !== 3) lit.box(1.1, 1.8, 0.08, 0xffcf86, { at: [x - 3.9 + i * 1.3, 1.7, z1 + 0.02] });
+  k.add(box(1.3, 2.5, 0.14, 0.06), 0x2b3a44, { at: [x, 1.25, z1 + 0.03] }); lit.box(1, 2.1, 0.06, 0xffe2ae, { at: [x, 1.2, z1 + 0.1] });
+  for (let i = 0; i < 4; i++) lit.box(0.08, 1.8, 1.05, 0xffcf86, { at: [x1 + 0.02, 1.7, z + (i - 1.5) * ((d - 3.2) / 3)] });
+  disc(8.4, 7.4, 0.5, 3.6, WHITE); ring(8.44, 3.72, CYAN); disc(5.4, 8, 1.1, 4.4, 0x4a78b8); disc(4.4, 4.6, 0.9, 5.3, 0xcfd3cc); disc(3.4, 4.9, 0.6, 6, 0x4a78b8); ring(4.86, 5.76, 0xffd59a);
+  k.add(box(5.4, 1.4, 0.2, 0.08), NAVY, { at: [x, 7.05, z + 1.6] }).bar([x - 2, 6.2, z + 1.5], [x - 2, 6.6, z + 1.5], 0.08, 0.08, STEEL, 5).bar([x + 2, 6.2, z + 1.5], [x + 2, 6.6, z + 1.5], 0.08, 0.08, STEEL, 5).bar([x, 6.2, z - 0.6], [x, 10.6, z - 0.6], 0.22, 0.03, STEEL, 6);
+  letters(lit, "PEARLS", x, 7.05, z + 1.74, 0.135, 0xd6f6ff);
+  // The pearl on its roof.
+  lit.add(new THREE.SphereGeometry(0.6, 14, 9), NEON, { at: [x + 3.4, 6.7, z + 0.4] });
   PIER_TABLES.forEach((t, i) => {
-    k.add(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 14), PALE, { at: [t.x, 0.78, t.z] }).bar([t.x, 0, t.z], [t.x, 2.4, t.z], 0.06, 0.05, WHITE, 6).add(new THREE.ConeGeometry(1.45, 0.6, 10), [0xf4bb2e, 0x4a78b8, 0xd8372f][i % 3], { at: [t.x, 2.55, t.z] });
-    for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.24, 0.2, 0.46, 9), WOOD, { at: [t.x + s * 0.95, 0.23, t.z] });
+    k.add(new THREE.CylinderGeometry(0.62, 0.55, 0.08, 16), PALE, { at: [t.x, 0.78, t.z] }).bar([t.x, 0, t.z], [t.x, 2.4, t.z], 0.1, 0.05, STEEL, 6).add(new THREE.CylinderGeometry(1.35, 1.25, 0.1, 18), [GOLD, 0x4a78b8, 0xd8372f][i % 3], { at: [t.x, 2.45, t.z] });
+    for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.26, 0.16, 0.46, 10), 0x6d7086, { at: [t.x + s * 0.95, 0.23, t.z] });
   });
 }
 
@@ -269,21 +252,17 @@ const TRACK: P3[] = [
 export function pier(scene: THREE.Scene, k: Kit, lit: Kit, lamps: Lamps, rnd: () => number): { rides: Record<RideId, Ridable>; update: Update } {
   const decks = QUAYS.slice(2), [fair, , end] = decks, way = BOULEVARD;
   for (const d of decks) planks(scene, k, d, rnd);
-  rails(k, decks, QUAYS[0].x0 - 0.5);
-  // Red brick down the middle of the way, from the gate to the restaurant.
+  rails(k, lit, decks, QUAYS[0].x0 - 0.5);
+  // Red plates down the middle of the way, from the gate to the restaurant.
   const long = way.x1 - way.x0, wide = way.z1 - way.z0 - 1.4;
   scene.add(floor(new THREE.PlaneGeometry(long, wide), canvasTexture(long * 8, wide * 12, (c) => {
-    c.fillStyle = "#8f5548"; c.fillRect(0, 0, long * 8, wide * 12);
-    for (let y = 0; y < wide * 12; y += 4) for (let x = (y / 4) % 2 ? 0 : -5; x < long * 8; x += 10) { c.fillStyle = ["#9c5f50", "#87493f", "#a3685a"][Math.floor(rnd() * 3)]; c.fillRect(x, y, 9, 3); }
+    c.fillStyle = "#7e4a50"; c.fillRect(0, 0, long * 8, wide * 12);
+    for (let x = 0; x < long * 8; x += 24) for (let y = 0; y < wide * 12; y += 24) { c.fillStyle = ["#9a5d5c", "#935655", "#a16463"][Math.floor(rnd() * 3)]; c.fillRect(x, y, 23, 23); }
   }), (way.x0 + way.x1) / 2, 0.03, (way.z0 + way.z1) / 2));
   gate(scene, lamps, k, GATE.x, GATE.z, GATE.half);
-  // Bulbs strung along the seaward rail.
-  for (let x = fair.x1 - 1; x > end.x1 - 1; x -= 6) {
-    const z = fair.z1 - 0.12;
-    k.bar([x, 0, z], [x, 4.4, z], 0.08, 0.06, DARK, 6);
-    if (x - 6 > end.x1 - 1) for (let j = 1; j < 9; j++) lit.add(new THREE.SphereGeometry(0.12, 6, 5), j % 2 ? 0xffe0a0 : NEON, { at: [x - (6 * j) / 9, 4.3 - Math.sin((j / 9) * Math.PI) * 0.7, z] });
-  }
-  PIER_SHOPS.forEach((s, i) => shop(k, lit, s.x0, s.x1, s.z0, s.z1, 3.8, i ? 0x3a8a55 : 0x2f7a4a, s.name, !i, i ? GOLD : 0xd6f6ff));
+  // Slim lights along the seaward rail.
+  for (let x = fair.x1 - 1; x > end.x1 - 1; x -= 6) { const z = fair.z1 - 0.12; k.bar([x, 0, z], [x, 2.6, z], 0.1, 0.06, STEEL, 6); lit.bar([x, 1.5, z], [x, 2.5, z], 0.09, 0.09, [PINK, CYAN][Math.round((fair.x1 - x) / 6) % 2], 6); }
+  PIER_SHOPS.forEach((s, i) => shop(k, lit, s.x0, s.x1, s.z0, s.z1, 3.8, i ? 0x8a5144 : 0x3f6f7c, s.name, i ? GOLD : 0xd6f6ff));
   bigTop(k, lit, BIG_TOP.x, BIG_TOP.z, BIG_TOP.r);
   restaurant(k, lit, RESTAURANT);
   for (const t of TELESCOPES) telescope(k, t.x, t.z);
