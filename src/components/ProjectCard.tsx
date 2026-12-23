@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ExternalLink, FileText, Github } from "lucide-react";
+import PixelCover from "@/components/pixel/PixelCover";
 import { imageFit, isPaper } from "@/lib/projectMedia";
 import type { Project } from "@/types/project";
 
@@ -14,17 +15,10 @@ const ProjectCard = ({ project }: { project: Project }) => {
   const extraTags = project.technologies.length - 2;
 
   return (
-    <article className="glass-card card-hover group relative flex h-full flex-col overflow-hidden focus-within:border-copper-400/60">
-      <div className="aspect-video overflow-hidden">
-        <img
-          src={project.image}
-          alt=""
-          loading="lazy"
-          className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${imageFit(project)}`}
-        />
-      </div>
+    <article className="pixel-card pixel-card-link group relative flex h-full flex-col">
+      <PixelCover src={project.image} fit={imageFit(project)} />
       <div className="flex flex-1 flex-col p-6">
-        <h3 className="mb-2 text-xl font-bold text-cream">
+        <h3 className="mb-2 text-2xl font-semibold leading-tight text-cream">
           <Link
             to={`/projects/${project.id}`}
             className="outline-none after:absolute after:inset-0 after:z-10 after:content-['']"
@@ -40,19 +34,19 @@ const ProjectCard = ({ project }: { project: Project }) => {
           {project.technologies.slice(0, 2).map((tech) => (
             <span
               key={tech}
-              className="rounded-full bg-copper-500/10 px-3 py-1 text-xs text-copper-300"
+              className="pixel-tag"
             >
               {tech}
             </span>
           ))}
           {extraTags > 0 && (
-            <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-sand-300">
+            <span className="pixel-tag">
               +{extraTags}
             </span>
           )}
         </div>
 
-        <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-5">
+        <div className="mt-5 flex items-center justify-between border-t-4 border-[#46303d] pt-4">
           <div className="relative z-20 flex gap-4">
             {project.github && (
               <a href={project.github} target="_blank" rel="noopener noreferrer" className={outLink}>
@@ -73,7 +67,7 @@ const ProjectCard = ({ project }: { project: Project }) => {
           </div>
           <span
             aria-hidden="true"
-            className="inline-flex items-center gap-1 rounded-lg border border-copper-400/40 px-3 py-1.5 text-sm font-semibold text-copper-300 transition-colors group-hover:border-copper-500 group-hover:bg-copper-500 group-hover:text-ink"
+            className="inline-flex items-center gap-1 bg-[#46303d] px-3 py-1.5 text-sm font-semibold text-copper-300 group-hover:bg-[#ffb45c] group-hover:text-ink"
           >
             Open
             <ArrowUpRight size={16} />

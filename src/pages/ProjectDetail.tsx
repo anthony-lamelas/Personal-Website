@@ -10,10 +10,8 @@ import {
 import { projects } from "@/data/projects";
 import { imageFit, isPaper } from "@/lib/projectMedia";
 
-const button =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3 font-semibold transition-colors";
-const primaryButton = `${button} bg-gradient-to-r from-copper-500 to-peach-400 text-ink hover:from-copper-400 hover:to-peach-300`;
-const outlineButton = `${button} border border-copper-400/40 text-copper-300 hover:border-copper-400 hover:bg-copper-400/10`;
+const primaryButton = "pixel-btn pixel-btn-go";
+const outlineButton = "pixel-btn pixel-btn-alt";
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div>
@@ -28,9 +26,9 @@ const ProjectDetail = () => {
 
   if (!project) {
     return (
-      <div className="flex min-h-screen items-center justify-center pt-16">
+      <div className="flex justify-center px-4 pb-24 pt-44">
         <div className="text-center">
-          <h1 className="mb-4 text-4xl font-bold text-cream">Project Not Found</h1>
+          <h1 className="mb-4 text-4xl font-semibold text-cream">Project Not Found</h1>
           <p className="mb-6 text-sand-300">
             The project you're looking for doesn't exist.
           </p>
@@ -49,7 +47,7 @@ const ProjectDetail = () => {
   const external = { target: "_blank", rel: "noopener noreferrer" };
 
   return (
-    <div className="min-h-screen pt-16">
+    <div className="pt-16">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <Link
           to="/projects"
@@ -62,17 +60,17 @@ const ProjectDetail = () => {
         {/* On phones the panel sits between the intro and the features */}
         <div className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
           <header>
-            <h1 className="mb-5 font-display text-4xl font-bold text-cream sm:text-5xl">
+            <h1 className="mb-5 font-display text-4xl font-semibold text-cream sm:text-5xl">
               {project.title}
             </h1>
             <p className="text-lg text-sand-300 sm:text-xl">{project.description}</p>
           </header>
 
-          <aside className="glass-card self-start overflow-hidden lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <aside className="pixel-card self-start lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <img
               src={project.image}
               alt=""
-              className={`aspect-video w-full ${imageFit(project)}`}
+              className={`pixel-cover w-full ${imageFit(project)}`}
             />
             <div className="space-y-6 p-6">
               {(project.demo || project.github) && (
@@ -105,7 +103,7 @@ const ProjectDetail = () => {
                   {project.technologies.map((tech) => (
                     <li
                       key={tech}
-                      className="rounded-full bg-copper-500/10 px-3 py-1 text-xs text-copper-300"
+                      className="pixel-tag"
                     >
                       {tech}
                     </li>
@@ -143,7 +141,7 @@ const ProjectDetail = () => {
           </aside>
 
           <section>
-            <h2 className="mb-5 font-display text-2xl font-bold text-cream">
+            <h2 className="mb-5 font-display text-3xl font-semibold text-cream">
               Key features
             </h2>
             <ul className="space-y-4">
@@ -151,7 +149,7 @@ const ProjectDetail = () => {
                 <li key={feature} className="flex gap-3 text-lg text-sand-300">
                   <span
                     aria-hidden="true"
-                    className="mt-2.5 h-2 w-2 flex-shrink-0 rounded-full bg-copper-400"
+                    className="mt-2.5 h-2 w-2 flex-shrink-0 bg-[#ffb45c]"
                   />
                   {feature}
                 </li>

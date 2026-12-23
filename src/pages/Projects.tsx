@@ -69,12 +69,12 @@ const Projects = () => {
   const hasActiveFilters = searchQuery !== "" || selectedLanguages.length > 0;
 
   return (
-    <div className="min-h-screen pt-16">
-      <div className="mx-auto max-w-7xl px-4 py-20">
+    <div className="pt-16">
+      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         {/* Header */}
         <Reveal className="mb-12 text-center">
           <p className="eyebrow mb-3">Selected work</p>
-          <h1 className="mb-6 font-display text-5xl font-bold text-cream">
+          <h1 className="mb-6 font-display text-5xl font-semibold text-cream sm:text-6xl">
             My Projects
           </h1>
           <p className="mx-auto max-w-3xl text-xl text-sand-300">
@@ -98,13 +98,13 @@ const Projects = () => {
                 placeholder="Search projects..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="border-white/10 bg-white/[0.04] pl-10 text-cream placeholder:text-sand-400 focus:border-copper-500 focus:ring-copper-500/20"
+                className="border-0 pixel-slot h-12 pl-11 text-cream placeholder:text-sand-400 focus:border-copper-500 focus:ring-copper-500/20"
               />
             </div>
             {hasActiveFilters && (
               <button
                 onClick={clearFilters}
-                className="flex items-center gap-2 rounded-lg bg-white/[0.06] px-4 py-2 text-sand-300 transition-all duration-200 hover:bg-white/10 hover:text-cream"
+                className="flex items-center gap-2 bg-[#46303d] px-4 py-2 text-sand-200 hover:text-cream"
               >
                 <X size={16} />
                 Clear filters
@@ -121,10 +121,10 @@ const Projects = () => {
               <Badge
                 key={lang}
                 variant={selectedLanguages.includes(lang) ? "default" : "outline"}
-                className={`cursor-pointer transition-all duration-200 ${
+                className={`cursor-pointer rounded-none px-3 py-1 transition-none ${
                   selectedLanguages.includes(lang)
-                    ? "border-copper-500 bg-copper-500 text-ink hover:bg-copper-400"
-                    : "border-white/15 bg-white/[0.04] text-sand-300 hover:border-copper-400/40 hover:bg-white/10"
+                    ? "border-[#ffb45c] bg-[#ffb45c] text-ink hover:bg-[#ffc67f]"
+                    : "border-[#5c3d4c] bg-[#33222d] text-sand-200 hover:border-[#ffb45c] hover:bg-[#46303d]"
                 }`}
                 onClick={() => toggleLanguage(lang)}
               >

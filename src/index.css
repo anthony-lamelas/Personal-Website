@@ -97,13 +97,7 @@
   body {
     @apply text-foreground antialiased;
     font-family: "Instrument Sans", system-ui, sans-serif;
-    /* Deep base with layered radial-gradient glows (replaces the old flat gradient) */
-    background-color: hsl(335 22% 10%);
-    background-image:
-      radial-gradient(60rem 60rem at 15% -10%, hsl(18 70% 34% / 0.30), transparent 60%),
-      radial-gradient(50rem 50rem at 100% 0%, hsl(30 80% 42% / 0.16), transparent 55%),
-      radial-gradient(45rem 45rem at 50% 120%, hsl(340 45% 34% / 0.30), transparent 60%);
-    background-attachment: fixed;
+    background-color: #241820;
   }
 
   h1, h2, h3, h4, h5 {
@@ -119,7 +113,6 @@
   }
   ::-webkit-scrollbar-thumb {
     background: hsl(340 20% 26%);
-    border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: hsl(27 60% 45%);
@@ -127,26 +120,212 @@
 }
 
 @layer components {
-  /* Glass surface — refined version of the old bg-white/10 card idiom */
-  .glass {
-    @apply border border-white/10 bg-white/[0.04] backdrop-blur-md;
+  /* Everything inside the regular site. The city page keeps its own look. */
+  .pixel-site {
+    --radius: 0px;
+  }
+  .pixel-site :is(h1, h2, h3, h4, h5),
+  .pixel-site .font-display {
+    font-family: "Pixelify Sans", "Instrument Sans", ui-sans-serif, sans-serif;
   }
 
-  .glass-card {
-    @apply glass rounded-xl transition-all duration-300;
+  .pixelated {
+    image-rendering: pixelated;
   }
 
-  /* Interactive card: subtle lift + accent glow on hover */
-  .card-hover {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:border-copper-400/40 hover:bg-white/[0.07]
-      hover:shadow-[0_10px_40px_-12px_hsl(27_80%_57%/0.35)];
+  /* Circle drawn in 36 steps across */
+  .pixel-circle {
+    clip-path: polygon(61.11% 0%, 61.11% 2.78%, 69.44% 2.78%, 69.44% 5.56%, 75% 5.56%, 75% 8.33%, 80.56% 8.33%, 80.56% 11.11%, 83.33% 11.11%, 83.33% 13.89%, 86.11% 13.89%, 86.11% 16.67%, 88.89% 16.67%, 88.89% 19.44%, 91.67% 19.44%, 91.67% 25%, 94.44% 25%, 94.44% 30.56%, 97.22% 30.56%, 97.22% 38.89%, 100% 38.89%, 100% 61.11%, 97.22% 61.11%, 97.22% 69.44%, 94.44% 69.44%, 94.44% 75%, 91.67% 75%, 91.67% 80.56%, 88.89% 80.56%, 88.89% 83.33%, 86.11% 83.33%, 86.11% 86.11%, 83.33% 86.11%, 83.33% 88.89%, 80.56% 88.89%, 80.56% 91.67%, 75% 91.67%, 75% 94.44%, 69.44% 94.44%, 69.44% 97.22%, 61.11% 97.22%, 61.11% 100%, 38.89% 100%, 38.89% 97.22%, 30.56% 97.22%, 30.56% 94.44%, 25% 94.44%, 25% 91.67%, 19.44% 91.67%, 19.44% 88.89%, 16.67% 88.89%, 16.67% 86.11%, 13.89% 86.11%, 13.89% 83.33%, 11.11% 83.33%, 11.11% 80.56%, 8.33% 80.56%, 8.33% 75%, 5.56% 75%, 5.56% 69.44%, 2.78% 69.44%, 2.78% 61.11%, 0% 61.11%, 0% 38.89%, 2.78% 38.89%, 2.78% 30.56%, 5.56% 30.56%, 5.56% 25%, 8.33% 25%, 8.33% 19.44%, 11.11% 19.44%, 11.11% 16.67%, 13.89% 16.67%, 13.89% 13.89%, 16.67% 13.89%, 16.67% 11.11%, 19.44% 11.11%, 19.44% 8.33%, 25% 8.33%, 25% 5.56%, 30.56% 5.56%, 30.56% 2.78%, 38.89% 2.78%, 38.89% 0%);
   }
 
-  /* Animated gradient text for names / accents */
-  .text-gradient {
-    @apply bg-gradient-to-r from-copper-400 via-peach-300 to-ember-500 bg-clip-text text-transparent;
-    background-size: 200% auto;
-    animation: gradient-x 6s ease infinite;
+  /* Card: a framed panel with stepped corners (one "pixel" is 4px) and a hard shadow.
+     The frame is drawn as a border image, so content sits right up to it. */
+  .pixel-card {
+    border: 4px solid transparent;
+    border-bottom-width: 12px;
+    border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 8 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23160d13' d='M2 2h4v1h-4zM1 3h6v1h-6zM0 4h8v1h-8zM0 5h8v1h-8zM0 6h8v1h-8zM0 7h8v1h-8zM1 8h6v1h-6zM2 9h4v1h-4z'/%3E%3Cpath fill='%235c3d4c' d='M2 0h4v1h-4zM1 1h6v1h-6zM0 2h8v1h-8zM0 3h8v1h-8zM0 4h8v1h-8zM0 5h8v1h-8zM1 6h6v1h-6zM2 7h4v1h-4z'/%3E%3Cpath fill='%2333222d' d='M2 1h4v1h-4zM1 2h6v1h-6zM1 3h6v1h-6zM1 4h6v1h-6zM1 5h6v1h-6zM2 6h4v1h-4z'/%3E%3C/svg%3E") 12 12 20 12 fill / 12px 12px 20px 12px;
+  }
+  .pixel-card-link {
+    transition: transform 0.15s steps(3);
+  }
+  .pixel-card-link:is(:hover, :focus-within) {
+    border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='40' viewBox='0 0 8 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23160d13' d='M2 2h4v1h-4zM1 3h6v1h-6zM0 4h8v1h-8zM0 5h8v1h-8zM0 6h8v1h-8zM0 7h8v1h-8zM1 8h6v1h-6zM2 9h4v1h-4z'/%3E%3Cpath fill='%23ffb45c' d='M2 0h4v1h-4zM1 1h6v1h-6zM0 2h8v1h-8zM0 3h8v1h-8zM0 4h8v1h-8zM0 5h8v1h-8zM1 6h6v1h-6zM2 7h4v1h-4z'/%3E%3Cpath fill='%2333222d' d='M2 1h4v1h-4zM1 2h6v1h-6zM1 3h6v1h-6zM1 4h6v1h-6zM1 5h6v1h-6zM2 6h4v1h-4z'/%3E%3C/svg%3E");
+    transform: translateY(-8px);
+  }
+
+  .pixel-btn {
+    @apply inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap px-6 pb-1.5 text-xl font-semibold;
+    font-family: "Pixelify Sans", "Instrument Sans", ui-sans-serif, sans-serif;
+    clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+    transition: transform 0.12s steps(2);
+  }
+  .pixel-btn:hover {
+    transform: translateY(-4px);
+  }
+  .pixel-btn:active {
+    transform: translateY(2px);
+  }
+  .pixel-btn:focus-visible {
+    outline: 4px solid #8cf0fa;
+    outline-offset: -4px;
+  }
+  .pixel-btn-go {
+    background: #ffb45c;
+    color: #2a1520;
+    box-shadow: inset 0 -6px 0 #cf7a34;
+  }
+  .pixel-btn-go:hover {
+    background: #ffc67f;
+  }
+  .pixel-btn-alt {
+    background: #2f6f78;
+    color: #e9feff;
+    box-shadow: inset 0 -6px 0 #1d4b54;
+  }
+  .pixel-btn-alt:hover {
+    background: #38838d;
+  }
+  .pixel-btn-sm {
+    @apply min-h-[44px] px-4 text-base;
+  }
+
+  .pixel-tag {
+    @apply px-2.5 py-1 text-xs;
+    background: #46303d;
+    color: #ffd0a0;
+  }
+
+  /* Sunken tile */
+  .pixel-slot {
+    background: #1c1219;
+    box-shadow:
+      inset 4px 4px 0 #120b10,
+      inset -4px -4px 0 #3d2935;
+  }
+
+  /* Row of office windows; they all light up with the card */
+  .pixel-window {
+    width: 16px;
+    height: 24px;
+    background: #1f141b;
+    box-shadow: inset 0 4px 0 #160d13;
+  }
+  .pixel-window-lit,
+  .pixel-card:hover .pixel-window {
+    background: #ffb23f;
+    box-shadow: inset 0 4px 0 #ffd98f;
+  }
+  .pixel-window:nth-child(3n) {
+    transition: background 0s 0.08s;
+  }
+  .pixel-window:nth-child(3n + 1) {
+    transition: background 0s 0.16s;
+  }
+
+  .pixel-cover {
+    @apply relative aspect-video overflow-hidden;
+    clip-path: polygon(
+      0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+      calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+      100% 100%, 0 100%
+    );
+  }
+  .pixel-cover canvas {
+    @apply absolute inset-0 h-full w-full;
+    image-rendering: pixelated;
+    transition: opacity 0.35s steps(4);
+  }
+  .pixel-card:is(:hover, :focus-within) .pixel-cover canvas {
+    opacity: 0;
+  }
+  /* Without a pointer there is no way to sharpen it, so show the real image */
+  @media (hover: none) {
+    .pixel-cover canvas {
+      display: none;
+    }
+  }
+
+  .pixel-cursor {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.85em;
+    margin-left: 0.12em;
+    vertical-align: -0.08em;
+    background: #ffb45c;
+    animation: pixel-blink 1s steps(1) infinite;
+  }
+  @keyframes pixel-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* Rooftop: art is drawn at twice its size, so every art pixel is 2px */
+  .rooftop-hero {
+    /* How much of the walkway shows; short windows crop it, not the text */
+    --ledge: clamp(250px, 100svh - 566px, 380px);
+    position: relative;
+    min-height: min(946px, 100svh);
+    padding-bottom: calc(var(--ledge) + 8px);
+    overflow: hidden;
+    background: #a878a8;
+  }
+  .rooftop-scene img {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 1920px;
+    max-width: none;
+    height: 920px;
+    image-rendering: pixelated;
+  }
+  .rooftop-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgb(36 20 34 / 0.9) 0, rgb(36 20 34 / 0.78) 34%, rgb(36 20 34 / 0) 66%);
+  }
+  .pixel-ledge {
+    position: relative;
+    height: 380px;
+    overflow: hidden;
+    background: url("/images/city/ledge.png") 50% 0 / 480px 380px repeat-x;
+    image-rendering: pixelated;
+  }
+  .rooftop-ledge {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--ledge);
+  }
+  .pixel-walker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 248px;
+    height: 144px;
+    background: url("/images/city/walk.png") 0 0 / 3224px 432px no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    .rooftop-shade {
+      background: rgb(36 20 34 / 0.62);
+    }
+  }
+  /* Short laptop windows: tighten the text so the character stays in view */
+  @media (min-width: 761px) and (max-height: 780px) {
+    .rooftop-hero .rooftop-copy {
+      padding-top: 5.25rem;
+    }
+    .rooftop-hero h1 {
+      font-size: 3.5rem;
+    }
+  }
+  /* Very wide screens need the next whole size up to fill the width */
+  @media (min-width: 1921px) {
+    .rooftop-scene img {
+      width: 2880px;
+      height: 1380px;
+    }
   }
 
   /* Uppercase eyebrow labels */
