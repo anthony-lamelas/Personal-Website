@@ -20,11 +20,17 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-				display: ['Space Grotesk', 'Inter', 'ui-sans-serif', 'sans-serif'],
-				mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+				sans: ['Instrument Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				display: ['Jost', 'ui-sans-serif', 'sans-serif'],
 			},
 			colors: {
+				// Sunset palette
+				cream: '#fff3e4',
+				copper: { 300: '#f7bf86', 400: '#f2a65a', 500: '#e8873a' },
+				peach: { 300: '#ffd9a8', 400: '#f6b26b' },
+				ember: { 500: '#e06f5a', 600: '#a34a5e' },
+				sand: { 200: '#efdfcf', 300: '#dcc6b4', 400: '#b89f90' },
+				ink: '#21130c',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -91,18 +97,6 @@ export default {
 						height: '0'
 					}
 				},
-				'gradient-x': {
-					'0%, 100%': { 'background-position': '0% 50%' },
-					'50%': { 'background-position': '100% 50%' }
-				},
-				float: {
-					'0%, 100%': { transform: 'translateY(0px)' },
-					'50%': { transform: 'translateY(-24px)' }
-				},
-				'float-slow': {
-					'0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
-					'50%': { transform: 'translate(20px, -20px) scale(1.05)' }
-				},
 				'glow-pulse': {
 					'0%, 100%': { opacity: '0.35' },
 					'50%': { opacity: '0.6' }
@@ -111,9 +105,6 @@ export default {
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
-				'gradient-x': 'gradient-x 6s ease infinite',
-				float: 'float 8s ease-in-out infinite',
-				'float-slow': 'float-slow 14s ease-in-out infinite',
 				'glow-pulse': 'glow-pulse 6s ease-in-out infinite'
 			}
 		}

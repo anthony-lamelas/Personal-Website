@@ -27,22 +27,19 @@ const Navigation = () => {
 
   return (
     <nav
-      className={`fixed top-0 z-50 w-full transition-all duration-500 ${
+      className={`fixed top-0 z-50 w-full ${
         scrolled
-          ? "border-b border-white/10 bg-background/70 backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
+          ? "border-b-4 border-[#160d13] bg-[#33222d]"
+          : "border-b-4 border-transparent"
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <Link
             to="/"
-            className="group flex items-center gap-2 text-lg font-semibold text-white transition-colors"
+            className="font-display text-2xl font-semibold text-cream hover:text-[#ffc67f]"
           >
-            <span className="font-mono text-sky-400 transition-transform duration-300 group-hover:scale-110">
-              {"</>"}
-            </span>
-            <span className="font-display">Anthony Lamelas</span>
+            Anthony Lamelas
           </Link>
 
           {/* Desktop Navigation */}
@@ -51,43 +48,46 @@ const Navigation = () => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`relative rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                className={`relative px-3 py-2 font-semibold ${
                   isActive(item.path)
-                    ? "text-white"
-                    : "text-gray-300 hover:text-white"
+                    ? "text-cream"
+                    : "text-cream hover:text-[#ffc67f]"
                 }`}
               >
                 {item.label}
                 {isActive(item.path) && (
                   <motion.span
                     layoutId="nav-active"
-                    className="absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+                    className="absolute inset-x-3 bottom-0 h-1 bg-[#ffb45c]"
                     transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   />
                 )}
               </Link>
             ))}
 
-            <div className="ml-3 flex items-center gap-1 border-l border-white/10 pl-3">
+            <div className="ml-3 flex items-center gap-1 border-l-4 border-white/15 pl-3">
               <a
                 href="https://github.com/anthony-lamelas"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub"
-                className="rounded-md p-2 text-gray-300 transition-colors hover:text-sky-400"
+                className="p-2 text-cream hover:text-[#ffc67f]"
               >
                 <Github size={18} />
               </a>
               <a
-                href="https://linkedin.com/in/anthonylamelas/"
+                href="https://www.linkedin.com/in/anthonylamelas/"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn"
-                className="rounded-md p-2 text-gray-300 transition-colors hover:text-sky-400"
+                className="p-2 text-cream hover:text-[#ffc67f]"
               >
                 <Linkedin size={18} />
               </a>
             </div>
+            <Link to="/city" className="pixel-btn pixel-btn-alt pixel-btn-sm ml-3">
+              Enter the city
+            </Link>
           </div>
 
           {/* Mobile menu button */}
@@ -95,7 +95,8 @@ const Navigation = () => {
             <button
               onClick={() => setIsOpen(!isOpen)}
               aria-label="Toggle menu"
-              className="text-white transition-colors hover:text-sky-400"
+              aria-expanded={isOpen}
+              className="-mr-2 p-2 text-cream hover:text-[#ffc67f]"
             >
               {isOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -112,37 +113,43 @@ const Navigation = () => {
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25 }}
             >
-              <div className="mb-3 mt-2 space-y-1 rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-md">
+              <div className="pixel-card mb-3 mt-2 space-y-1 p-2">
                 {navItems.map((item) => (
                   <Link
                     key={item.path}
                     to={item.path}
                     onClick={() => setIsOpen(false)}
-                    className={`block rounded-md px-3 py-2 text-base font-medium transition-colors ${
+                    className={`block px-3 py-2.5 text-base font-semibold ${
                       isActive(item.path)
-                        ? "bg-sky-400/10 text-sky-300"
-                        : "text-white hover:bg-white/5 hover:text-sky-300"
+                        ? "bg-[#46303d] text-[#ffc67f]"
+                        : "text-cream hover:bg-[#46303d]"
                     }`}
                   >
                     {item.label}
                   </Link>
                 ))}
-                <div className="flex items-center gap-2 px-3 pt-2">
+                <Link
+                  to="/city"
+                  className="pixel-btn pixel-btn-alt w-full"
+                >
+                  Enter the city
+                </Link>
+                <div className="flex items-center gap-1 px-1 pt-1">
                   <a
                     href="https://github.com/anthony-lamelas"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="GitHub"
-                    className="text-gray-300 transition-colors hover:text-sky-400"
+                    className="p-2 text-cream hover:text-[#ffc67f]"
                   >
                     <Github size={20} />
                   </a>
                   <a
-                    href="https://linkedin.com/in/anthonylamelas/"
+                    href="https://www.linkedin.com/in/anthonylamelas/"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="LinkedIn"
-                    className="text-gray-300 transition-colors hover:text-sky-400"
+                    className="p-2 text-cream hover:text-[#ffc67f]"
                   >
                     <Linkedin size={20} />
                   </a>

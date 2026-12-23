@@ -19,5 +19,8 @@ export const scalingSemanticCategories: Project = {
     "Data visualization of performance metrics",
     "Format adaptation for diverse dataset structures"
   ],
+  contributors: [
+    { name: "Harrison Muchnic", linkedin: "https://www.linkedin.com/in/harrisonmuchnic/" }
+  ],
   screenshots: []
 };

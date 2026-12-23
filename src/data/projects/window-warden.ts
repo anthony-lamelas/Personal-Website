@@ -16,6 +16,10 @@ export const windowWarden: Project = {
     "Liquid dispensing mechanism for cleaning solution",
     "Ability to traverse surfaces at 45-degree angles",
   ],
+  contributors: [
+    { name: "Rachel Hwang", linkedin: "https://www.linkedin.com/in/rachelhwang21/" },
+    { name: "Jin Jie Guo", linkedin: "https://www.linkedin.com/in/jin-jie-guo-832241302/" }
+  ],
   screenshots: [
     "/images/acc57b61-e5b2-4e14-b7e4-4ef131fcd228.png",
     "/images/209957d9-a7f6-4e8b-8bca-94c4e447f511.png",

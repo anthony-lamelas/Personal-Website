@@ -17,6 +17,9 @@ export const paddlerImprovementSystem: Project = {
     "AI-powered improvement recommendations using DeepSeek",
     "Integration with web platform for team-wide access"
   ],
+  contributors: [
+    { name: "Shubham Parab", linkedin: "https://www.linkedin.com/in/skparab1/" }
+  ],
   screenshots: [
     "/images/f3f1cb86-5e5b-452e-9d8b-f2cb639af0a3.png",
     "/images/fdd0747b-5904-4e6d-b38b-cd3a6de0f4f3.png"

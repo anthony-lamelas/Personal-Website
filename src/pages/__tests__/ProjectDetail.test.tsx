@@ -25,7 +25,7 @@ describe('ProjectDetail Page', () => {
   it.each(projects)('links to the code for $id only when it has a GitHub link', (project) => {
     renderProject(project.id);
 
-    const codeLink = screen.queryByRole('link', { name: 'View Code' });
+    const codeLink = screen.queryByRole('link', { name: 'View code' });
     if (project.github) {
       expect(codeLink).toHaveAttribute('href', project.github);
     } else {
@@ -42,8 +42,8 @@ describe('ProjectDetail Page', () => {
     if (project.demo) {
       expect(demoLinks.length).toBeGreaterThan(0);
     } else {
-      expect(screen.queryByRole('link', { name: 'Live Demo' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'View Paper' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Visit live site' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Read the paper' })).not.toBeInTheDocument();
     }
   });
 

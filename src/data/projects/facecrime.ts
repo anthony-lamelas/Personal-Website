@@ -18,6 +18,10 @@ export const faceCrime: Project = {
     "Links to government records of crimes committed",
     "Real-time processing and search results"
   ],
+  contributors: [
+    { name: "Harrison Muchnic", linkedin: "https://www.linkedin.com/in/harrisonmuchnic/" },
+    { name: "Mike Odnis", linkedin: "https://www.linkedin.com/in/mikeodnis/" }
+  ],
   screenshots: [
     "/images/ba88cc7b-e114-4bb1-ae93-9ccdc2bbe87b.png",
     "/images/1fdf931a-4725-4764-81d5-228ae54a1dc0.png"
