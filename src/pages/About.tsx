@@ -1,6 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Heart,
   Briefcase,
   Award,
   GraduationCap,
@@ -198,28 +197,6 @@ const About = () => {
 
         {/* Main Content */}
         <div className="space-y-12">
-          {/* My Story */}
-          <SectionCard icon={Heart} title="My Story">
-            <div className="space-y-4 text-lg leading-relaxed text-sand-300">
-              <p>
-                Unlike many of my peers, when I first started at NYU I had almost
-                no prior experience in computer science. I was majoring in
-                electrical and computer engineering at the time and had almost no
-                idea what I wanted to do with my life. However, I quickly realized
-                I needed to learn how to code and I needed to learn quickly.
-              </p>
-              <p>
-                After throwing myself into countless online courses and unfinished
-                projects I eventually developed a strong interest in the field of
-                AI and machine learning. The ability to directly apply the
-                math/statistics I was learning in school combined with my quickly
-                developing programming skills was very appealing. I also became
-                fascinated with the impressive capabilities of LLMs and machine
-                learning models when given the right data/prompting.
-              </p>
-            </div>
-          </SectionCard>
-
           {/* Experience */}
           <SectionCard icon={Briefcase} title="Experience">
             <Timeline entries={experience} />
