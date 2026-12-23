@@ -7,6 +7,7 @@ import { KeyList, KeyStrip } from "@/city/Keys";
 import PlacePanel from "@/city/PlacePanel";
 import TimeDial, { SkyIcon, timeText, useNow } from "@/city/TimeDial";
 import TopBar from "@/city/TopBar";
+import { HAZE, SITE, skyNow } from "@/components/start/visit";
 import { projects } from "@/data/projects";
 
 type Stick = { x: number; y: number; dx: number; dy: number };
@@ -44,6 +45,10 @@ const City = () => {
   const [dial, setDial] = useState(false);
   const [hour, setHour] = useState<number | null>(null);
   const now = useNow();
+  // The haze covers the city until it can be drawn smoothly, and the controls wait for the ship to land.
+  const [ready, setReady] = useState(false);
+  const [landed, setLanded] = useState(false);
+  const [haze] = useState(() => HAZE[skyNow()]);
 
   useEffect(() => game.current?.pause(open, !!open || dial), [open, dial]);
 
@@ -59,19 +64,23 @@ const City = () => {
   useEffect(() => game.current?.setHour(hour), [hour]);
 
   useEffect(() => {
-    try {
-      game.current = new CityGame(box.current!, { fps: setFps, moved: () => setMoved(true), stick: setStick, near: setNear, open: setOpen, sprint: setSprint, view: setLow, ride: setRide, aboard: setAboard, dial: () => setDial(true), keys: () => setKeys((k) => !k) });
-      game.current.found(savedFinds());
-      if (import.meta.env.DEV) (window as unknown as { city: CityGame }).city = game.current;
-    } catch (e) {
-      console.error(e);
-      setFailed(true);
-    }
+    // Building the city holds the page up for a moment, so let the haze appear first.
+    const wait = window.setTimeout(() => {
+      try {
+        game.current = new CityGame(box.current!, { ready: () => setReady(true), landed: () => setLanded(true), fps: setFps, moved: () => setMoved(true), stick: setStick, near: setNear, open: setOpen, sprint: setSprint, view: setLow, ride: setRide, aboard: setAboard, dial: () => setDial(true), keys: () => setKeys((k) => !k) });
+        game.current.found(savedFinds());
+        if (import.meta.env.DEV) (window as unknown as { city: CityGame }).city = game.current;
+      } catch (e) {
+        console.error(e);
+        setFailed(true);
+      }
+    }, 50);
     return () => {
+      clearTimeout(wait);
       game.current?.dispose();
       game.current = null;
       // The next city starts fresh, so nothing said about this one may linger on screen.
-      setNear(null); setOpen(null); setRide(null); setAboard(false); setStick(null); setSprint(true); setLow(false); setDial(false); setHour(null);
+      setNear(null); setOpen(null); setRide(null); setAboard(false); setStick(null); setSprint(true); setLow(false); setDial(false); setHour(null); setReady(false); setLanded(false);
     };
   }, []);
 
@@ -80,18 +89,18 @@ const City = () => {
       <main className="grid min-h-screen place-content-center gap-3 p-6 text-center">
         <h1 className="text-2xl font-semibold">The city can't run in this browser</h1>
         <p>It needs 3D graphics, which are turned off or unavailable here.</p>
-        <Link to="/" className="underline">Go to the regular website</Link>
+        <Link to={SITE} className="underline">Go to the regular website</Link>
       </main>
     );
   }
 
   return (
-    <main className="city-ui fixed inset-0 select-none overflow-hidden bg-[#ffc490]">
+    <main className={`city-ui fixed inset-0 select-none overflow-hidden ${landed ? "" : "city-landing"}`} style={{ background: haze }}>
       <link rel="stylesheet" href={FONTS} />
       <h1 className="sr-only">Anthony Lamelas: explore the city</h1>
-      <div ref={box} className="absolute inset-0 touch-none overflow-hidden" />
+      <div ref={box} className="city-view absolute inset-0 touch-none overflow-hidden" />
       <TopBar open={open?.id} onVisit={(id) => { setOpen(null); setDial(false); game.current?.visit(id); }} />
-      <Link to="/" target="_blank" rel="noopener noreferrer" className={`chip absolute right-4 top-4 max-[600px]:top-[76px] ${open ? "invisible" : ""}`}>Regular Website</Link>
+      <Link to={SITE} target="_blank" rel="noopener noreferrer" className={`chip absolute right-4 top-4 max-[600px]:top-[76px] ${open ? "invisible" : ""}`}>Regular Website</Link>
       <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2">
         {keys && !open && <KeyList onClose={() => setKeys(false)} />}
         <button type="button" aria-label="Zoom in" className="chip chip-square" onClick={() => game.current?.zoom(0.85)}><Dots rows={PLUS} /></button>
@@ -137,6 +146,7 @@ const City = () => {
           <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-white/70" style={{ transform: `translate(calc(-50% + ${stick.dx}px), calc(-50% + ${stick.dy}px))` }} />
         </div>
       )}
+      <div className="city-haze" data-clear={ready} style={{ background: haze }}><p>Coming in to land</p></div>
     </main>
   );
 };

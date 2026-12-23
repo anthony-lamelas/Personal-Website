@@ -358,9 +358,13 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
     far: towers.far,
     /** Sets the clocks around town. */
     tell,
-    /** Raises the ship above the pad while it lands; 0 is parked. */
-    fly(height: number) {
-      ship.position.y = height;
+    /** Holds the ship above the pad while it lands, and some way back from it; 0 is parked. */
+    fly(height: number, back = 0) {
+      ship.position.set(0, height, back);
+      // Nose up while it's still slowing down. The turn is about the middle of the pad.
+      const lean = Math.min(0.2, back * 0.012);
+      ship.rotation.x = lean;
+      ship.position.y += SHIP.z * Math.sin(lean);
       parked.visible = height === 0;
     },
     update(dt: number, player: Vec, going: Vec, people: Vec[]) {

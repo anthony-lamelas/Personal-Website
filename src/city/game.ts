@@ -24,7 +24,7 @@ const KEYS: Record<string, [number, number]> = {
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
-export type GameHud = { fps(value: number): void; moved(): void; near(place: Place | null): void; open(place: Place): void; stick(s: { x: number; y: number; dx: number; dy: number } | null): void; sprint(on: boolean): void; view(low: boolean): void; ride(news: string | null): void; aboard(on: boolean): void; dial(): void; keys(): void };
+export type GameHud = { /** The first pictures are up. */ ready(): void; /** The ship is down and the visitor is out. */ landed(): void; fps(value: number): void; moved(): void; near(place: Place | null): void; open(place: Place): void; stick(s: { x: number; y: number; dx: number; dy: number } | null): void; sprint(on: boolean): void; view(low: boolean): void; ride(news: string | null): void; aboard(on: boolean): void; dial(): void; keys(): void };
 
 type Walker = { who: Person; route: Vec[]; next: number; pace: number };
 
@@ -39,7 +39,7 @@ type Trip = { id: RideId; ride: Ridable; phase: "walk" | "wait" | "in" | "go" | 
 
 /** The room an easter egg's sign takes up. Matches .sign-egg in city.css. */
 const EGG_SIGN = { beside: "(min-aspect-ratio: 6/5) and (min-width: 700px)", width: 560, share: 0.46, gap: 40, below: 0.46 };
-const LAND_FROM = 26, LAND_TIME = 3.2, SEAT_Y = 0.2;
+const LAND_FROM = 20, LAND_BACK = 46, LAND_TIME = 4.4, SEAT_Y = 0.2;
 
 export class CityGame {
   private renderer: THREE.WebGLRenderer;
@@ -49,7 +49,9 @@ export class CityGame {
   private world: ReturnType<typeof buildWorld>;
   private obstacles: Obstacles;
   /** Seconds into the landing, or null once the visitor has stepped out. */
-  private landing: number | null = 0;
+  private landing: number | null = -0.3;
+  /** Pictures drawn so far. The first few are slow, so the landing waits for them. */
+  private pictures = 0;
   private ride: Ride | null = null;
   private hop: Hop | null = null;
   private trip: Trip | null = null;
@@ -129,12 +131,11 @@ export class CityGame {
 
     this.view = new PixelView(this.renderer, box, this.lights.haze, this.lights.stars);
     this.view.sun = this.lights.from;
-    if (this.calm) this.landing = null;
+    if (this.calm) { this.landing = null; hud.landed(); }
     else {
-      this.world.fly(LAND_FROM);
+      this.world.fly(LAND_FROM, LAND_BACK);
       this.player.root.visible = false;
       this.view.zoom = 21;
-      this.look.set(SHIP.x, 0.9 + LAND_FROM * 0.6, SHIP.z);
     }
     this.resizer = new ResizeObserver(() => this.view.resize());
     this.resizer.observe(box);
@@ -503,17 +504,20 @@ export class CityGame {
 
   /** Brings the ship down onto the pad, then lets the visitor out. Any key or click skips it. */
   private land(dt: number) {
-    this.landing! += dt;
-    const f = Math.min(1, this.landing! / LAND_TIME);
-    const height = LAND_FROM * Math.pow(1 - f, 2.4);
-    this.world.fly(height);
-    // Watch it come down, staying a little below it so the pad comes into view first.
-    this.look.set(SHIP.x + 2, 0.9 + height * 0.6, SHIP.z + 2);
+    if (this.pictures >= 3) this.landing! += dt;
+    const f = THREE.MathUtils.clamp(this.landing! / LAND_TIME, 0, 1);
+    // It glides in, slows to a hover over the pad, then settles.
+    const height = LAND_FROM * Math.pow(1 - f, 1.7), back = LAND_BACK * Math.pow(1 - f, 3);
+    this.world.fly(height, back);
+    // Watch it come in, staying between it and the pad so both are in view. A narrow screen only has room for the ship.
+    const wide = this.box.clientWidth > this.box.clientHeight;
+    this.look.set(SHIP.x + (wide ? 2 : 1), 0.9 + height * (wide ? 0.7 : 0.9), SHIP.z + 2 + back * (wide ? 0.6 : 0.96));
     if (f === 1) this.touchDown();
   }
 
   private touchDown() {
     this.landing = null;
+    this.hud.landed();
     this.look.y = 0.9;
     this.view.zoom = 15;
     this.world.fly(0);
@@ -529,7 +533,7 @@ export class CityGame {
   private listen() {
     const o = { signal: this.stop.signal }, release = () => { this.keys.clear(); this.mouseDown = false; this.setStick(null); };
     window.addEventListener("keydown", (e) => {
-      if (this.landing !== null && !e.metaKey) this.touchDown();
+      if (this.landing !== null && !e.metaKey && !e.repeat) this.touchDown();
       if (this.paused || e.metaKey || e.ctrlKey || e.altKey) return;
       if (this.flying) { if (!e.repeat) this.skip(); return; }
       if (this.trip && (e.code === "KeyE" || e.code === "Escape")) { e.preventDefault(); if (!e.repeat) this.getOff(); return; }
@@ -712,6 +716,7 @@ export class CityGame {
     const out = this.player.root;
     this.view.render(this.scene, this.eye, ease(10, dt), this.calm ? 1 : dt / 0.9, dt, out.visible ? this.middle.set(out.position.x, out.position.y + 0.9, out.position.z) : null);
     this.draws = this.renderer.info.render.calls;
+    if (++this.pictures === 3) this.hud.ready();
 
     this.frames++;
     if (now - this.fpsAt > 500) {

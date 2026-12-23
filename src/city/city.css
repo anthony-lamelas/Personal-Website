@@ -177,3 +177,10 @@ button.key:hover { background: var(--lamp); color: #21130c; }
   .sign-egg .sign-body { padding: 10px 14px 12px; }
   .sign-egg .sign-line { padding: 12px 0; }
 }
+
+/* While the ship comes down there is nothing on screen but the city. */
+.city-landing > :not(.city-view, .city-haze, .sr-only), body:has(.city-landing) .bar { opacity: 0; visibility: hidden; }
+.city-haze { position: absolute; inset: 0; z-index: 70; display: grid; place-content: center; pointer-events: none; transition: opacity 0.6s steps(9); }
+.city-haze[data-clear="true"] { opacity: 0; }
+.city-haze p { margin: 0; font-family: "Jersey 10", "Courier New", monospace; font-size: 40px; line-height: 40px; color: var(--cream); text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); animation: city-wait 0.3s 0.7s steps(4) both; }
+@keyframes city-wait { from { opacity: 0; } }
