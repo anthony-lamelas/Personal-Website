@@ -1,41 +1,95 @@
 import * as THREE from "three";
-import { PLACES } from "./layout";
-import { canvasTexture, glow } from "./toon";
+import { PLACES, type Place } from "./layout";
+import { ALWAYS } from "./lighting";
+import type { Vec } from "./movement";
+import { canvasTexture, glow, seeded } from "./toon";
 
 type Draw = (c: CanvasRenderingContext2D) => void;
 const line = (c: CanvasRenderingContext2D, pts: number[][]) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
 const ring = (c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry = rx, turn = 0) => { c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, 7); c.stroke(); };
 
 /** Drawn on a 64 by 64 grid. */
-const ICONS: Record<string, Draw> = {
-  ontime(c) { c.strokeRect(19, 15, 26, 28); c.strokeRect(24, 20, 16, 9); c.fillRect(23, 35, 5, 4); c.fillRect(36, 35, 5, 4); line(c, [[24, 43], [18, 50]]); line(c, [[40, 43], [46, 50]]); line(c, [[21, 47], [43, 47]]); },
-  fedspend(c) { for (const [x, n] of [[24, 3], [40, 5]]) for (let i = 0; i < n; i++) ring(c, x, 45 - i * 6, 8, 3.5); },
-  sleepgap(c) { c.beginPath(); c.arc(31, 32, 15, 0.9, 5.4); c.arc(38, 27, 12, 4.6, 1.75, true); c.closePath(); c.fill(); },
-  "rl-hls"(c) { c.strokeRect(21, 21, 22, 22); c.fillRect(27, 27, 10, 10); for (const p of [25, 32, 39]) { line(c, [[p, 21], [p, 14]]); line(c, [[p, 43], [p, 50]]); line(c, [[21, p], [14, p]]); line(c, [[43, p], [50, p]]); } },
-  paddleprompt(c) { c.lineWidth = 4; line(c, [[42, 14], [27, 41]]); c.beginPath(); c.ellipse(24, 45, 5, 9, 0.5, 0, 7); c.fill(); line(c, [[38, 12], [46, 16]]); },
-  "science-qa"(c) { for (const t of [0, 1.05, 2.1]) ring(c, 32, 32, 19, 7, t); c.beginPath(); c.arc(32, 32, 3.5, 0, 7); c.fill(); },
+const KINDS: Partial<Record<Place["kind"], Draw>> = {
   board(c) { for (let i = 0; i < 9; i++) c.fillRect(17 + (i % 3) * 11, 17 + Math.floor(i / 3) * 11, 8, 8); },
   experience(c) { c.strokeRect(15, 24, 34, 22); line(c, [[25, 24], [25, 17], [39, 17], [39, 24]]); line(c, [[15, 34], [49, 34]]); c.fillRect(29, 31, 6, 7); },
+  about(c) { c.beginPath(); c.arc(32, 24, 8, 0, 7); c.fill(); c.beginPath(); c.arc(32, 50, 15, Math.PI, 0); c.fill(); },
+  education(c) { c.beginPath(); c.moveTo(12, 27); c.lineTo(32, 18); c.lineTo(52, 27); c.lineTo(32, 36); c.fill(); line(c, [[21, 33], [21, 42], [32, 47], [43, 42], [43, 33]]); line(c, [[49, 29], [49, 42]]); },
+  contact(c) { c.strokeRect(15, 21, 34, 23); line(c, [[16, 23], [32, 35], [48, 23]]); },
+  ride(c) { c.beginPath(); c.moveTo(13, 22); c.lineTo(51, 22); c.lineTo(51, 28); c.arc(51, 32, 4, -Math.PI / 2, Math.PI / 2, true); c.lineTo(51, 42); c.lineTo(13, 42); c.lineTo(13, 36); c.arc(13, 32, 4, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.stroke(); c.setLineDash([3, 3]); line(c, [[39, 23], [39, 41]]); c.setLineDash([]); c.fillRect(20, 28, 13, 3); c.fillRect(20, 34, 9, 3); },
+  train(c) { c.lineWidth = 3.5; c.beginPath(); c.roundRect(20, 14, 24, 29, 6); c.stroke(); c.fillRect(24, 20, 16, 9); c.fillRect(24, 35, 4, 4); c.fillRect(36, 35, 4, 4); line(c, [[25, 44], [20, 51]]); line(c, [[39, 44], [44, 51]]); },
 };
+const question: Draw = (c) => { c.lineWidth = 7; c.lineCap = "round"; line(c, [[23, 25], [25, 18], [32, 15], [39, 18], [41, 25], [36, 31], [32, 35], [32, 39]]); c.beginPath(); c.arc(32, 49, 4.4, 0, 7); c.fill(); };
+const star: Draw = (c) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283 - 1.571, r = i % 2 ? 8.6 : 20; c.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } c.closePath(); c.fill(); };
 
-/** Floating signs that mark every place you can open. */
+const disc = (draw: Draw, back: string, rim: string, ink: string) => canvasTexture(64, 64, (c) => {
+  c.fillStyle = back;
+  c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill();
+  c.strokeStyle = rim; c.lineWidth = 2;
+  ring(c, 32, 32, 30);
+  c.strokeStyle = c.fillStyle = ink; c.lineWidth = 3; c.lineJoin = "round";
+  draw(c);
+});
+
+/** How close you have to be before a hidden thing gives itself away. */
+const HINT = 13;
+
+/** Floating signs that mark every place you can open. Easter eggs show a gold question mark once you're near, and a star when you've found them. */
 export function icons(scene: THREE.Scene, lamps: { value: number }) {
-  const geo = new THREE.PlaneGeometry(1.7, 1.7);
-  const all = PLACES.map(({ id, icon }, i) => {
-    const map = canvasTexture(64, 64, (c) => {
-      c.fillStyle = "rgba(30,104,126,.88)";
-      c.beginPath(); c.arc(32, 32, 30, 0, 7); c.fill();
-      c.strokeStyle = "rgba(140,240,250,.9)"; c.lineWidth = 2;
-      ring(c, 32, 32, 30);
-      c.strokeStyle = c.fillStyle = "#c9fbff"; c.lineWidth = 3; c.lineJoin = "round";
-      ICONS[id](c);
-    });
-    const m = new THREE.Mesh(geo, glow(lamps, 0xffffff, { map, transparent: true, alphaTest: 0.3 }));
-    // Square on to the fixed camera.
-    m.rotation.set(-(35 * Math.PI) / 180, Math.PI / 4, 0, "YXZ");
+  const geo = new THREE.PlaneGeometry(1.7, 1.7), small = new THREE.PlaneGeometry(1.15, 1.15);
+  const unknown = disc(question, "rgba(176,92,24,.94)", "#ffe2a0", "#fff3d2"), known = disc(star, "rgba(255,196,74,.96)", "#fff3d2", "#8a3f14");
+  const all = PLACES.map(({ id, kind, icon, spot, egg }, i) => {
+    const map = egg ? unknown : disc(KINDS[kind]!, "rgba(30,104,126,.88)", "rgba(140,240,250,.9)", "#c9fbff");
+    const mat = glow(ALWAYS, 0xffffff, { map, transparent: true, alphaTest: 0.3 }), m = new THREE.Mesh(kind === "train" || kind === "ride" ? small : geo, mat);
+    // Never cleared away for the visitor to be seen, as walls are.
+    mat.userData.solid = true;
+    // Square on to the camera, whichever view it's in.
+    m.onBeforeRender = (_r, _s, camera) => { m.quaternion.copy(camera.quaternion); };
     m.position.set(icon.x, icon.y, icon.z);
     scene.add(m);
-    return { m, y: icon.y, phase: i * 1.3 };
+    return { id, m, mat, spot, egg, ride: kind === "ride", y: icon.y, phase: i * 1.3, size: egg ? 0 : 1 };
   });
-  return (t: number) => { for (const { m, y, phase } of all) m.position.y = y + Math.sin(t * 1.6 + phase) * 0.1; };
+
+  // A puff of confetti for each discovery.
+  const N = 44, rnd = seeded(7), bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.13, 0.13, 0.05), glow(lamps, 0xffffff), N), o = new THREE.Object3D();
+  const throws = Array.from({ length: N }, (_, i) => { bits.setColorAt(i, new THREE.Color([0xffd35c, 0xff8a5c, 0x8df3ff, 0xfff3d2][i % 4])); return { a: rnd() * 6.283, out: 0.8 + rnd() * 2.6, up: 4 + rnd() * 3.4, spin: rnd() * 9 }; });
+  bits.frustumCulled = false;
+  bits.visible = false;
+  scene.add(bits);
+  let burst = 9;
+  const shot = { id: "", on: 0, size: 1 };
+  return {
+    /** The tickets over the rides are out of the way while the visitor is on one. */
+    aboard: false,
+    /** While the camera shows off one place, its icon keeps a sensible size on screen and the rest make way. `on` runs from 0 to 1. */
+    frame(id: string, on: number, size: number) { Object.assign(shot, { id, on, size }); },
+    update(t: number, dt: number, visitor: Vec) {
+      for (const p of all) {
+        p.m.position.y = p.y + Math.sin(t * 1.6 + p.phase) * 0.1;
+        const by = p.id === shot.id ? 1 + (shot.size - 1) * shot.on : 1 - shot.on;
+        const want = p.egg ? Number(Math.hypot(visitor.x - p.spot.x, visitor.z - p.spot.z) < HINT) : Number(!(p.ride && this.aboard));
+        p.size += (want - p.size) * (1 - Math.exp(-9 * dt));
+        p.m.visible = p.size * by > 0.02;
+        p.m.scale.setScalar(Math.max(0.01, p.size * by));
+      }
+      if (burst > 1.8) { bits.visible = false; return; }
+      burst += dt;
+      throws.forEach(({ a, out, up, spin }, i) => {
+        o.position.set(Math.cos(a) * out * burst, up * burst - 4.6 * burst * burst, Math.sin(a) * out * burst);
+        o.rotation.set(spin * burst, a, spin * burst * 0.7);
+        o.scale.setScalar(Math.max(0.01, 1.2 - burst / 1.6));
+        o.updateMatrix();
+        bits.setMatrixAt(i, o.matrix);
+      });
+      bits.instanceMatrix.needsUpdate = true;
+    },
+    /** Gives these the star of something already found. */
+    mark(ids: string[]) { for (const p of all) if (p.egg && ids.includes(p.id)) p.mat.map = known; },
+    cheer(id: string) {
+      const p = all.find((q) => q.id === id);
+      if (!p) return;
+      bits.position.copy(p.m.position);
+      bits.visible = true;
+      burst = 0;
+    },
+  };
 }

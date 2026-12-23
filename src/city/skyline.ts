@@ -1,8 +1,13 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { DOME, GARDEN, HARBOUR, atSea, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, STREET } from "./layout";
+import { SIDES, facing } from "./facing";
+import { LOOP } from "./rail";
 import { Kit, canvasTexture, glow, seeded, toon } from "./toon";
 
+/** Corners in one box, as the kit stores it. */
+const BOX = 36;
 type Lamps = { value: number };
 type Tier = { w: number; from: number; to: number; round?: boolean; taper?: number };
 
@@ -32,6 +37,28 @@ const SHAPES: Tier[][] = [
   [{ w: 1.06, from: 0, to: -1 }, { w: 1, from: -1, to: -60 }, { w: 0.34, from: 0.9, to: 0 }],
 ];
 
+/** True when a tower rising above walking height at this spot would stand in a district, or between it and a camera on this side. */
+function inTheWay(x: number, z: number, [sx, sz]: [number, number]) {
+  const reach = 17;
+  const rects = [PARK, QUARTER, STATION, PIER, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET, LOOP, ...[GARDEN, MARKET, SIGNAL, { ...DOME, r: 9 }].map((c) => ({ x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r }))];
+  return rects.some((r) => x > r.x0 - (sx < 0 ? reach : 5) && x < r.x1 + (sx > 0 ? reach : 5) && z > r.z0 - (sz < 0 ? reach : 5) && z < r.z1 + (sz > 0 ? reach : 5));
+}
+
+/** Lets each tower stand at a different height for each camera angle, gliding between them as the view turns. */
+function rising<M extends THREE.Material>(m: M) {
+  const before = m.onBeforeCompile, key = `${m.customProgramCacheKey()} rising`;
+  m.onBeforeCompile = (s, r) => {
+    before.call(m, s, r);
+    s.uniforms.facing = facing;
+    s.vertexShader = "attribute vec4 rise; uniform vec4 facing;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += dot(rise, facing);");
+  };
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+
+/** Under a deck, where nobody would ever see it. */
+const hidden = (x: number, z: number) => [PARK, QUARTER, STATION, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET].some((r) => x > r.x0 + 1 && x < r.x1 - 1 && z > r.z0 + 1 && z < r.z1 - 1);
+
 export function skyline(lamps: Lamps) {
   const rnd = seeded(11), group = new THREE.Group();
   const windows = canvasTexture(128, 256, (c) => {
@@ -47,26 +74,33 @@ export function skyline(lamps: Lamps) {
     }
   });
   windows.wrapS = windows.wrapT = THREE.RepeatWrapping;
-  const mat = toon({ emissive: 0xffffff, emissiveMap: windows });
-  mat.onBeforeCompile = (s) => {
-    s.uniforms.lamps = lamps;
-    s.fragmentShader = "uniform float lamps;\n" + s.fragmentShader.replace(
-      "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lamps * .95;");
+  const facade = () => {
+    const m = toon({ emissive: 0xffffff, emissiveMap: windows });
+    m.onBeforeCompile = (s) => {
+      s.uniforms.lamps = lamps;
+      s.fragmentShader = "uniform float lamps;\n" + s.fragmentShader.replace(
+        "#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lamps * .95;");
+    };
+    return m;
   };
+  const mat = facade(), near = rising(facade());
 
   const colors = [0x6d4f5c, 0x5b4657, 0x7c5658, 0x4d4456, 0x85615a];
-  const spots: { x: number; z: number; w: number; top: number; kind: number; c: number }[] = [];
-  for (let gx = -14; gx <= 15; gx++) for (let gz = -18; gz <= 9; gz++) {
+  const spots: { x: number; z: number; w: number; top: number; rise: number[]; kind: number; c: number }[] = [];
+  for (let gx = -23; gx <= 27; gx++) for (let gz = -29; gz <= 14; gz++) {
     if (rnd() < 0.16) continue;
     const x = gx * 7.5 + (rnd() - 0.5) * 3.4, z = gz * 7.5 + (rnd() - 0.5) * 3.4;
-    // Towers beyond the walkways may rise past them; those in front stay low so they never block the view.
-    const beyond = x < -27 || z < -84;
-    spots.push({ x, z, w: 3 + rnd() * 2.8, top: beyond && rnd() > 0.75 ? rnd() * 12 : -9 - rnd() * 22, kind: Math.floor(rnd() * 4), c: colors[Math.floor(rnd() * 5)] });
+    // Towers beyond the walkways may rise past them; those in front stay low so they never block the view. Which is which depends on the camera angle.
+    const w = 3 + rnd() * 2.8, tall = rnd() > 0.75, roll = rnd();
+    if (Math.hypot(x - SPIRE.x, z - SPIRE.z) < 8 || hidden(x, z) || atSea({ x, z })) continue;
+    const tops = SIDES.map((side) => (tall && !inTheWay(x, z, side) ? roll * 12 : -9 - roll * 22));
+    spots.push({ x, z, w, top: tops[0], rise: tops.map((t) => t - tops[0]), kind: Math.floor(rnd() * 4), c: colors[Math.floor(rnd() * 5)] });
   }
   const m = new THREE.Matrix4(), col = new THREE.Color();
   SHAPES.forEach((shape, kind) => {
-    const list = spots.filter((s) => s.kind === kind);
-    const mesh = new THREE.InstancedMesh(tower(shape, 4.4), mat, list.length);
+    const list = spots.filter((s) => s.kind === kind), body = tower(shape, 4.4);
+    body.setAttribute("rise", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((s) => s.rise)), 4));
+    const mesh = new THREE.InstancedMesh(body, near, list.length);
     list.forEach((s, i) => {
       mesh.setMatrixAt(i, m.makeScale(s.w, 1, s.w).setPosition(s.x, s.top, s.z));
       mesh.setColorAt(i, col.set(s.c));
@@ -74,26 +108,54 @@ export function skyline(lamps: Lamps) {
     group.add(mesh);
   });
 
-  // Tall glowing signs on the two sides you can see.
-  const signs = new Kit(), tints = [0xff6d52, 0xff9345, 0x55e0bd, 0xff7f63, 0x4fc9d8];
+  // Bigger towers all the way out, only for the lower view.
+  const far = new THREE.Group(), more = seeded(47);
+  const outer: Omit<(typeof spots)[number], "rise">[] = [];
+  for (let x = -440; x <= 470; x += 17) for (let z = -470; z <= 370; z += 17) {
+    const beside = x > -180 && x < 212 && z > -226 && z < 112, w = 6 + more() * 6, up = more(), kind = Math.floor(more() * 4), c = colors[Math.floor(more() * 5)];
+    const at = { x: x + (more() - 0.5) * 9, z: z + (more() - 0.5) * 9 };
+    if (beside || more() < 0.2 || atSea(at)) continue;
+    outer.push({ ...at, w, top: up > 0.9 ? 8 + more() * 24 : -34 + up * 40, kind, c });
+  }
+  SHAPES.forEach((shape, kind) => {
+    const list = outer.filter((s) => s.kind === kind), mesh = new THREE.InstancedMesh(tower(shape, 9), mat, list.length);
+    list.forEach((s, i) => {
+      mesh.setMatrixAt(i, m.makeScale(s.w, 1.4, s.w).setPosition(s.x, s.top, s.z));
+      mesh.setColorAt(i, col.set(s.c));
+    });
+    far.add(mesh);
+  });
+  far.visible = false;
+  group.add(far);
+
+  // Tall glowing signs, which go up and down with their tower.
+  const signs = new Kit(), rise: number[] = [], tints = [0xff6d52, 0xff9345, 0x55e0bd, 0xff7f63, 0x4fc9d8];
   for (const s of spots) {
     if (s.kind === 1 || rnd() > 0.34) continue;
     const h = 4 + rnd() * 8, w = 0.9 + rnd() * 1.1, y = s.top - 14.8 - h / 2 - rnd() * 3, out = s.w / 2 + 0.08, side = rnd() > 0.5, c = tints[Math.floor(rnd() * 5)];
     const shift = (rnd() - 0.5) * s.w * 0.4;
-    signs.box(side ? 0.1 : w, h, side ? w : 0.1, c, { at: side ? [s.x + out, y, s.z + shift] : [s.x + shift, y, s.z + out] });
-    signs.box(side ? 0.14 : w * 0.5, h * 0.05, side ? w * 0.5 : 0.14, 0xfff0d0, { at: side ? [s.x + out, y + h * 0.3, s.z + shift] : [s.x + shift, y + h * 0.3, s.z + out] });
+    // One on the front and one on the back, so there's something to see from every angle.
+    for (const o of [out, -out]) {
+      signs.box(side ? 0.1 : w, h, side ? w : 0.1, c, { at: side ? [s.x + o, y, s.z + shift] : [s.x + shift, y, s.z + o] });
+      signs.box(side ? 0.14 : w * 0.5, h * 0.05, side ? w * 0.5 : 0.14, 0xfff0d0, { at: side ? [s.x + o, y + h * 0.3, s.z + shift] : [s.x + shift, y + h * 0.3, s.z + o] });
+    }
+    for (let i = 0; i < 4 * BOX; i++) rise.push(...s.rise);
   }
-  group.add(new THREE.Mesh(signs.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
-  return group;
+  const boards = signs.geometry();
+  boards.setAttribute("rise", new THREE.Float32BufferAttribute(rise, 4));
+  group.add(new THREE.Mesh(boards, rising(glow(lamps, 0xffffff, { vertexColors: true }))));
+  return { group, far };
 }
 
 export function traffic(lamps: Lamps) {
-  const rnd = seeded(23), group = new THREE.Group(), LOOP = 150;
+  const rnd = seeded(23), group = new THREE.Group(), LONG = 400;
   const paint = [0xd9583c, 0x4f8a86, 0xe8dcc8, 0x6f6480, 0xe0a03c];
-  const lanes = [{ x: true, at: 17, y: -5 }, { x: true, at: 21, y: -9 }, { x: false, at: 18, y: -6 }, { x: false, at: -19, y: -5 }, { x: false, at: 23, y: -11 }, { x: false, at: -25, y: -10 }];
-  const cars = Array.from({ length: 54 }, (_, i) => {
+  // Every lane keeps to a gap between the districts.
+  const lanes = [{ x: true, at: 17, y: -6 }, { x: true, at: 20, y: -10 }, { x: true, at: -13, y: -11 }, { x: true, at: -95, y: -6 }, { x: true, at: -92.4, y: -10 }, { x: false, at: 14.9, y: -7 }, { x: false, at: -18.6, y: -5 }, { x: false, at: 24, y: -11 }, { x: false, at: -21.4, y: -10 }, { x: false, at: 99.6, y: -6 }],
+    each = 13;
+  const cars = Array.from({ length: lanes.length * each }, (_, i) => {
     const lane = lanes[i % lanes.length];
-    return { ...lane, at2: lane.at + (rnd() - 0.5), y: lane.y + (rnd() - 0.5) * 0.6, s: (Math.floor(i / lanes.length) + rnd() * 0.6) * (LOOP / 9), v: (i % 2 ? 1 : -1) * (7 + (i % lanes.length)) };
+    return { ...lane, at2: lane.at + (rnd() - 0.5), y: lane.y + (rnd() - 0.5) * 0.6, s: (Math.floor(i / lanes.length) + rnd() * 0.6) * (LONG / each), v: (i % 2 ? 1 : -1) * (7 + (i % 7)) };
   });
   const box = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 2, r);
   const shape = new Kit().add(box(2.7, 0.42, 1.25, 0.18), 0xffffff).add(box(1.35, 0.42, 0.98, 0.17), 0x3b4356, { at: [-0.12, 0.34, 0] })
@@ -109,9 +171,9 @@ export function traffic(lamps: Lamps) {
   group.add(body, lights);
   const update = (dt: number) => {
     cars.forEach((car, i) => {
-      car.s = (car.s + car.v * dt + LOOP) % LOOP;
-      const p = car.s - 100;
-      d.position.set(car.x ? p + 25 : car.at2, car.y, car.x ? car.at2 : p);
+      car.s = (car.s + car.v * dt + LONG) % LONG;
+      const p = car.s - 210;
+      d.position.set(car.x ? p + 35 : car.at2, car.y, car.x ? car.at2 : p);
       d.rotation.y = car.x ? (car.v > 0 ? 0 : Math.PI) : car.v > 0 ? -Math.PI / 2 : Math.PI / 2;
       d.updateMatrix();
       body.setMatrixAt(i, d.matrix);

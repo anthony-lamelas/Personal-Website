@@ -1,102 +1,202 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, ExternalLink, FileText, Github } from "lucide-react";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { experience } from "@/data/experience";
+import * as Dialog from "@radix-ui/react-dialog";
+import { contactLinks } from "@/data/contact";
+import { achievements, education, experience, type TimelineEntry } from "@/data/experience";
 import { projects, type Project } from "@/data/projects";
 import { imageFit, isPaper } from "@/lib/projectMedia";
-import type { Place } from "./layout";
+import { EGGS, type Place } from "./layout";
+import { STOPS, type StopId } from "./rail";
+import "./city.css";
 
-const action = "inline-flex items-center gap-2 rounded-lg border border-copper-400/40 px-4 py-2 text-sm font-semibold text-copper-300 transition-colors hover:border-copper-500 hover:bg-copper-500 hover:text-ink";
-
-const ProjectView = ({ project: p }: { project: Project }) => (
-  <>
-    <img src={p.image} alt="" className={`aspect-video w-full rounded-lg ${imageFit(p)}`} />
-    <div>
-      <SheetTitle className="font-display text-3xl font-bold text-cream">{p.title}</SheetTitle>
-      <p className="mt-1 text-sm text-copper-300">{p.role}</p>
-    </div>
-    <SheetDescription className="text-base text-sand-300">{p.description}</SheetDescription>
-    <ul className="list-disc space-y-1.5 pl-5 text-sand-300 marker:text-copper-400">
-      {p.features.map((f) => <li key={f}>{f}</li>)}
-    </ul>
-    <ul className="flex flex-wrap gap-2" aria-label="Technologies">
-      {p.technologies.map((t) => <li key={t} className="rounded-full bg-copper-500/10 px-3 py-1 text-xs text-copper-300">{t}</li>)}
-    </ul>
-    <div className="flex flex-wrap gap-3">
-      {p.demo && (
-        <a href={p.demo} target="_blank" rel="noopener noreferrer" className={action}>
-          {isPaper(p.demo) ? <><FileText size={16} aria-hidden="true" />Paper</> : <><ExternalLink size={16} aria-hidden="true" />Live site</>}
-        </a>
-      )}
-      {p.github && <a href={p.github} target="_blank" rel="noopener noreferrer" className={action}><Github size={16} aria-hidden="true" />Code</a>}
-      <Link to={`/projects/${p.id}`} className={action}>Full page<ArrowUpRight size={16} aria-hidden="true" /></Link>
-    </div>
-  </>
-);
-
-const Board = () => {
-  const [id, setId] = useState<string | null>(null);
-  const picked = projects.find((p) => p.id === id);
-  if (picked) {
-    return (
-      <>
-        <button type="button" autoFocus onClick={() => setId(null)} className="inline-flex items-center gap-2 self-start text-sm text-copper-300 hover:text-copper-400">
-          <ArrowLeft size={16} aria-hidden="true" />All projects
-        </button>
-        <ProjectView project={picked} />
-      </>
-    );
-  }
+/** A picture redrawn at the city's pixel size. `w` and `h` count big pixels; `dot` is how large each one is. */
+const PixelPicture = ({ src, w, h, dot = 3, whole = false, paper = false, alt = "", fluid = false }: { src: string; w: number; h: number; dot?: number; whole?: boolean; paper?: boolean; alt?: string; fluid?: boolean }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const image = new Image();
+    let live = true;
+    image.onload = () => {
+      const c = ref.current?.getContext("2d");
+      if (!live || !c) return;
+      c.fillStyle = paper ? "#fff" : "#241820";
+      c.fillRect(0, 0, w, h);
+      c.imageSmoothingQuality = "high";
+      const k = (whole ? Math.min : Math.max)(w / image.naturalWidth, h / image.naturalHeight);
+      const iw = image.naturalWidth * k, ih = image.naturalHeight * k;
+      c.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    };
+    image.src = src;
+    return () => { live = false; };
+  }, [src, w, h, whole, paper]);
   return (
-    <>
-      <SheetTitle className="font-display text-3xl font-bold text-cream">All projects</SheetTitle>
-      <SheetDescription className="text-sand-300">{projects.length} projects. Pick one to read about it.</SheetDescription>
-      <ul className="divide-y divide-white/10">
-        {projects.map((p) => (
-          <li key={p.id}>
-            <button type="button" onClick={() => setId(p.id)} className="group flex w-full items-center gap-4 py-3 text-left">
-              <img src={p.image} alt="" loading="lazy" className={`h-14 w-24 shrink-0 rounded ${imageFit(p)}`} />
-              <span>
-                <span className="block font-semibold text-cream group-hover:text-copper-300">{p.title}</span>
-                <span className="block text-sm text-sand-400">{p.technologies.slice(0, 3).join(", ")}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
+    <canvas ref={ref} width={w} height={h} className="sign-picture shrink-0" style={fluid ? { width: "calc(100% - 8px)" } : { width: w * dot, height: h * dot }}
+      {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })} />
+  );
+};
+const fit = (p: Project) => ({ whole: imageFit(p).includes("contain"), paper: imageFit(p).includes("white") });
+
+/** The lamp-lit signboard every place opens onto. */
+const Sign = ({ title, about, onBack, actions, children }: { title: string; about?: string; onBack?: () => void; actions?: ReactNode; children?: ReactNode }) => {
+  // The words take the keyboard, so the arrow keys scroll them straight away.
+  const words = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!words.current?.contains(document.activeElement)) words.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+  <div className="sign-board">
+    <div className="sign-stone">
+      <div className="sign-face">
+        <div className="sign-plate">
+          <Dialog.Title className={title.length > 24 ? "sign-long" : undefined}>{title}</Dialog.Title>
+          <div className="flex shrink-0 gap-2">
+            {onBack && <button type="button" className="key" onClick={onBack}>Back</button>}
+            <Dialog.Close className="key" aria-label="Close">
+              <span className="[@media(pointer:coarse)]:hidden">Esc</span><span className="hidden [@media(pointer:coarse)]:inline">Close</span>
+            </Dialog.Close>
+          </div>
+        </div>
+        <div className="sign-tiles" />
+        <div className="sign-body" ref={words} tabIndex={0} role="group" aria-label={title}>
+          <Dialog.Description className={about ? "sign-lead" : "sr-only"}>{about ?? title}</Dialog.Description>
+          {children}
+        </div>
+        {actions && <div className="sign-actions">{actions}</div>}
+      </div>
+    </div>
+  </div>
   );
 };
 
-const Experience = () => (
+const Bullets = ({ list }: { list: string[] }) => <ul className="sign-list">{list.map((x) => <li key={x}>{x}</li>)}</ul>;
+
+const Entries = ({ list }: { list: TimelineEntry[] }) => (
   <>
-    <SheetTitle className="font-display text-3xl font-bold text-cream">Experience</SheetTitle>
-    <SheetDescription className="sr-only">Anthony's work and research history</SheetDescription>
-    {experience.map((e) => (
-      <section key={e.title} className="border-t border-white/10 pt-5">
-        <h3 className="text-xl font-semibold text-cream">{e.title}</h3>
-        <p className="mb-2 text-sm text-copper-300">{e.subtitle}</p>
-        {e.note && <p className="mb-2 text-sand-300">{e.note}</p>}
-        <ul className="list-disc space-y-1.5 pl-5 text-sand-300 marker:text-copper-400">
-          {e.bullets.map((b) => <li key={b}>{b}</li>)}
-        </ul>
+    {list.map((e) => (
+      <section key={e.title} className="sign-entry">
+        <h3>{e.title}</h3>
+        <p className="sign-note">{e.subtitle}</p>
+        {e.note && <p>{e.note}</p>}
+        <Bullets list={e.bullets} />
       </section>
     ))}
   </>
 );
 
-/** Slides in with the real content for whichever place the visitor opened. */
-const PlacePanel = ({ place, onClose }: { place: Place | null; onClose: () => void }) => {
-  const project = place?.kind === "project" ? projects.find((p) => p.id === place.id) : undefined;
+const ProjectSign = ({ project: p, onBack }: { project: Project; onBack?: () => void }) => (
+  <Sign key={p.id} title={p.title} about={p.shortDescription} onBack={onBack} actions={<>
+    {p.demo && <a href={p.demo} target="_blank" rel="noopener noreferrer" className="sign-button main">{isPaper(p.demo) ? "Paper" : "Live site"}</a>}
+    {p.github && <a href={p.github} target="_blank" rel="noopener noreferrer" className="sign-button teal">Code</a>}
+    <Link to={`/projects/${p.id}`} target="_blank" rel="noopener noreferrer" className="sign-button">Full page</Link>
+  </>}>
+    <div className="-order-1"><PixelPicture src={p.image} w={184} h={52} fluid {...fit(p)} /></div>
+    <p className="sign-note">{p.role}</p>
+    <Bullets list={p.features} />
+    <ul className="sign-tags" aria-label="Technologies">{p.technologies.map((t) => <li key={t}>{t}</li>)}</ul>
+  </Sign>
+);
+
+const Board = () => {
+  const [id, setId] = useState<string | null>(null);
+  const [last, setLast] = useState<string | null>(null);
+  const picked = projects.find((p) => p.id === id);
+  if (picked) return <ProjectSign project={picked} onBack={() => { setLast(id); setId(null); }} />;
   return (
-    <Sheet open={!!place} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-5 overflow-y-auto border-white/10 bg-[#241820] p-6 pt-12 sm:max-w-lg">
-        {project && <ProjectView project={project} />}
-        {place?.kind === "board" && <Board />}
-        {place?.kind === "experience" && <Experience />}
-      </SheetContent>
-    </Sheet>
+    <Sign key="all" title="All projects" about={`${projects.length} projects. Pick one to read about it.`}>
+      <ul className="sign-rows">
+        {projects.map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => setId(p.id)} autoFocus={p.id === last} className="sign-row">
+              <PixelPicture src={p.image} w={32} h={20} {...fit(p)} />
+              <span><b>{p.title}</b><small>{p.technologies.slice(0, 3).join(", ")}</small></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sign>
+  );
+};
+
+const About = () => (
+  <Sign title="About me" actions={<Link to="/about" target="_blank" rel="noopener noreferrer" className="sign-button">Full page</Link>}>
+    <div className="flex items-center gap-5">
+      <PixelPicture src="/images/anthony-pixel.png" alt="Pixel portrait of Anthony Lamelas" w={40} h={40} />
+      <p className="sign-lead">I build AI agents, machine learning systems, and full-stack software.</p>
+    </div>
+    <h3>Achievements</h3>
+    <Entries list={achievements} />
+  </Sign>
+);
+
+const Contact = () => (
+  <Sign title="Contact" about="Reach out about opportunities, questions, or just to say hello.">
+    <ul className="sign-rows">
+      {contactLinks.map(({ name, handle, href }) => (
+        <li key={name}>
+          <a href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="sign-row">
+            <span className="min-w-0"><b>{name}</b><small>{handle}</small></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Sign>
+);
+
+const Train = ({ here, onTravel }: { here: string; onTravel: (id: StopId) => void }) => (
+  <Sign title="Where to?" about={`You're at ${STOPS.find((s) => s.id === here)?.name}. Pick a stop and wait here for your train.`}>
+    <ul className="sign-rows">
+      {STOPS.filter((s) => s.id !== here).map((s) => (
+        <li key={s.id}>
+          <button type="button" onClick={() => onTravel(s.id)} className="sign-row"><span><b>{s.name}</b><small>{s.about}</small></span></button>
+        </li>
+      ))}
+    </ul>
+  </Sign>
+);
+
+/** What each easter egg says when you find it. */
+const LINES: Record<string, { title: string; line: string }> = {
+  box: { title: "A cardboard box", line: "What's in the box?" },
+  yoda: { title: "Master Yoda", line: "Do or do not. There is no try." },
+  packers: { title: "The frozen tundra", line: "Go Pack Go!" },
+  heat: { title: "The Heat court", line: "Let's go Heat!" },
+  merry: { title: "The Going Merry", line: "I'm gonna be King of the Pirates!" },
+  dragon: { title: "The dragon", line: "Dracarys." },
+};
+
+const Words = ({ place, onTravel }: { place: Place; onTravel: (id: StopId) => void }) => {
+  switch (place.kind) {
+    case "board": return <Board />;
+    case "experience": return <Sign title="Experience"><Entries list={experience} /></Sign>;
+    case "about": return <About />;
+    case "education": return <Sign title="Education"><Entries list={education} /></Sign>;
+    case "contact": return <Contact />;
+    case "belen": return (
+      <Sign title="Belen volleyball court" about="Navy and gold, for my high school. The ball is there to be kicked around.">
+        <Entries list={education.filter((e) => e.title.startsWith("Belen"))} />
+      </Sign>
+    );
+    case "box": case "egg": return <Sign title={LINES[place.id].title}><p className="sign-line">{LINES[place.id].line}</p></Sign>;
+    case "train": return <Train here={place.id} onTravel={onTravel} />;
+  }
+};
+
+/** Raises a signboard with the real content for whichever place the visitor opened. */
+const PlacePanel = ({ place, found, onClose, onTravel }: { place: Place | null; found: number; onClose: () => void; onTravel: (id: StopId) => void }) => {
+  // The words stay up while the sign sinks away.
+  const [shown, setShown] = useState(place);
+  if (place && place !== shown) setShown(place);
+  return (
+    <Dialog.Root open={!!place} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40" />
+        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" ? "sign-short" : ""} ${shown?.egg ? "sign-egg" : ""}`}>
+          <div className="sign-lamps" aria-hidden="true"><i /><i /></div>
+          {shown?.egg && <p className="sign-found"><i aria-hidden="true" />Easter egg found: {found} of {EGGS.length}</p>}
+          {shown && <Words key={shown.id} place={shown} onTravel={onTravel} />}
+          <div className="sign-posts" aria-hidden="true"><i /><i /></div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 };
 
