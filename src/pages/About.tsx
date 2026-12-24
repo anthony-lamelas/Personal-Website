@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import Reveal from "@/components/Reveal";
+import { aboutMe } from "@/data/about";
 import { achievements, education, experience, type TimelineEntry } from "@/data/experience";
 
 /** Animated vertical timeline used for Experience / Education / Achievements. */
@@ -67,7 +68,7 @@ const About = () => {
             About Me
           </h1>
 
-          <div className="mb-8 flex justify-center">
+          <div className="flex justify-center">
             <div className="pixel-circle bg-[#ffb45c] p-2">
               <div className="pixel-circle h-72 w-72">
                 {/* 40 dots at 8px each, the size of the steps in the frame */}
@@ -79,15 +80,18 @@ const About = () => {
               </div>
             </div>
           </div>
-
-          <p className="mx-auto max-w-3xl text-xl text-sand-300">
-            Learn more about my journey, passions, and what drives me in the
-            world of computer science.
-          </p>
         </Reveal>
 
         {/* Main Content */}
         <div className="space-y-12">
+          <Reveal>
+            <section aria-label="My story" className="pixel-card">
+              <div className="space-y-5 p-5 text-lg text-sand-300 sm:p-8">
+                {aboutMe.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              </div>
+            </section>
+          </Reveal>
+
           {/* Experience */}
           <SectionCard icon={Briefcase} title="Experience">
             <Timeline entries={experience} />

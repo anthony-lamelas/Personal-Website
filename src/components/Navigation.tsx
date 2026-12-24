@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, Github, Linkedin } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
   const isActive = (path: string) => location.pathname === path;
@@ -17,22 +16,8 @@ const Navigation = () => {
     { path: "/contact", label: "Contact" },
   ];
 
-  // Blur + border the bar once the user scrolls past the hero fold
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
-    <nav
-      className={`fixed top-0 z-50 w-full ${
-        scrolled
-          ? "border-b-4 border-[#160d13] bg-[#33222d]"
-          : "border-b-4 border-transparent"
-      }`}
-    >
+    <nav className="fixed top-0 z-50 w-full border-b-4 border-[#160d13] bg-[#33222d]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <Link
