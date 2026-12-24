@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BRIDGES } from "./layout";
-import { letters } from "./letters";
+import { dotsWide, letters } from "./letters";
 import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TRIM, box, loft, pieces } from "./parts";
 import { CRUISE, DECK_Y, HURRY, LENGTH, LOOP, STOPS, STROLL, chase, railAt, shorter, type Stop } from "./rail";
 import { Kit } from "./toon";
@@ -84,9 +84,10 @@ function platform(k: Kit, lit: Kit, s: Stop) {
   put(k, 1.8, 0.1, 0.5, 0xa9764a, c - 1.5, DECK_Y + 0.5, back);
   for (const e of [-0.6, 0.6]) put(k, 0.12, 0.45, 0.4, TRIM, c - 1.5 + e, DECK_Y + 0.22, back);
   // Name board by the steps, turned to whichever face the camera sees.
-  const name = s.name.toUpperCase(), face = Math.max(outer, inner) + 0.02, w = name.length * 0.6 + 0.4;
-  put(k, w, 0.95, 0.12, 0x33222e, c, DECK_Y - 1.05 + 0.02, face);
-  letters(lit, name, ...at(c, DECK_Y - 1.03, face + 0.08), 0.1, 0xffe0a0, !alongX);
+  // Right under the platform's edge, on one line, as the track hides anything lower. A long name gets smaller letters.
+  const name = s.name.toUpperCase(), dot = Math.min(0.1, 9.4 / dotsWide(name)), face = Math.max(outer, inner) + 0.02;
+  put(k, dotsWide(name) * dot + 0.5, dot * 7 + 0.25, 0.12, 0x33222e, c, DECK_Y - 0.44, face);
+  letters(lit, name, ...at(c, DECK_Y - 0.44, face + 0.08), dot, 0xffe0a0, !alongX);
 }
 
 type Run = { s: number; v: number; rest: number; next: number };

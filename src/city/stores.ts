@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { LEAF, box } from "./parts";
 import { Kit, glow, painted } from "./toon";
 
-// What's on show in the windows of the High Street.
+// What's on show in the windows of Jay Street.
 const IRON = 0x2b272f, WOOD = 0x8a5a3a, LIGHTWOOD = 0xc08a58, Z = 35;
 const shade = (c: number, by: number) => new THREE.Color(c).multiplyScalar(by).getHex();
 export type Kits = { k: Kit; lit: Kit; room: Kit; glass: Kit };

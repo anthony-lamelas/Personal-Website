@@ -233,7 +233,7 @@ function shop(k: Kit, lit: Kit, x0: number, x1: number, z0: number, z1: number, 
   letters(lit, name, x, h - 0.5, z1 + 0.22, dot, tint);
 }
 
-/** The seafood restaurant at the far end: a glass drum under a wide blue saucer. */
+/** The Rusty Pelican, the seafood restaurant at the far end: a glass drum under a wide blue saucer. */
 function restaurant(k: Kit, lit: Kit, { x0, x1, z0, z1 }: Rect) {
   const x = (x0 + x1) / 2, z = (z0 + z1) / 2, d = z1 - z0, disc = (r1: number, r0: number, h: number, y: number, c: number) => k.add(new THREE.CylinderGeometry(r1, r0, h, 40), c, { at: [x, y, z], scale: [1, 1, 0.74] }), ring = (r: number, y: number, c: number) => lit.add(new THREE.CylinderGeometry(r, r, 0.12, 40, 1, true), c, { at: [x, y, z], scale: [1, 1, 0.74] });
   slab(k, [x0, x1, z0, z1], 0, 3.4, 1.6, 0x4d6470); slab(k, [x0 - 0.08, x1 + 0.08, z0 - 0.08, z1 + 0.08], 0, 0.5, 1.6, 0x3a3644);
@@ -241,10 +241,13 @@ function restaurant(k: Kit, lit: Kit, { x0, x1, z0, z1 }: Rect) {
   k.add(box(1.3, 2.5, 0.14, 0.06), 0x2b3a44, { at: [x, 1.25, z1 + 0.03] }); lit.box(1, 2.1, 0.06, 0xffe2ae, { at: [x, 1.2, z1 + 0.1] });
   for (let i = 0; i < 4; i++) lit.box(0.08, 1.8, 1.05, 0xffcf86, { at: [x1 + 0.02, 1.7, z + (i - 1.5) * ((d - 3.2) / 3)] });
   disc(8.4, 7.4, 0.5, 3.6, WHITE); ring(8.44, 3.72, CYAN); disc(5.4, 8, 1.1, 4.4, 0x4a78b8); disc(4.4, 4.6, 0.9, 5.3, 0xcfd3cc); disc(3.4, 4.9, 0.6, 6, 0x4a78b8); ring(4.86, 5.76, 0xffd59a);
-  k.add(box(5.4, 1.4, 0.2, 0.08), NAVY, { at: [x, 7.05, z + 1.6] }).bar([x - 2, 6.2, z + 1.5], [x - 2, 6.6, z + 1.5], 0.08, 0.08, STEEL, 5).bar([x + 2, 6.2, z + 1.5], [x + 2, 6.6, z + 1.5], 0.08, 0.08, STEEL, 5).bar([x, 6.2, z - 0.6], [x, 10.6, z - 0.6], 0.22, 0.03, STEEL, 6);
-  letters(lit, "PEARLS", x, 7.05, z + 1.74, 0.135, 0xd6f6ff);
-  // The pearl on its roof.
-  lit.add(new THREE.SphereGeometry(0.6, 14, 9), NEON, { at: [x + 3.4, 6.7, z + 0.4] });
+  k.add(box(6, 2.5, 0.2, 0.08), NAVY, { at: [x, 7.6, z + 1.6] }).bar([x - 2, 6.2, z + 1.5], [x - 2, 6.6, z + 1.5], 0.08, 0.08, STEEL, 5).bar([x + 2, 6.2, z + 1.5], [x + 2, 6.6, z + 1.5], 0.08, 0.08, STEEL, 5).bar([x, 6.2, z - 0.6], [x, 10.6, z - 0.6], 0.22, 0.03, STEEL, 6);
+  letters(lit, "RUSTY\nPELICAN", x, 7.6, z + 1.74, 0.13, 0xd6f6ff);
+  // The pelican on its roof, rust all over, with a fish-sized bill.
+  const px = x + 4.1, pz = z + 0.7, RUST = 0xb4562c;
+  k.add(new THREE.SphereGeometry(0.62, 14, 10), RUST, { at: [px, 7, pz], scale: [1.25, 0.85, 0.85] }).add(new THREE.SphereGeometry(0.5, 12, 8), 0x8a3f22, { at: [px - 0.22, 7.1, pz], scale: [1.4, 0.7, 1.35] }).bar([px + 0.55, 7.1, pz], [px + 0.72, 7.95, pz], 0.2, 0.15, RUST, 10).add(new THREE.SphereGeometry(0.27, 12, 8), 0xf0dcc0, { at: [px + 0.76, 8.05, pz] });
+  k.bar([px + 0.9, 8.02, pz], [px + 1.95, 7.7, pz], 0.11, 0.03, 0xe9a83c, 8).add(new THREE.SphereGeometry(0.3, 12, 8), 0xe9863c, { at: [px + 1.3, 7.76, pz], scale: [1.5, 0.75, 0.55], turn: [0, 0, -0.3] }).add(new THREE.SphereGeometry(0.05, 6, 5), NAVY, { at: [px + 0.86, 8.12, pz + 0.22] });
+  for (const s of [-1, 1]) k.bar([px, 6.1, pz + s * 0.2], [px, 6.6, pz + s * 0.2], 0.06, 0.06, 0xe9a83c, 6);
   PIER_TABLES.forEach((t, i) => {
     k.add(new THREE.CylinderGeometry(0.62, 0.55, 0.08, 16), PALE, { at: [t.x, 0.78, t.z] }).bar([t.x, 0, t.z], [t.x, 2.4, t.z], 0.1, 0.05, STEEL, 6).add(new THREE.CylinderGeometry(1.35, 1.25, 0.1, 18), [GOLD, 0x4a78b8, 0xd8372f][i % 3], { at: [t.x, 2.45, t.z] });
     for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.26, 0.16, 0.46, 10), 0x6d7086, { at: [t.x + s * 0.95, 0.23, t.z] });

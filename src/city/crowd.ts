@@ -40,7 +40,7 @@ export const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: numb
   { outfit: { top: 0xe0703c, legs: 0x3a4a55, shoes: 0x2a2429, hair: 0x2a1d1a, skin: 0xe0ab80, hat: 0xf2c230 }, route: [{ x: 33.4, z: -109 }, { x: 33.4, z: -128 }], pace: 1.4, height: 1 },
   { outfit: coat(0x2f6f86, 0x6b3b22, 0xd99a6c, { pack: 0xb8433f }), route: [{ x: 0, z: -131 }, { x: 44, z: -131 }], pace: 1.35, height: 0.98 },
   { outfit: coat(0xd9cdb8, 0x17120f, 0x8a5637, { pack: 0x3f7f96, bun: true }), route: [{ x: 50, z: -106 }, { x: 28, z: -101 }], pace: 1.3, height: 0.96 },
-  // High street. The two at the crossings stop the vans.
+  // Jay Street. The two at the crossings stop the vans.
   { outfit: coat(0xb8472f, 0x1d1716, 0xd99a6c, { bun: true }), route: [{ x: 31, z: 38.6 }, { x: 46, z: 38.6 }], pace: 1.2, height: 0.97 },
   { outfit: coat(0x4f6b4a, 0x241a18, 0xc98d63, { hat: 0x7a4a34 }), route: [{ x: 53.5, z: 39.5 }, { x: 94, z: 39.5 }], pace: 1.35, height: 1.03 },
   { outfit: { top: 0xe0ac38, legs: 0x35506a, shoes: 0xf4efe6, hair: 0x17120f, skin: 0x7a4a30 }, route: [{ x: 92, z: 39.2 }, { x: 60, z: 39.2 }], pace: 1.6, height: 1.04 },

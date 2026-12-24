@@ -7,7 +7,7 @@ import { Kit, canvasTexture, toon } from "./toon";
 
 export type Outfit = { top: number; legs: number; shoes: number; hair: number; skin: number; coat?: boolean; turtles?: boolean; bun?: boolean; pack?: number; scarf?: number; hat?: number; /** A hood pulled up. */ hood?: number; /** A cloth over the nose and mouth. */ mask?: number; /** Light worn round the neck and wrists. */ glow?: number; folk?: Folk; robe?: boolean };
 
-export const PLAYER: Outfit = { top: 0x24232c, legs: 0x2c5fa6, shoes: 0xf4efe6, hair: 0x35231d, skin: 0xe2a884, turtles: true };
+export const PLAYER: Outfit = { top: 0x24232c, legs: 0x2c5fa6, shoes: 0x1b1a1f, hair: 0x35231d, skin: 0xe2a884, turtles: true };
 
 const HIP = 0.86, THIGH = 0.42, SHIN = 0.38;
 
@@ -41,6 +41,21 @@ function pizzaPatch() {
   t.generateMipmaps = false;
   t.minFilter = t.magFilter = THREE.NearestFilter;
   return t;
+}
+
+/** Low black leather trainers with white stripes crossing on each side, and a thin white sole. */
+function sneaker(k: Kit, black: number) {
+  const WHITE = 0xf6f3ec, SUEDE = 0x2c2a31;
+  k.add(new RoundedBoxGeometry(0.156, 0.1, 0.37, 2, 0.045), black, { at: [0, 0.018, 0.09] });
+  k.add(new RoundedBoxGeometry(0.152, 0.062, 0.07, 2, 0.03), SUEDE, { at: [0, 0.004, 0.246] });
+  k.add(new RoundedBoxGeometry(0.163, 0.02, 0.378, 1, 0.009), WHITE, { at: [0, -0.026, 0.09] }).add(new RoundedBoxGeometry(0.166, 0.018, 0.382, 1, 0.007), 0x121115, { at: [0, -0.043, 0.09] });
+  for (const s of [-1, 1]) {
+    // The long stripe sweeping forward from the heel, then the two that cross it and run up to the laces.
+    k.box(0.012, 0.022, 0.24, WHITE, { at: [s * 0.078, 0.026, 0.05], turn: [0.12, 0, 0] });
+    for (const z of [0.135, 0.195]) k.box(0.014, 0.085, 0.024, WHITE, { at: [s * 0.077, 0.018, z], turn: [0.45, 0, 0] }).box(0.05, 0.014, 0.024, WHITE, { at: [s * 0.054, 0.066, z + 0.018], turn: [0, s * 0.3, s * -0.3] });
+  }
+  for (const z of [0.15, 0.18, 0.21]) k.box(0.05, 0.012, 0.012, SUEDE, { at: [0, 0.071, z] });
+  return k;
 }
 
 /** A person made of simple jointed parts. The walk is driven by distance covered, so feet don't slide. */
@@ -87,9 +102,9 @@ export class Character {
       const knee = joint(hip, 0, -THIGH, 0, (k) =>
         k.add(new THREE.CylinderGeometry(0.132, o.turtles ? 0.162 : 0.135, SHIN - 0.03, 12), o.legs, { at: [0, -SHIN / 2 + 0.02, 0] })
           .add(new THREE.TorusGeometry(o.turtles ? 0.135 : 0.11, 0.032, 6, 12), o.legs, { at: [0, -SHIN + 0.055, 0.01], turn: [Math.PI / 2, 0, 0] }));
-      const foot = joint(knee, 0, -SHIN, 0, (k) =>
+      const foot = joint(knee, 0, -SHIN, 0, (k) => o.turtles ? sneaker(k, o.shoes) :
         k.add(new RoundedBoxGeometry(0.15, 0.1, 0.33, 2, 0.04), o.shoes, { at: [0, 0.015, 0.07] })
-          .add(new RoundedBoxGeometry(0.16, 0.035, 0.35, 1, 0.015), o.turtles ? 0xc9c2b8 : 0x1c181b, { at: [0, -0.03, 0.07] }));
+          .add(new RoundedBoxGeometry(0.16, 0.035, 0.35, 1, 0.015), 0x1c181b, { at: [0, -0.03, 0.07] }));
       this.legs.push({ hip, knee, foot });
     }
 

@@ -111,7 +111,7 @@ export const POND = { x: 137, z: -47, r: 7.5 };
 export const BANDSTAND = { x: 121, z: -36, r: 3 };
 export const STREET: Rect = { x0: 28, x1: 116, z0: 19.2, z1: 70 };
 export const ROAD = { z0: 41.5, z1: 49 };
-/** City blocks along the high street: three tall ones by the lane, two low ones behind. */
+/** City blocks along Jay Street: three tall ones by the lane, two low ones behind. */
 export const BLOCKS: Rect[] = [{ x0: 32, x1: 44.8, z0: 22, z1: 35 }, { x0: 52, x1: 72, z0: 22, z1: 35 }, { x0: 78.6, x1: 105.2, z0: 22, z1: 35 }, { x0: 52, x1: 72, z0: 53, z1: 60.6 }, { x0: 78.6, x1: 97.6, z0: 53, z1: 60.6 }];
 /** The middle of the board over the cinema doors. */
 export const CINEMA = { x: 83.1, y: 5.72, z: 35.5 };
@@ -119,6 +119,18 @@ export const BAR = { x: 39.4, z: 57.4, r: 4.6 };
 export const DINER = { x: 106.4, z: 58.6 };
 export const CART = { x: 47.4, z: 65.6, r: 1.7 };
 export const TABLES: Vec[] = [{ x: 60, z: 66.4 }, { x: 67.6, z: 66.4 }, { x: 87, z: 66.4 }];
+/** People with something on their minds. Each is met from just in front of them, on the +z side. */
+export const TICKET: Vec = { x: 94.4, z: 37.4 };
+export const LITTER_BIN: Vec = { x: 96.3, z: 36.3 };
+/** Two benches with their backs to the pond, and somebody beside them who is looking at it. */
+export const PHONE_BENCHES: Vec[] = [{ x: 136, z: -36.6 }, { x: 138.1, z: -36.6 }];
+export const LOOKER: Vec = { x: 140.2, z: -36.4 };
+export const TRAVELLER: Vec = { x: 4, z: -99 };
+export const BELIEVER: Vec = { x: 10.8, z: -36.6 };
+export const SLEEPER: Vec = { x: 41.4, z: -2.2 };
+export const GARDENER: Vec = { x: 79, z: -30.3 };
+const says = (id: string, name: string, { x, z }: Vec, r = 1.4): Place => ({ id, kind: "talk", name, spot: { x, z: z + 1.3 }, r, icon: { x, y: 2.9, z }, shy: true });
+
 export const HARBOUR: Rect = { x0: -108, x1: -24, z0: -2, z1: 72 };
 /** The decks here: the rooftop beach, the skiff dock, the fairground, the short walkway beyond it, and the pier's far end. All but the first hang out over the city. */
 export const QUAYS: Rect[] = [{ x0: -46, x1: -24, z0: -2, z1: 72 }, { x0: -66, x1: -46, z0: -2, z1: 6 }, { x0: -80, x1: -46, z0: 11, z1: 37 }, { x0: -86, x1: -80, z0: 28, z1: 37 }, { x0: -104, x1: -86, z0: 16, z1: 43 }];
@@ -198,12 +210,12 @@ export const DISTRICTS: { id: string; name: string; about: string; spot: Vec }[]
   { id: "pad", name: "Landing pad", about: "Where you arrived", spot: { x: 6, z: 1 } },
   { id: "projects", name: "Project hall", about: "Every project on one board", spot: { x: 57.5, z: -73.4 } },
   { id: "market", name: "Market", about: "Stalls, and a fountain that counts visitors", spot: { x: 38, z: -32.6 } },
-  { id: "hall", name: "Domed hall", about: "Experience", spot: { x: 2, z: -36 } },
+  { id: "hall", name: "Borough Hall", about: "Experience", spot: { x: 2, z: -36 } },
   { id: "garden", name: "Glass garden", about: "About me and education", spot: { x: 78, z: -31.6 } },
   { id: "signal", name: "Signal tower", about: "Contact", spot: { x: 36, z: -64.4 } },
   { id: "park", name: "Sports park", about: "A game on in the stadium", spot: { x: -44, z: -47.4 } },
-  { id: "station", name: "Central station", about: "Ride the loop", spot: { x: 38, z: 3 } },
-  { id: "street", name: "High street", about: "Shops, a cantina and speeders", spot: { x: 76, z: 39 } },
+  { id: "station", name: "Grand Central Station", about: "Ride the loop", spot: { x: 38, z: 3 } },
+  { id: "street", name: "Jay Street", about: "Shops, a pub and speeders", spot: { x: 76, z: 39 } },
   { id: "harbour", name: "Del Perro Pier", about: "Rides, a rooftop beach and a pool", spot: { x: -37, z: 32 } },
   { id: "meadow", name: "Meadow", about: "Pond, kites and live music", spot: { x: 121, z: -29.6 } },
   { id: "skyport", name: "Skyport", about: "Ships coming and going", spot: { x: 24, z: -106 } },
@@ -248,16 +260,25 @@ export const PLACES: Place[] = [
   { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
   { id: "cinema", kind: "cinema", name: "What's on tonight?", spot: { x: 82.2, z: 37.4 }, r: 1.8, icon: { x: 85, y: 3.1, z: 36.4 }, egg: true, shot: { x: CINEMA.x, y: 3.9, z: 35.4, w: 9 } },
   { id: "lift", kind: "lift", name: "Freight lift, level 718", spot: { x: LIFT.x + 2.7, z: LIFT.z }, r: 1.7, icon: { x: LIFT.x + 1.5, y: 6, z: LIFT.z }, shy: true },
+  says("ticket", "An officer writing a ticket", TICKET), says("looker", "Someone watching the pond", LOOKER), says("traveller", "Someone with one small bag", TRAVELLER),
+  says("believer", "Someone in an old robe", BELIEVER), says("sleeper", "Someone having second thoughts", SLEEPER), says("gardener", "Someone planting a tree", GARDENER),
   ...STOPS.map((s): Place => ({ id: s.id, kind: "train", name: `Train: ${s.name}`, spot: s.spot, r: 4.4, icon: { ...s.spot, y: 7.4 } })),
   ...Object.entries(RIDES).map(([id, { name, spot, icon }]): Place => ({ id, kind: "ride", name, spot, r: 1.7, icon: { ...spot, y: icon } })),
 ];
 export const EGGS = PLACES.filter((p) => p.egg);
+/** How much further than its own size a place can be used from. The train stops are already generous. */
+const reachOf = (place: Place) => place.r + (place.kind === "train" ? 0 : 1.3);
+/** How far away a place is, counting everywhere from where you'd stand to the thing itself, so being beside or behind it is as good as being in front. */
+function away(p: Vec, { spot, icon }: Place) {
+  const x = icon.x - spot.x, z = icon.z - spot.z, f = Math.min(1, Math.max(0, ((p.x - spot.x) * x + (p.z - spot.z) * z) / (x * x + z * z || 1)));
+  return Math.hypot(spot.x + x * f - p.x, spot.z + z * f - p.z);
+}
 /** The closest place within reach, if any. */
 export function placeNear(p: Vec, places = PLACES): Place | null {
   let best: Place | null = null, bestD = Infinity;
   for (const place of places) {
-    const d = Math.hypot(place.spot.x - p.x, place.spot.z - p.z);
-    if (d < place.r && d < bestD) { best = place; bestD = d; }
+    const d = away(p, place);
+    if (d < reachOf(place) && d < bestD) { best = place; bestD = d; }
   }
   return best;
 }
@@ -308,7 +329,7 @@ export const OBSTACLES: Obstacles = {
     // The dome's glass wall, open at the gate facing the camera, and the pond inside.
     ...Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2).filter((a) => !(Math.sin(a) > 0 && Math.abs(Math.cos(a) * DOME.r) < DOME.gate + 0.35))
       .map((a) => ({ x: DOME.x + Math.cos(a) * DOME.r, z: DOME.z + Math.sin(a) * DOME.r, r: 0.4 })),
-    { x: DOME.x, z: DOME.z - 1.4, r: 2.7 }, { ...HERMIT, r: 0.3 }, HUT, { x: WHEEL.x, z: WHEEL.z, r: 4.3 },
+    { x: DOME.x, z: DOME.z - 1.4, r: 2.7 }, { ...HERMIT, r: 0.3 }, { ...LITTER_BIN, r: 0.35 }, { x: GARDENER.x + 0.75, z: GARDENER.z + 0.1, r: 0.4 }, HUT, { x: WHEEL.x, z: WHEEL.z, r: 4.3 },
     ...[-1, 1].map((s) => ({ x: GATE.x, z: GATE.z + s * GATE.half, r: 0.7 })), ...bigTopPosts.map((p) => ({ ...p, r: 0.3 })), ...PIER_TABLES.map((p) => ({ ...p, r: 0.9 })), ...TELESCOPES.map((p) => ({ ...p, r: 0.35 })),
     { ...MAST, r: 2.5 }, { x: 34, z: -67.9, r: 0.8 },
     { x: HOOPS.x, z: HOOPS.z - HOOPS.d / 2 - 0.2, r: 0.5 },
@@ -333,7 +354,7 @@ export const OBSTACLES: Obstacles = {
     { x0: FIELD.x + 2, x1: FIELD.x + FIELD.w / 2 + 1.3, z0: FIELD.z + FIELD.d / 2 + 0.7, z1: FIELD.z + FIELD.d / 2 + 1.3 },
     { x0: FIELD.x + FIELD.w / 2 + 0.7, x1: FIELD.x + FIELD.w / 2 + 1.3, z0: PARK.z0, z1: FIELD.z + FIELD.d / 2 + 1.3 },
     ...HOUSES, ...QUARTER_CLUTTER.map(({ x, z, s }) => square(x, z, s)), square(MYSTERY.x, MYSTERY.z, 0.8), { x0: LIFT.x - 1.5, x1: LIFT.x + 1.4, z0: LIFT.z - 1.3, z1: LIFT.z + 1.3 },
-    ...[...BENCHES, ...FAR_BENCHES].map(({ x, z }) => ({ x0: x - 1, x1: x + 1, z0: z - 0.3, z1: z + 0.3 })), ...KIOSKS.map(({ x, z }) => square(x, z, 1.5)), square(38, 7, 2),
+    ...[...BENCHES, ...FAR_BENCHES, ...PHONE_BENCHES].map(({ x, z }) => ({ x0: x - 1, x1: x + 1, z0: z - 0.3, z1: z + 0.3 })), ...KIOSKS.map(({ x, z }) => square(x, z, 1.5)), square(38, 7, 2),
     ...PIER_CARGO.map(({ x, z, s }) => square(x, z, s)),
   ],
 };

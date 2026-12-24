@@ -4,7 +4,7 @@ import { HAZE, type Sky } from "./visit";
 const ART = { w: 960, h: 540 };
 /** Seconds: the shortest time in hyperspace, the longest wait for the pictures, slowing down over the city, and diving into it. */
 const JUMP = 1.7, PATIENCE = 6, SLOW = 1.7, DIVE = 0.9;
-/** Where the dive heads, as a share of the picture: the landing pad, behind High Street. */
+/** Where the dive heads, as a share of the picture: the landing pad, behind Jay Street. */
 const PAD = { x: 0.53, y: 0.42 };
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));

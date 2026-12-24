@@ -214,6 +214,10 @@ button.key:hover { background: var(--lamp); color: #21130c; }
   .sign-egg .sign-line { padding: 12px 0; }
 }
 
+/* Longer lines are set smaller, so they can be read without scrolling. */
+.sign-line.sign-long { font-size: 46px; line-height: 45px; }
+@media (max-width: 700px) { .sign-line.sign-long { font-size: 38px; line-height: 38px; } }
+
 /* While the ship comes down there is nothing on screen but the city. */
 .city-landing > :not(.city-view, .city-haze, .sr-only), body:has(.city-landing) .bar { opacity: 0; visibility: hidden; }
 .city-haze { position: absolute; inset: 0; z-index: 70; display: grid; place-content: center; pointer-events: none; transition: opacity 0.6s steps(9); }

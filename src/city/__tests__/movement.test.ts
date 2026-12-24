@@ -60,6 +60,13 @@ describe("city movement", () => {
     }
   });
 
+  it("offers to open whatever you're standing right beside, from any side", () => {
+    for (const place of PLACES) for (let i = 0; i < 16; i++) for (const r of [0.8, 1.6, 2.3]) for (const from of [place.spot, ...(place.kind === "talk" ? [place.icon] : [])]) {
+      const p = { x: from.x + Math.cos(i * 0.3927) * r, z: from.z + Math.sin(i * 0.3927) * r }, q = resolve(p, 0.32, WALKABLE, OBSTACLES);
+      if (Math.hypot(p.x - q.x, p.z - q.z) < 0.01) expect(placeNear(p), `${place.id} from ${r} m`).not.toBeNull();
+    }
+  });
+
   it("carries you over the pool on the footbridge, and only there", () => {
     walk({ x: -1.8, z: POOL.z }, [POOL.x, POOL.z], [-12.7, POOL.z]);
     expect(heightAt({ x: POOL.x, z: POOL.z })).toBeGreaterThan(1);

@@ -10,10 +10,12 @@ const ROWS: Record<string, string> = {
   O: "0E11111111110E", P: "1E11111E101010", Q: "0E11111115120D", R: "1E11111E141211", S: "0F10100E01011E", T: "1F040404040404", U: "1111111111110E",
   V: "11111111110A04", W: "11111115151B11", X: "11110A040A1111", Y: "11110A04040404", Z: "1F01020408101F",
   0: "0E11131519110E", 1: "040C040404040E", 2: "0E11010608101F", 3: "1F02040201110E", 4: "02060A121F0202", 5: "1F101E0101110E", 6: "0608101E11110E",
-  7: "1F010204080808", 8: "0E11110E11110E", 9: "0E11110F01020C", "-": "0000001F000000", ":": "000C0C000C0C00", ".": "00000000000606", $: "040F140E051E04",
+  7: "1F010204080808", 8: "0E11110E11110E", 9: "0E11110F01020C", "-": "0000001F000000", ":": "000C0C000C0C00", ".": "00000000000606", $: "040F140E051E04", "'": "0C040800000000",
 };
-/** Dots across a line of text, with one empty column between letters. */
-export const dotsWide = (text: string) => text.length * 6 - 1;
+/** Dots across the longest line of a text, with one empty column between letters. */
+export const dotsWide = (text: string) => Math.max(...text.split("\n").map((t) => t.length * 6 - 1));
+/** Dots down a text, with two empty rows between lines. */
+export const dotsTall = (text: string) => text.split("\n").length * 9 - 2;
 
 /** Horizontal runs of dots: column, row and length. */
 export function* runs(text: string) {
@@ -33,8 +35,10 @@ export function* runs(text: string) {
   }
 }
 
-/** Raised letters centred on a point, facing +z, or +x when `side` is set. `dot` is the size of one dot in metres. */
+/** Raised letters centred on a point, facing +z, or +x when `side` is set. `dot` is the size of one dot in metres. Each line break starts a new line below. */
 export function letters(k: Kit, text: string, x: number, y: number, z: number, dot: number, color: number, side = false) {
+  const lines = text.split("\n");
+  if (lines.length > 1) return lines.forEach((line, i) => letters(k, line, x, y + ((lines.length - 1) / 2 - i) * 9 * dot, z, dot, color, side));
   const W = dotsWide(text);
   for (const [cx, cy, l] of runs(text)) {
     const a = (cx + l / 2 - W / 2) * dot, up = y + (3 - cy) * dot;

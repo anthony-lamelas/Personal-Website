@@ -68,12 +68,12 @@ const stop = (id: string, name: string, about: string, leg: 0 | 2 | 4 | 6, at: n
   };
 };
 export const STOPS = [
-  stop("t-central", "Central station", "Market, sky dock and pad", 0, 33, -1, 1),
-  stop("t-street", "High street", "Shops, cinema and cafés", 0, 89, 1, -1),
+  stop("t-central", "Grand Central Station", "Market, sky dock and pad", 0, 33, -1, 1),
+  stop("t-street", "Jay Street", "Shops, cinema and cafés", 0, 89, 1, -1),
   stop("t-meadow", "Meadow", "Pond, bandstand and the glass garden", 2, -55, 1, 1),
   stop("t-projects", "Project hall", "Every project on one board", 4, 67, 1, 1),
   stop("t-skyport", "Skyport", "Ships coming and going", 4, 15, -1, 1),
-  stop("t-park", "Sports park", "Stadium, courts and the domed hall", 6, -51, -1, 1),
+  stop("t-park", "Sports park", "Stadium, courts and Borough Hall", 6, -51, -1, 1),
   stop("t-pad", "Landing pad", "Pier and old quarter", 6, -11, 1, 1),
 ];
 export type Stop = (typeof STOPS)[number];

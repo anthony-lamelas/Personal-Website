@@ -75,7 +75,9 @@ const CLUTTER: Rect[] = [{ x0: -14.5, x1: -12.7, z0: -2.2, z1: -0.8 }, { x0: -24
 /** What people hang about by. Icons over people sit above their heads. */
 const talk = (id: string, name: string, spot: Vec, icon: Vec & { y: number }, r = 1.5): Place => ({ id, kind: "talk", name, spot, r, icon });
 export const DEALER: Vec = hall(3.1, 3.7);
-export const DIVER: Vec = { x: 27.1, z: 0.35 };
+/** Someone under a hoarding that never stops selling. */
+export const SPEAKER: Vec = { x: 27.1, z: 0.35 };
+export const HOARDING = { x: 26.9, y: 6.7, z: 0.1, w: 3.1, h: 1.5 };
 const game = (id: string, name: string): Place => {
   const c = CABINETS.find((o) => o.id === id)!;
   return { id, kind: "arcade", name: `Play ${name}`, spot: { x: c.x + 1.3, z: c.z }, r: 1.15, icon: { x: c.x + 0.1, y: 2.9, z: c.z } };
@@ -83,14 +85,14 @@ const game = (id: string, name: string): Place => {
 export const UNDER_PLACES: Place[] = [
   { id: "lift-up", kind: "lift", name: "Lift to the surface", spot: { x: LANDING.x + 2.8, z: LANDING.z }, r: 1.6, icon: { x: LANDING.x + 1.6, y: 6, z: LANDING.z } },
   { id: "slice", kind: "menu", name: "Dollar slice", spot: { x: -27.4, z: 1.3 }, r: 1.5, icon: { x: -27.4, y: 2.95, z: 0.7 } },
-  { id: "deli", kind: "menu", name: "718 Deli", spot: { x: -21, z: -3.4 }, r: 1.3, icon: { x: -22.4, y: 3.2, z: -3.4 } },
+  { id: "deli", kind: "menu", name: "Skyline Gourmet", spot: { x: -21, z: -3.4 }, r: 1.3, icon: { x: -22.4, y: 3.2, z: -3.4 } },
   { id: "scrap", kind: "arcade", name: "Play Scrap Rush", spot: { x: BIG.x, z: BIG.z + 2 }, r: 1.5, icon: { x: BIG.x, y: 3.5, z: BIG.z + 0.3 } },
   game("sled", "Cold Snap"), game("deep", "Deep Lantern"), game("brolly", "Brolly Brawl"),
   { id: "bounty", kind: "bounty", name: "Bounty board", spot: { x: BOARD.x, z: BOARD.z + 1.7 }, r: 1.6, icon: { x: BOARD.x, y: 3.5, z: BOARD.z } },
   talk("dealer", "Someone in a very big coat", { x: DEALER.x + 0.8, z: DEALER.z + 0.95 }, { ...DEALER, y: 3.05 }, 1.4),
   { id: "bar", kind: "menu", name: "The bar", spot: hall(4.8, 0.9), r: 1.2, icon: { ...hall(3.9, 0.7), y: 2.5 } },
-  { id: "green", kind: "menu", name: "High Time", spot: { x: 32, z: -4.5 }, r: 1.5, icon: { x: 32, y: 3.4, z: -7.6 } },
-  talk("diver", "Someone in a diving helmet", { x: DIVER.x + 0.1, z: DIVER.z + 1.1 }, { ...DIVER, y: 3.05 }, 1.3),
+  { id: "green", kind: "menu", name: "Jungle Haze", spot: { x: 32, z: -4.5 }, r: 1.5, icon: { x: 32, y: 3.4, z: -7.6 } },
+  talk("speaker", "Someone under the big advert", { x: SPEAKER.x + 0.1, z: SPEAKER.z + 1.1 }, { ...SPEAKER, y: 3.05 }, 1.3),
   { id: "pit", kind: "pit", name: "Back a droid", spot: { x: PIT.x, z: PIT.z - PIT.rail - 0.8 }, r: 2.6, icon: { x: PIT.x, y: 5.6, z: PIT.z - 5.6 }, rise: 0.4, wide: 19 },
 ];
 

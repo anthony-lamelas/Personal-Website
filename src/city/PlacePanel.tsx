@@ -25,7 +25,7 @@ const Entries = ({ list }: { list: TimelineEntry[] }) => (
         <h3>{e.title}</h3>
         <p className="sign-note">{e.subtitle}</p>
         {e.note && <p>{e.note}</p>}
-        <Bullets list={e.bullets} />
+        {e.bullets.length > 0 && <Bullets list={e.bullets} />}
       </section>
     ))}
   </>
@@ -111,6 +111,14 @@ const LINES: Record<string, { title: string; line: string }> = {
   heat: { title: "The Heat court", line: "Let's go Heat!" },
   merry: { title: "The Going Merry", line: "I'm gonna be King of the Pirates!" },
   dragon: { title: "The dragon", line: "Dracarys." },
+  // People with something on their minds.
+  ticket: { title: "An officer writing a ticket", line: "\"It was one cup.\"\n\"It's always one cup. That'll be 200 credits.\"" },
+  looker: { title: "Someone watching the pond", line: "Best view in the city, and they've got their backs to it. I'd say something, but they'd have to look up." },
+  traveller: { title: "Someone with one small bag", line: "Everyone here asks about their own gate. There's a whole galaxy on that board. Ask how it's doing sometime." },
+  believer: { title: "Someone in an old robe", line: "I was never much of a believer. But people used to go somewhere every week and hear that it isn't all about them. Where do they hear it now?" },
+  sleeper: { title: "Someone having second thoughts", line: "It felt true. That's what worried me." },
+  gardener: { title: "Someone planting a tree", line: "Everyone agrees somebody should fix the weather." },
+  speaker: { title: "Someone under the big advert", line: "Consumerism is the final form of slavery." },
 };
 
 /** What the backend has said so far, and what to do when the visitor paints. Null is for things that haven't arrived. */
@@ -119,9 +127,9 @@ export type Shared = { visitors: Visitors | null; wall: Wall | null; onDraft: (m
 /** What's for sale down on level 718. */
 const MENUS: Record<string, { title: string; about: string; list: [string, string][] }> = {
   slice: { title: "$1 Slice", about: "Fold it, eat it, keep walking.", list: [["Plain slice", "$1"], ["Pepperoni", "$1.50"], ["Garlic knots, three of them", "$1"], ["Paper plate", "Free"], ["Second paper plate", "Don't push it"]] },
-  deli: { title: "718 Deli", about: "Open all night. It's always night.", list: [["Bacon, egg and cheese", "$5"], ["Chopped cheese", "$8"], ["Iced coffee, any weather", "$3"], ["One loose battery", "$1"], ["The cat", "Not for sale"]] },
-  bar: { title: "The Outlander Club", about: "Two drinks minimum. Nobody's counting.", list: [["Something blue", "Glows a little"], ["Something red", "Glows a lot"], ["The Podium Finish", "Half price if you backed the winner"], ["Water", "They'll look at you"], ["A quiet corner", "Ask upstairs"]] },
-  green: { title: "High Time", about: "Licensed dispensary. 21 and over, all species.", list: [["Moon Moss", "Slow and floaty"], ["Quiet Elevator", "Good for long rides"], ["Sunday Laundry", "You will nap"], ["Snack Alarm", "See the pizza window"]] },
+  deli: { title: "Skyline Gourmet", about: "Open all night. It's always night.", list: [["Chopped cheese", "$8"], ["Bacon, egg and cheese with ketchup", "$5"], ["Bagel with cream cheese", "$3"], ["Iced coffee, any weather", "$3"], ["The cat", "Not for sale"]] },
+  bar: { title: "The Outlander Club", about: "Two drinks minimum. Nobody's counting.", list: [["Something blue", "Glows a little"], ["Something red", "Glows a lot"], ["Shock Top", "Orange slice included"], ["Tequila shots", "Lime and salt, no questions"], ["The Podium Finish", "Half price if you backed the winner"], ["Water", "They'll look at you"], ["A quiet corner", "Ask upstairs"]] },
+  green: { title: "Jungle Haze", about: "Licensed dispensary. 21 and over, all species.", list: [["Moon Moss", "Slow and floaty"], ["Quiet Elevator", "Good for long rides"], ["Sunday Laundry", "You will nap"], ["Snack Alarm", "See the pizza window"]] },
 };
 const Menu = ({ id }: { id: string }) => {
   const { title, about, list } = MENUS[id];
@@ -133,8 +141,8 @@ const Dealer = ({ onRethink }: { onRethink: () => void }) => {
   return (
     <Sign title="Someone in a very big coat" actions={asked
       ? <Dialog.Close className="sign-button main">Good luck</Dialog.Close>
-      : <><button type="button" className="sign-button main" onClick={() => { setAsked(true); onRethink(); }}>Do you give receipts?</button><Dialog.Close className="sign-button">No thanks</Dialog.Close></>}>
-      <p className="sign-line" aria-live="polite">{asked ? "Receipts? Nobody ever asked me that. My sister has a bakery with receipts. I'm going to go and call my sister." : "Psst. Glowcaps. Very fresh. Don't ask which ceiling."}</p>
+      : <><button type="button" className="sign-button main" onClick={() => { setAsked(true); onRethink(); }}>You want to go home and rethink your life.</button><Dialog.Close className="sign-button">No thanks</Dialog.Close></>}>
+      <p className={asked ? "sign-line sign-long" : "sign-line"} aria-live="polite">{asked ? "I want to go home and rethink my life. My sister has a bakery. I'm going to go and call my sister." : "Psst. Glowcaps. Very fresh. Don't ask which ceiling."}</p>
     </Sign>
   );
 };
@@ -182,7 +190,7 @@ const Words = ({ place, shared, onTravel, onRethink, onBack }: { place: Place } 
     case "bounty": return <Jobs />;
     case "pit": return <Pit onBack={onBack} />;
     case "talk": return place.id === "dealer" ? <Dealer onRethink={onRethink} />
-      : <Sign title="Someone in a diving helmet"><p className="sign-line">Somebody told me it floods down here. Any day now. Any day.</p></Sign>;
+      : <Sign title={LINES[place.id].title}><p className={`sign-line whitespace-pre-line${LINES[place.id].line.length > 80 ? " sign-long" : ""}`}>{LINES[place.id].line}</p></Sign>;
     case "train": return <Train here={place.id} onTravel={onTravel} />;
   }
 };

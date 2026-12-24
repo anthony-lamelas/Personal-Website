@@ -18,6 +18,8 @@ export class Person implements Vec {
   speed = 0;
   /** Extra bend at the waist. */
   lean = 0;
+  /** How far the head hangs forward. */
+  bow = 0;
   /** On a seat, or on the ground with legs out. */
   sit: false | "seat" | "ground" = false;
   away = false;
@@ -94,7 +96,7 @@ export class People {
     part([chest], (o) => o.scarf, (k) => k.add(new THREE.TorusGeometry(0.105, 0.05, 5, 10), WHITE, { at: [0, 0.6, 0.01], turn: [Math.PI / 2, 0, 0] }).box(0.08, 0.32, 0.04, WHITE, { at: [0.08, 0.42, 0.18] }));
     part([chest], (o) => o.pack, (k) => k.add(new RoundedBoxGeometry(0.32, 0.42, 0.2, 1, 0.06), WHITE, { at: [0, 0.3, -0.26] }));
     part([head], (o) => o.skin, (k) => k.add(new THREE.SphereGeometry(0.175, 12, 8), WHITE, { scale: [0.94, 1.06, 0.98] }).add(new THREE.CylinderGeometry(0.07, 0.08, 0.14, 7), WHITE, { at: [0, -0.17, 0] }).box(0.03, 0.035, 0.03, WHITE, { at: [0, -0.04, 0.178] }));
-    part([head], (o) => (["trooper", "rodian", "lantern", "diver"].includes(o.folk!) ? undefined : WHITE), (k) => { for (const s of [-1, 1]) k.box(0.03, 0.045, 0.02, DARK, { at: [s * 0.062, -0.005, 0.168] }); });
+    part([head], (o) => (["trooper", "rodian", "lantern"].includes(o.folk!) ? undefined : WHITE), (k) => { for (const s of [-1, 1]) k.box(0.03, 0.045, 0.02, DARK, { at: [s * 0.062, -0.005, 0.168] }); });
     part([head], (o) => (o.hat || o.hood || bald(o) ? undefined : o.hair), (k) => k.add(new THREE.SphereGeometry(0.192, 12, 7, 0, 7, 0, 1.75), WHITE, { at: [0, 0.03, -0.025], turn: [-0.38, 0, 0] }));
     part([head], (o) => (o.bun && !o.hat && !o.hood ? o.hair : undefined), (k) => k.add(new THREE.SphereGeometry(0.085, 8, 6), WHITE, { at: [0, 0.23, -0.06] }));
     part([head], (o) => (o.folk === "pilot" ? undefined : o.hat), (k) => k.add(new THREE.SphereGeometry(0.197, 12, 6, 0, 7, 0, 1.5), WHITE, { at: [0, 0.04, -0.01] }).add(new THREE.CylinderGeometry(0.203, 0.203, 0.05, 12), 0x9a9a9a, { at: [0, 0.05, -0.01] }));
@@ -114,8 +116,6 @@ export class People {
     // Officers: a tall bell of a hat with an amber lamp on top, and a bright band across the chest.
     part([head], is("police"), (k) => k.add(new THREE.SphereGeometry(0.19, 12, 6, 0, 7, 0, 1.57), 0x2f3f66, { at: [0, 0.07, 0], scale: [1, 1.5, 1.05] }).add(new THREE.CylinderGeometry(0.235, 0.245, 0.03, 14), 0x1e2a48, { at: [0, 0.07, 0] }).add(new THREE.SphereGeometry(0.05, 8, 6), 0xffb63a, { at: [0, 0.39, 0] }).box(0.09, 0.09, 0.03, 0xe8c84a, { at: [0, 0.19, 0.18] }));
     part([chest], is("police"), (k) => k.add(new THREE.CylinderGeometry(0.25, 0.25, 0.09, 12), 0xffd84a, { at: [0, 0.3, 0], scale: [1, 1, 0.76] }).add(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 10), 0x1a1e2c, { at: [0, 0.02, 0], scale: [1, 1, 0.78] }).box(0.08, 0.14, 0.05, 0xffb63a, { at: [0.12, 0.44, 0.17] }));
-    // Someone in an old brass diving helmet, expecting a flood.
-    part([head], is("diver"), (k) => { k.add(new THREE.SphereGeometry(0.25, 14, 9), 0xc8904a, { at: [0, 0.02, 0] }).add(new THREE.CylinderGeometry(0.2, 0.26, 0.09, 14), 0x8a5a2c, { at: [0, -0.2, 0] }).add(new THREE.TorusGeometry(0.13, 0.03, 6, 14), 0x8a5a2c, { at: [0, 0.03, 0.21] }).add(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 14), 0x1f4a4a, { at: [0, 0.03, 0.215], turn: [Math.PI / 2, 0, 0] }).box(0.05, 0.05, 0.02, 0x9ae0d0, { at: [-0.04, 0.07, 0.235] }); for (const i of [-1, 1]) k.add(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), 0x8a5a2c, { at: [i * 0.245, 0.03, 0], turn: [0, 0, Math.PI / 2] }); });
     const tint = (folk: string): Part["color"] => (o) => (o.folk === folk ? o.hair : undefined);
     // Mushroom folk, lamp-headed folk and finned folk.
     part([head], tint("cap"), (k) => k.add(new THREE.SphereGeometry(0.34, 14, 6, 0, 7, 0, 1.57), WHITE, { at: [0, 0.05, 0], scale: [1, 0.85, 1] }));
@@ -133,7 +133,7 @@ export class People {
     // From a long way off everyone is three plain shapes that don't bend.
     part([this.root], (o) => (o.robe ? o.top : o.legs), (k) => k.add(new THREE.CylinderGeometry(0.2, 0.17, HIP, 5, 1, true), WHITE, { at: [0, HIP / 2, 0], scale: [1.1, 1, 0.8] }), false, true);
     part([this.root], (o) => o.top, (k) => k.add(new THREE.CylinderGeometry(0.27, 0.28, 0.66, 6), WHITE, { at: [0, HIP + 0.25, 0], scale: [1.15, 1, 0.75] }), false, true);
-    part([this.root], (o) => (o.folk === "robed" ? o.top : o.folk === "trooper" ? WHITE : o.folk === "police" ? 0x2f3f66 : o.folk === "cap" ? o.hair : o.folk === "diver" ? o.skin : o.folk === "wookiee" ? o.hair : o.hood ?? o.hat ?? (bald(o) ? o.skin : o.hair)), (k) => k.add(new THREE.SphereGeometry(0.2, 6, 4), WHITE, { at: [0, HIP + 0.82, 0] }), false, true);
+    part([this.root], (o) => (o.folk === "robed" ? o.top : o.folk === "trooper" ? WHITE : o.folk === "police" ? 0x2f3f66 : o.folk === "cap" ? o.hair : o.folk === "wookiee" ? o.hair : o.hood ?? o.hat ?? (bald(o) ? o.skin : o.hair)), (k) => k.add(new THREE.SphereGeometry(0.2, 6, 4), WHITE, { at: [0, HIP + 0.82, 0] }), false, true);
   }
 
   add(look: Outfit, size = 1) {
@@ -176,7 +176,7 @@ export class People {
     });
     this.chest.position.y = Math.sin(p.idle * 1.9) * 0.008 * (1 - m);
     this.chest.rotation.y = -Math.sin(p.phase) * 0.13 * m;
-    this.head.rotation.set(-p.tilt * 0.7, Math.sin(p.phase) * 0.06 * m + Math.sin(p.idle * 0.5) * 0.18 * (1 - m), 0);
+    this.head.rotation.set(p.bow - p.tilt * 0.7, Math.sin(p.phase) * 0.06 * m + Math.sin(p.idle * 0.5) * 0.18 * (1 - m), 0);
   }
 
   /** Poses and draws everyone within `reach` who isn't behind the camera. Past `close` they're drawn plainly. */
