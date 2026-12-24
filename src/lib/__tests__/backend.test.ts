@@ -71,3 +71,43 @@ describe("counting visitors", () => {
     expect(await (await open()).loadWall()).toEqual({ marks: [mine], mine: 1 });
   });
 });
+
+describe("reporting errors", () => {
+  const fetch = vi.fn();
+  /** What a page listens for goes when the page does. */
+  let listening: ReturnType<typeof vi.spyOn<Window, "addEventListener">>;
+  beforeEach(() => { fetch.mockReset().mockResolvedValue(reply({})); vi.stubGlobal("fetch", fetch); listening = vi.spyOn(window, "addEventListener"); });
+  afterEach(() => {
+    for (const [type, listener] of listening.mock.calls) window.removeEventListener(type, listener);
+    listening.mockRestore();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+  /** Told to the page alone, so the test runner doesn't take the error for one of its own. */
+  const tell = (type: string, event: object) => { for (const [heard, listener] of listening.mock.calls) if (heard === type) (listener as (e: object) => void)(event); };
+  const fail = (error: unknown) => tell("error", { error });
+  const sent = () => fetch.mock.calls.map(([, init]) => JSON.parse(init.body));
+
+  it("sends an error nothing caught, once, with where it happened", async () => {
+    (await open()).watchErrors();
+    fail(new Error("no canvas"));
+    fail(new Error("no canvas"));
+    tell("unhandledrejection", { reason: new Error("no wall") });
+    expect(fetch.mock.calls[0][0]).toBe("http://backend.test/errors");
+    expect(sent().map((e) => e.message)).toEqual(["no canvas", "no wall"]);
+    expect(sent()[0]).toMatchObject({ page: "/", stack: expect.stringContaining("no canvas") });
+  });
+
+  it("stops after a few, and says nothing about other people's scripts", async () => {
+    (await open()).watchErrors();
+    fail("Script error.");
+    for (let n = 0; n < 8; n++) fail(new Error(`broken ${n}`));
+    expect(sent()).toHaveLength(5);
+  });
+
+  it("stays quiet without a backend", async () => {
+    (await open("")).watchErrors();
+    fail(new Error("no canvas"));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});

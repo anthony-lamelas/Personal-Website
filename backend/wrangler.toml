@@ -2,6 +2,14 @@ name = "city-backend"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
+# Keeps request logs in the Cloudflare dashboard (Workers Logs), and groups
+# failures into issues that can notify (Workers Issues).
+[observability]
+enabled = true
+
+[observability.issues]
+enabled = true
+
 [[d1_databases]]
 binding = "DB"
 database_name = "city"

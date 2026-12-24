@@ -1,6 +1,6 @@
 import { readMark, type Mark } from "@/city/marks";
 
-// Everything that needs the backend: counting visitors and the painted wall. The code for it is in /backend.
+// Everything that needs the backend: counting visitors, the painted wall and reporting errors. The code for it is in /backend.
 // The site works without it; the city then leaves these things out.
 
 /** Where the backend runs once it's deployed. */
@@ -69,3 +69,19 @@ export const loadWall = () => ask("/wall");
 export const paintMark = (mark: Mark) => ask("/marks", mark);
 /** Takes this visitor's mark off the wall for good. */
 export const removeMark = () => ask("/marks/remove");
+
+/** Sends errors nothing caught to the backend, which logs them with its own. A page sends five at most, and none of them twice. */
+export function watchErrors() {
+  if (!BACKEND) return;
+  const sent = new Set<string>();
+  const report = (error: unknown) => {
+    const { message = String(error), stack = "" } = error instanceof Error ? error : {};
+    // "Script error." is all a browser says about a script from somewhere else, such as an extension.
+    if (!message || message === "Script error." || sent.has(message) || sent.size >= 5) return;
+    sent.add(message);
+    const body = JSON.stringify({ message: message.slice(0, 300), stack: stack.slice(0, 2500), page: location.pathname });
+    fetch(`${BACKEND}/errors`, { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+  };
+  addEventListener("error", (e) => report(e.error ?? e.message));
+  addEventListener("unhandledrejection", (e) => report(e.reason));
+}
