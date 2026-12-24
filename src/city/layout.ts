@@ -116,14 +116,14 @@ export const DINER = { x: 106.4, z: 58.6 };
 export const CART = { x: 47.4, z: 65.6, r: 1.7 };
 export const TABLES: Vec[] = [{ x: 60, z: 66.4 }, { x: 67.6, z: 66.4 }, { x: 87, z: 66.4 }];
 export const HARBOUR: Rect = { x0: -108, x1: -24, z0: -2, z1: 72 };
-/** Dry parts of the harbour: the promenade and sand, the boat dock, the fairground deck, the short walkway beyond it, and the pier's far end. The rest of it is sea. */
+/** The decks here: the rooftop beach, the skiff dock, the fairground, the short walkway beyond it, and the pier's far end. All but the first hang out over the city. */
 export const QUAYS: Rect[] = [{ x0: -46, x1: -24, z0: -2, z1: 72 }, { x0: -66, x1: -46, z0: -2, z1: 6 }, { x0: -80, x1: -46, z0: 11, z1: 37 }, { x0: -86, x1: -80, z0: 28, z1: 37 }, { x0: -104, x1: -86, z0: 16, z1: 43 }];
 /** The wide way from the gate to the restaurant. Nothing stands on it, and every ride is on its north side. */
 export const BOULEVARD: Rect = { x0: -87, x1: -46, z0: 28, z1: 35.4 };
-/** Where the sand runs down into the water. You can wade a little way in. */
-export const SHORE = { x0: -51, x1: -46, z0: 6.6, z1: 72, slope: 0.16 };
-/** The sea runs from the beach to the horizon, and round behind the sports park. */
-export const atSea = ({ x, z }: Vec) => (x < -41 && z > -7) || x < -65;
+/** Where the sand starts and ends along the beach. */
+export const SAND = { z0: 6.6, z1: 72 };
+/** The pool hanging off the edge of the beach. The sand slopes down into it and you can wade across. */
+export const LIDO = { x0: -54, x1: -46, z0: 39.4, z1: 70, slope: 0.2, depth: 0.72 };
 export const WHEEL = { x: -71.6, z: 20.6, r: 9 };
 /** The neon entrance: where it stands and how far each surfboard is from the middle. */
 export const GATE = { x: -45.2, z: 32.4, half: 5.7 };
@@ -137,7 +137,7 @@ export const RESTAURANT: Rect = { x0: -101, x1: -90, z0: 17.5, z1: 24.5 };
 export const PIER_TABLES: Vec[] = [{ x: -101.6, z: 29 }, { x: -97.6, z: 29 }, { x: -93.6, z: 29 }];
 export const TELESCOPES: Vec[] = [{ x: -103, z: 34 }, { x: -103, z: 39 }];
 export const bigTopPosts: Vec[] = Array.from({ length: BIG_TOP.posts }, (_, i) => (i / BIG_TOP.posts + 1 / 16) * Math.PI * 2).map((a) => ({ x: BIG_TOP.x + Math.cos(a) * BIG_TOP.r, z: BIG_TOP.z + Math.sin(a) * BIG_TOP.r }));
-export const LIFEGUARDS: Vec[] = [{ x: -43.4, z: 12.4 }, { x: -43.4, z: 42 }, { x: -43.4, z: 64 }];
+export const LIFEGUARDS: Vec[] = [{ x: -43.4, z: 42 }, { x: -43.4, z: 64 }];
 export const BEACH_NET = { x: -40, z0: 49, z1: 54 };
 export const FAR_LAMPS: Vec[] = [
   { x: 47.6, z: -73 }, { x: 68.4, z: -78 }, { x: 82.4, z: -64 }, { x: 58, z: -63.6 }, { x: 82.4, z: -86 },
@@ -200,7 +200,7 @@ export const DISTRICTS: { id: string; name: string; about: string; spot: Vec }[]
   { id: "park", name: "Sports park", about: "A game on in the stadium", spot: { x: -44, z: -47.4 } },
   { id: "station", name: "Central station", about: "Ride the loop", spot: { x: 38, z: 3 } },
   { id: "street", name: "High street", about: "Shops, a cantina and speeders", spot: { x: 76, z: 39 } },
-  { id: "harbour", name: "Harbor", about: "Beach, pier, big wheel and the ocean", spot: { x: -37, z: 32 } },
+  { id: "harbour", name: "Del Perro Pier", about: "Rides, a rooftop beach and a pool", spot: { x: -37, z: 32 } },
   { id: "meadow", name: "Meadow", about: "Pond, kites and live music", spot: { x: 121, z: -29.6 } },
   { id: "skyport", name: "Skyport", about: "Ships coming and going", spot: { x: 24, z: -106 } },
   { id: "dock", name: "Sky dock", about: "A yacht that sails on air", spot: { x: 64, z: -4.4 } },
@@ -252,9 +252,9 @@ export function placeNear(p: Vec): Place | null {
   return best;
 }
 
-/** Height of the ground, which is flat apart from the footbridge, the train platforms and the water's edge. */
+/** Height of the ground, which is flat apart from the footbridge, the train platforms and the pool. */
 export function heightAt({ x, z }: Vec) {
-  if (x < SHORE.x1 && z > SHORE.z0 && z < SHORE.z1 && !(z > QUAYS[2].z0 && z < QUAYS[2].z1)) return -(SHORE.x1 - x) * SHORE.slope;
+  if (x < LIDO.x1 && x > LIDO.x0 && z > LIDO.z0 && z < LIDO.z1) return -Math.min(LIDO.depth, (LIDO.x1 - x) * LIDO.slope);
   const d = x - POOL.x;
   return Math.abs(z - POOL.z) < ARCH.half && Math.abs(d) < ARCH.len ? ARCH.rise * (1 - (d / ARCH.len) ** 2) : stepHeight({ x, z });
 }
@@ -273,7 +273,7 @@ export const WALKABLE: Walkable = {
     { x0: -COURT.half + 0.5, x1: COURT.half - 0.5, z0: COURT.end + 1, z1: COURT.start },
     { x0: COURT.half - 2, x1: WAY.end + 1, z0: WAY.z - WAY.half + 0.3, z1: WAY.z + WAY.half - 0.3 },
     ...BRIDGES.map(span), ...[STATION, PARK, QUARTER, PLAZA, SKYPORT, MEADOW, STREET].map((r) => inset(r)),
-    ...QUAYS.map((r, i) => (i === 3 ? { ...inset(r), x0: r.x0 - 1, x1: r.x1 + 1 } : i === 1 || i === 2 ? { ...inset(r), x1: r.x1 + 1 } : inset(r))), { ...inset(HALT, 0.1), z1: 7 }, { x0: SHORE.x0, x1: SHORE.x1 + 2, z0: SHORE.z0 + 0.4, z1: SHORE.z1 - 0.45 },
+    ...QUAYS.map((r, i) => (i === 3 ? { ...inset(r), x0: r.x0 - 1, x1: r.x1 + 1 } : i === 1 || i === 2 ? { ...inset(r), x1: r.x1 + 1 } : inset(r))), { ...inset(HALT, 0.1), z1: 7 }, { x0: LIDO.x0 + 0.7, x1: LIDO.x1 + 2, z0: LIDO.z0 + 0.7, z1: LIDO.z1 - 0.7 },
     // Platforms and stairs, overlapping the ground at the foot.
     ...STOPS.map(({ alongX, platform: p, foot, down }): Rect => {
       const lo = Math.min(alongX ? p.x0 : p.z0, foot + down * 1.2), hi = Math.max(alongX ? p.x1 : p.z1, foot + down * 1.2);
@@ -310,8 +310,6 @@ export const OBSTACLES: Obstacles = {
     ...CARTS.map(([x, z]) => ({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.5, z1: z + 0.5 })), ...PLINTHS.map(({ x, z }) => square(x, z, 1.4)),
     ...STOPS.flatMap((s) => s.rails), EXPO, TERMINAL, ...BLOCKS.map((b) => ({ ...b, z1: b.z1 + 0.4 })), { x0: DINER.x - 5.2, x1: DINER.x + 5.2, z0: DINER.z - 2.5, z1: DINER.z + 2.5 },
     ...FAR_PLANTERS.map(({ x, z, s }) => square(x, z, s)), ...HUTS.map(({ x, z, s }) => square(x, z, s)), ...PIER_SHOPS, square(DROP_TOWER.x, DROP_TOWER.z, DROP_TOWER.s), BOARDING, { ...RESTAURANT, z0: QUAYS[4].z0 }, ...LIFEGUARDS.map(({ x, z }) => square(x, z, 2.5)), { x0: BEACH_NET.x - 0.08, x1: BEACH_NET.x + 0.08, z0: BEACH_NET.z0, z1: BEACH_NET.z1 },
-    // Railings where the pier leaves the sand.
-    ...[QUAYS[2].z0, QUAYS[2].z1].map((z) => ({ x0: SHORE.x0 - 1.5, x1: QUAYS[2].x1, z0: z - 0.1, z1: z + 0.1 })),
     ...MARKET_PLANTERS.map(({ x, z, s }) => square(x, z, s)),
     ...CRATES.map(({ x, z, s }) => square(x, z, s)),
     ...PLANTERS.map(({ x, z, s }) => square(x, z, s)),

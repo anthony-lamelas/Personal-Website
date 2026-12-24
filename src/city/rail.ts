@@ -74,7 +74,7 @@ export const STOPS = [
   stop("t-projects", "Project hall", "Every project on one board", 4, 67, 1, 1),
   stop("t-skyport", "Skyport", "Ships coming and going", 4, 15, -1, 1),
   stop("t-park", "Sports park", "Stadium, courts and the domed hall", 6, -51, -1, 1),
-  stop("t-pad", "Landing pad", "Harbour and old quarter", 6, -11, 1, 1),
+  stop("t-pad", "Landing pad", "Pier and old quarter", 6, -11, 1, 1),
 ];
 export type Stop = (typeof STOPS)[number];
 export type StopId = string;
