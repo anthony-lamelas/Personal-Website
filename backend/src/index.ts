@@ -1,11 +1,15 @@
 import { SPOTS, readMark } from "../../src/city/marks";
 
-type Env = { DB: D1Database };
+type Env = { DB: D1Database; /** Set up in wrangler.toml. */ FLOOD?: RateLimit };
 
 const SITES = /^(https:\/\/(www\.)?anthonylamelas\.com|http:\/\/localhost:\d+)$/;
 const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 /** How often one network can do something in a day. High enough for an office or a campus, low enough to stop a script. */
 const LIMITS = { visit: 20, mark: 10, change: 60, error: 30 };
+/** Once the wall is full, a new mark can only go over one of its oldest few, and only so many get covered in a day. Nobody can wipe it. */
+const OLDEST = 5, COVERED = 5;
+/** Programs that read pages for search engines, link previews and tests. They aren't visitors. */
+const ROBOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|skype|curl|wget|python|java\/|axios|node-fetch|undici|go-http|okhttp|phantom|puppeteer|playwright|selenium|scrapy|monitor|uptime|pingdom|gtmetrix/i;
 
 class Refused extends Error {
   constructor(public status: number, public code: string) { super(code); }
@@ -19,26 +23,38 @@ function block(ip: string) {
   return groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":");
 }
 
-/** One network today, as a hash that means nothing once the day's salt is gone. Addresses are never stored. */
-async function network(env: Env, req: Request, what: keyof typeof LIMITS) {
-  const day = new Date().toISOString().slice(0, 10), ip = req.headers.get("cf-connecting-ip") ?? "";
-  await env.DB.prepare("INSERT OR IGNORE INTO salts VALUES (?, ?)").bind(day, crypto.randomUUID()).run();
-  const salt = await env.DB.prepare("SELECT salt FROM salts WHERE day = ?").bind(day).first<string>("salt");
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt} ${block(ip)}`));
-  const who = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return {
-    /** Takes one of today's turns, if there's one left. Checked and counted in one step, so a burst can't slip past the limit. */
-    take: async () => (await env.DB.batch([
-      env.DB.prepare("INSERT INTO networks VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1 WHERE times < ?").bind(day, who, what, LIMITS[what]),
-      env.DB.prepare("DELETE FROM networks WHERE day < ?").bind(day),
-      env.DB.prepare("DELETE FROM salts WHERE day < ?").bind(day),
-    ]))[0].meta.changes > 0,
-    /** Hands a turn back when nothing came of it. */
-    giveBack: () => env.DB.prepare("UPDATE networks SET times = times - 1 WHERE day = ? AND who = ? AND what = ? AND times > 0").bind(day, who, what).run(),
-  };
+const today = () => new Date().toISOString().slice(0, 10);
+/** Something that can only happen so often in a day. Checked and counted in one step, so a burst can't slip past the limit. */
+const turns = (env: Env, who: string, what: string, limit: number, day = today()) => ({
+  take: async () => (await env.DB.prepare("INSERT INTO networks VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1 WHERE times < ?").bind(day, who, what, limit).run()).meta.changes > 0,
+  /** Hands a turn back when nothing came of it. */
+  giveBack: () => env.DB.prepare("UPDATE networks SET times = times - 1 WHERE day = ? AND who = ? AND what = ? AND times > 0").bind(day, who, what).run(),
+});
+
+/** Today's salt, kept while this copy of the backend is running so it's only looked up once. */
+let salted: { day: string; salt: string } | undefined;
+async function saltFor(env: Env, day: string) {
+  if (salted?.day === day) return salted.salt;
+  // Whoever starts a new day also clears out the days before it.
+  if ((await env.DB.prepare("INSERT OR IGNORE INTO salts VALUES (?, ?)").bind(day, crypto.randomUUID()).run()).meta.changes) await env.DB.batch([env.DB.prepare("DELETE FROM networks WHERE day < ?").bind(day), env.DB.prepare("DELETE FROM salts WHERE day < ?").bind(day)]);
+  const salt = (await env.DB.prepare("SELECT salt FROM salts WHERE day = ?").bind(day).first<string>("salt"))!;
+  salted = { day, salt };
+  return salt;
 }
 
-const total = async (env: Env) => (await env.DB.prepare("SELECT MAX(n) AS n FROM visitors").first<number>("n")) ?? 0;
+/** One network today, as a hash that means nothing once the day's salt is gone. Addresses are never stored. */
+async function network(env: Env, req: Request, what: keyof typeof LIMITS) {
+  const day = today(), ip = req.headers.get("cf-connecting-ip") ?? "";
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${await saltFor(env, day)} ${block(ip)}`));
+  return turns(env, [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join(""), what, LIMITS[what], day);
+}
+
+/** The count, remembered for a few seconds, so a flood of readers costs the database next to nothing. */
+let counted: { n: number; until: number } | undefined;
+async function total(env: Env, sure = false) {
+  if (sure || !counted || counted.until < Date.now()) counted = { n: (await env.DB.prepare("SELECT MAX(n) AS n FROM visitors").first<number>("n")) ?? 0, until: Date.now() + 10_000 };
+  return counted.n;
+}
 
 function readId({ id }: Record<string, unknown>) {
   if (typeof id !== "string" || !ID.test(id)) throw new Refused(400, "bad-id");
@@ -50,7 +66,7 @@ async function visit(env: Env, req: Request, body: Record<string, unknown>) {
   const id = readId(body);
   const find = () => env.DB.prepare("SELECT n FROM visitors WHERE id = ?").bind(id).first<number>("n");
   let number = await find(), fresh = false;
-  if (number === null) {
+  if (number === null && !ROBOT.test(req.headers.get("user-agent") ?? "bot")) {
     const net = await network(env, req, "visit");
     if (await net.take()) {
       // Written so that a browser already counted doesn't use up a number.
@@ -59,29 +75,44 @@ async function visit(env: Env, req: Request, body: Record<string, unknown>) {
       number = await find();
     }
   }
-  return { count: await total(env), number, fresh };
+  return { count: await total(env, fresh), number, fresh };
 }
 
 const markOf = (env: Env, id: string) => env.DB.prepare("SELECT spot FROM marks WHERE visitor = ?").bind(id).first<number>("spot");
-/** Everything on the wall, and which spot is this visitor's own. Nobody is told whose the others are. */
-const wall = async (env: Env, id: string) => ({ marks: (await env.DB.prepare("SELECT spot, stamp, paint, blend, fill, back, initials FROM marks ORDER BY spot").all()).results, mine: await markOf(env, id) });
+const covering = (env: Env) => turns(env, "everyone", "cover", COVERED);
+/** Everything on the wall, which spot is this visitor's own, and which spots a new mark may go over: none until the wall is full or once enough have been covered today. Nobody is told whose the others are. */
+async function wall(env: Env, id: string) {
+  const [marks, oldest, covered] = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare("SELECT spot, stamp, paint, blend, fill, back, initials FROM marks ORDER BY spot"),
+    env.DB.prepare("SELECT spot FROM marks ORDER BY at, spot LIMIT ?").bind(OLDEST),
+    env.DB.prepare("SELECT times FROM networks WHERE day = ? AND who = 'everyone' AND what = 'cover'").bind(today()),
+  ]);
+  const open = marks.results.length >= SPOTS && ((covered.results[0]?.times as number) ?? 0) < COVERED;
+  return { marks: marks.results, mine: await markOf(env, id), over: open ? oldest.results.map((r) => r.spot) : [] };
+}
 
-/** Paints a visitor's one mark, or changes the one they have. Taken spots stay as they are until the whole wall is covered; after that, new marks go over old ones. */
+/** Paints a visitor's one mark, or changes the one they have. Taken spots stay as they are until the whole wall is covered; after that, a new mark can go over one of the oldest. */
 async function paint(env: Env, req: Request, body: Record<string, unknown>) {
   const id = readId(body), mark = readMark(body);
   if (!mark) throw new Refused(400, "bad-mark");
   const { spot, stamp, paint, blend, fill, back, initials } = mark, again = (await markOf(env, id)) !== null;
-  const net = await network(env, req, again ? "change" : "mark");
+  const over = !again && (await env.DB.prepare("SELECT 1 AS there FROM marks WHERE spot = ?").bind(spot).first("there")) !== null;
+  const net = await network(env, req, again ? "change" : "mark"), cover = covering(env);
   if (!(await net.take())) throw new Refused(429, "busy");
+  if (over && !(await cover.take())) {
+    await net.giveBack();
+    throw new Refused(409, "taken");
+  }
   // A changed mark can only move to an empty spot, so nobody can work their way along a full wall wiping it.
   const done = again
     ? await env.DB.prepare("UPDATE OR IGNORE marks SET spot = ?, stamp = ?, paint = ?, blend = ?, fill = ?, back = ?, initials = ?, at = ? WHERE visitor = ?").bind(spot, stamp, paint, blend, fill, back, initials, Date.now(), id).run()
     : await env.DB.prepare(`
       INSERT INTO marks (spot, stamp, paint, blend, fill, back, initials, visitor, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (spot) DO UPDATE SET stamp = excluded.stamp, paint = excluded.paint, blend = excluded.blend, fill = excluded.fill, back = excluded.back, initials = excluded.initials, visitor = excluded.visitor, at = excluded.at
-      WHERE (SELECT COUNT(*) FROM marks) >= ?`).bind(spot, stamp, paint, blend, fill, back, initials, id, Date.now(), SPOTS).run();
+      WHERE ? AND (SELECT COUNT(*) FROM marks) >= ? AND marks.spot IN (SELECT spot FROM marks ORDER BY at, spot LIMIT ?)`).bind(spot, stamp, paint, blend, fill, back, initials, id, Date.now(), over ? 1 : 0, SPOTS, OLDEST).run();
   if (!done.meta.changes) {
     await net.giveBack();
+    if (over) await cover.giveBack();
     throw new Refused(409, "taken");
   }
   return wall(env, id);
@@ -131,6 +162,8 @@ export default {
     const origin = req.headers.get("origin") ?? "", ours = SITES.test(origin);
     const headers: Record<string, string> = { vary: "origin", "cache-control": "no-store", ...(ours && { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type", "access-control-max-age": "86400" }) };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    // One network asking far more often than people do is turned away before it costs anything. Cloudflare keeps this count itself, for a minute.
+    if (env.FLOOD && !(await env.FLOOD.limit({ key: block(req.headers.get("cf-connecting-ip") ?? "") })).success) return Response.json({ error: "slow-down" }, { status: 429, headers: { ...headers, "retry-after": "60" } });
     if (req.method === "POST" && !ours) return Response.json({ error: "not-from-here" }, { status: 403, headers });
     try {
       return Response.json(await answer(env, req), { headers });

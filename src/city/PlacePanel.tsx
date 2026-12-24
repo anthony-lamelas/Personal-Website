@@ -13,6 +13,7 @@ import { CinemaSign, VisitorsSign, WallSign } from "./VisitorSigns";
 import type { Mark } from "./marks";
 import type { Visitors, Wall } from "@/lib/backend";
 import "./city.css";
+import { LINES } from "./lines";
 
 const fit = (p: Project) => ({ whole: imageFit(p).includes("contain"), paper: imageFit(p).includes("white") });
 
@@ -103,24 +104,6 @@ const Train = ({ here, onTravel }: { here: string; onTravel: (id: StopId) => voi
   </Sign>
 );
 
-/** What each easter egg says when you find it. */
-const LINES: Record<string, { title: string; line: string }> = {
-  box: { title: "A cardboard box", line: "What's in the box?" },
-  yoda: { title: "Master Yoda", line: "Do or do not. There is no try." },
-  packers: { title: "The frozen tundra", line: "Go Pack Go!" },
-  heat: { title: "The Heat court", line: "Let's go Heat!" },
-  merry: { title: "The Going Merry", line: "I'm gonna be King of the Pirates!" },
-  dragon: { title: "The dragon", line: "Dracarys." },
-  // People with something on their minds.
-  ticket: { title: "An officer writing a ticket", line: "\"It was one cup.\"\n\"It's always one cup. That'll be 200 credits.\"" },
-  looker: { title: "Someone watching the pond", line: "Best view in the city, and they've got their backs to it. I'd say something, but they'd have to look up." },
-  traveller: { title: "Someone with one small bag", line: "Everyone here asks about their own gate. There's a whole galaxy on that board. Ask how it's doing sometime." },
-  believer: { title: "Someone in an old robe", line: "I was never much of a believer. But people used to go somewhere every week and hear that it isn't all about them. Where do they hear it now?" },
-  sleeper: { title: "Someone having second thoughts", line: "It felt true. That's what worried me." },
-  gardener: { title: "Someone planting a tree", line: "Everyone agrees somebody should fix the weather." },
-  speaker: { title: "Someone under the big advert", line: "Consumerism is the final form of slavery." },
-};
-
 /** What the backend has said so far, and what to do when the visitor paints. Null is for things that haven't arrived. */
 export type Shared = { visitors: Visitors | null; wall: Wall | null; onDraft: (m: Mark | null) => void; onPainted: (wall: Wall) => void };
 
@@ -136,6 +119,8 @@ const Menu = ({ id }: { id: string }) => {
   return <Sign title={title} about={about}><ul className="sign-menu">{list.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ul></Sign>;
 };
 
+/** Somebody with one thing to say. Anyone who hasn't been given a line just looks at you. */
+const Says = ({ said: { title, line } }: { said: { title: string; line: string } }) => <Sign title={title}><p className={`sign-line whitespace-pre-line${line.length > 80 ? " sign-long" : ""}`}>{line}</p></Sign>;
 const Dealer = ({ onRethink }: { onRethink: () => void }) => {
   const [asked, setAsked] = useState(false);
   return (
@@ -190,7 +175,7 @@ const Words = ({ place, shared, onTravel, onRethink, onBack }: { place: Place } 
     case "bounty": return <Jobs />;
     case "pit": return <Pit onBack={onBack} />;
     case "talk": return place.id === "dealer" ? <Dealer onRethink={onRethink} />
-      : <Sign title={LINES[place.id].title}><p className={`sign-line whitespace-pre-line${LINES[place.id].line.length > 80 ? " sign-long" : ""}`}>{LINES[place.id].line}</p></Sign>;
+      : <Says said={LINES[place.id] ?? { title: place.name ?? "Someone", line: "…" }} />;
     case "train": return <Train here={place.id} onTravel={onTravel} />;
   }
 };

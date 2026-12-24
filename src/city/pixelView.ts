@@ -54,7 +54,7 @@ export class PixelView {
   private target: THREE.WebGLRenderTarget;
   private quad: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   /** Two small images used to spread the glow of lamps and signs. */
-  private blur = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
+  private blur: THREE.WebGLRenderTarget[];
   private blurMat = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: { tex: { value: null as THREE.Texture | null }, dir: { value: new THREE.Vector2() }, first: { value: 0 } },
@@ -74,8 +74,11 @@ export class PixelView {
   constructor(private renderer: THREE.WebGLRenderer, private box: HTMLElement, haze: Record<"near" | "far" | "glare" | "low" | "high", THREE.Color>, stars: { value: number }) {
     this.aim(HIGH.pitch);
     const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+    // Some phones can't draw into the finer kind of picture, and get the plain kind, whose brightest lights are a little flatter.
+    const type = ["EXT_color_buffer_half_float", "EXT_color_buffer_float"].some((e) => renderer.extensions.has(e)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    this.blur = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false }));
     this.target = new THREE.WebGLRenderTarget(1, 1, {
-      type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depth,
+      type, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depth,
     });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
@@ -177,6 +180,14 @@ export class PixelView {
     const s = this.renderer.domElement.style;
     s.width = `${this.w * this.px}px`;
     s.height = `${this.h * this.px}px`;
+  }
+
+  /** Gets a scene's shaders built ahead of time, as they'll be when it's drawn here. Done when they're all ready. */
+  compile(scene: THREE.Scene) {
+    this.renderer.setRenderTarget(this.target);
+    const done = this.renderer.compileAsync(scene, this.camera);
+    this.renderer.setRenderTarget(null);
+    return done;
   }
 
   /** Swings the camera round, an eighth of a circle at a time. Positive brings whatever is on the right up to the top. */

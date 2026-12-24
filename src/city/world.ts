@@ -324,8 +324,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   const sails = galleon(scene, lamps), dragon = spire(scene, lamps);
   const tell = clocks(scene, [{ x: 38, y: 4.8, z: 7, out: 0.66, size: 0.95 }]);
 
-  scene.add(k.mesh());
-  scene.add(new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
+  scene.add(pieces(k, lit, lamps));
 
   // Soft pools of light on the ground, much cheaper than real lamps.
   const halo = canvasTexture(128, 128, (c) => {
@@ -349,6 +348,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
 
   const towers = skyline(lamps);
   scene.add(towers.group);
+  scene.onBeforeRender = (_r, _s, camera) => towers.sift(camera);
   const cars = traffic(lamps);
   scene.add(cars.group);
   const lift = liftHouse(lamps, "718");

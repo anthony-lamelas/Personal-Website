@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { slab } from "./blocks";
 import { FOUNTAIN, MARKET, MARKET_LAMPS, MARKET_PLANTERS, STALLS, WAY } from "./layout";
-import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TILES, TRIM, box, floor, joint, lamp, paving, planter, platform, water } from "./parts";
+import { AMBER, CORAL, COPPER, CYAN, DARK, PALE, STONE, TEAL, TILES, TRIM, box, floor, joint, lamp, paving, pieces, planter, platform, water } from "./parts";
 import { Kit, canvasTexture, glow, seeded } from "./toon";
 
 const CREAM = 0xf0e2c8, SLATE = 0x6d7086;
@@ -111,7 +111,7 @@ export function market(scene: THREE.Scene, lamps: { value: number }, time: { val
   for (const p of MARKET_LAMPS) lamp(k, lit, p.x, p.z, CYAN);
   for (const p of MARKET_PLANTERS) planter(k, lit, p.x, p.z, p.s, rnd);
 
-  scene.add(k.mesh(), new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
+  scene.add(pieces(k, lit, lamps));
   return {
     update(dt: number) {
       holo.rotation.y += dt * 0.5;

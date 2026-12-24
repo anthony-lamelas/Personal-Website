@@ -60,6 +60,21 @@ export function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingCon
   return t;
 }
 
+/** For a picture that's never drawn on again: lets go of the canvas once the graphics card has its own copy. */
+export function drawnOnce<T extends THREE.Texture>(t: T) {
+  t.onUpdate = () => { (t.image as HTMLCanvasElement).width = (t.image as HTMLCanvasElement).height = 0; t.onUpdate = null as never; };
+  return t;
+}
+
+/** The same for shapes that never change: their numbers needn't be kept here as well as on the graphics card. */
+export function fixed(g: THREE.BufferGeometry) {
+  if (!g.attributes.position) return g;
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  for (const a of Object.values(g.attributes) as THREE.BufferAttribute[]) a.onUpload(() => { a.array = NONE; });
+  return g;
+}
+const NONE = new Float32Array(0);
+
 /** Repeatable random numbers, so the city looks the same on every visit. */
 export function seeded(seed: number) {
   return () => {
@@ -69,6 +84,9 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** How wide a square of a big kit is in metres, and the fewest corners worth a draw of their own. */
+const CELL = 36, SLIGHT = 3000;
 
 type Place = { at?: [number, number, number]; turn?: [number, number, number]; scale?: [number, number, number] };
 
@@ -120,9 +138,33 @@ export class Kit {
     return g;
   }
 
+  /**
+   * The same shapes, but a kit that covers a lot of ground comes back as one piece for each square of it, so
+   * the squares out of view needn't be drawn. Anything too big or too slight for a square shares one piece.
+   */
+  cells() {
+    const all = new THREE.Box3(), size = new THREE.Vector3(), boxes = this.parts.map((p) => { p.computeBoundingBox(); all.union(p.boundingBox!); return p.boundingBox!; });
+    all.getSize(size);
+    if (this.parts.length < 2 || Math.max(size.x, size.z) <= CELL * 1.5) return [this.geometry()];
+    const by = new Map<string, THREE.BufferGeometry[]>(), rest: THREE.BufferGeometry[] = [];
+    this.parts.forEach((p, i) => {
+      const b = boxes[i].getSize(size), key = `${Math.floor((boxes[i].min.x + b.x / 2) / CELL)} ${Math.floor((boxes[i].min.z + b.z / 2) / CELL)}`;
+      if (Math.max(b.x, b.y, b.z) > CELL) rest.push(p); else by.set(key, [...(by.get(key) ?? []), p]);
+    });
+    const lists = [...by.values()].filter((list) => list.reduce((n, p) => n + p.attributes.position.count, 0) >= SLIGHT || !rest.push(...list));
+    if (rest.length) lists.push(rest);
+    this.parts = [];
+    return lists.map((list) => { const g = mergeGeometries(list); list.forEach((p) => p.dispose()); return g; });
+  }
+
   mesh(material: THREE.Material = painted({ vertexColors: true })) {
     const m = new THREE.Mesh(this.geometry(), material);
     m.castShadow = m.receiveShadow = true;
     return m;
+  }
+
+  /** `mesh`, in as many pieces as `cells` makes of it, for shapes that won't be changed afterwards. */
+  meshes(material: THREE.Material = painted({ vertexColors: true })) {
+    return this.cells().map((g) => { const m = new THREE.Mesh(fixed(g), material); m.castShadow = m.receiveShadow = true; return m; });
   }
 }

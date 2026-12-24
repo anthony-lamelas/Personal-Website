@@ -24,3 +24,6 @@ dist-ssr
 
 # Cloudflare's local copy of the backend and its database
 .wrangler
+
+# Built by `npm run build`; the host builds its own
+dist

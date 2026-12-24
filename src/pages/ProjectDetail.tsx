@@ -70,6 +70,7 @@ const ProjectDetail = () => {
             <img
               src={project.image}
               alt=""
+              decoding="async"
               className={`pixel-cover w-full ${imageFit(project)}`}
             />
             <div className="space-y-6 p-6">

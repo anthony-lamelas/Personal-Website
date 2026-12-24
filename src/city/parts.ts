@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { BRIDGES, type Bridge } from "./layout";
 import type { Rect } from "./movement";
-import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
+import { Kit, canvasTexture, drawnOnce, fixed, glow, painted, seeded } from "./toon";
 import { ALWAYS, sparkle } from "./lighting";
 
 // Pieces shared by every district.
@@ -37,8 +37,9 @@ export function paving(w: number, d: number, seed: number, extra?: (c: CanvasRen
   });
 }
 
+/** Ground with a picture on it. The picture is taken to be finished: drawing on its canvas later does nothing. */
 export function floor(geo: THREE.BufferGeometry, map: THREE.Texture, x: number, y: number, z: number) {
-  const m = new THREE.Mesh(geo, painted({ map }));
+  const m = new THREE.Mesh(geo, painted({ map: drawnOnce(map) }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(x, y, z);
   m.receiveShadow = true;
@@ -137,8 +138,9 @@ export function platform(k: Kit, lit: Kit, R: number, gaps: Gap[]) {
 
 /** A finished, separately culled piece of the city: painted shapes plus glowing ones. */
 export function pieces(k: Kit, lit: Kit, lamps: { value: number }) {
-  const g = new THREE.Group();
-  g.add(k.mesh(), new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })));
+  // The solid parts first: where a light lies flat on a surface, whichever was made later is the one that shows.
+  const g = new THREE.Group(), solid = k.meshes(), shine = glow(lamps, 0xffffff, { vertexColors: true });
+  g.add(...solid, ...lit.cells().map((c) => new THREE.Mesh(fixed(c), shine)));
   return g;
 }
 

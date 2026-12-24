@@ -6,7 +6,7 @@ import { ALWAYS } from "../lighting";
 import { ease, turn, type Vec } from "../movement";
 import type { Arm, People, Person } from "../people";
 import { box, pieces } from "../parts";
-import { Kit, canvasTexture, glow, seeded, toon } from "../toon";
+import { Kit, canvasTexture, drawnOnce, glow, seeded, toon } from "../toon";
 import { BALCONY, BAR, BOOTHS, CLUB, CLUB_DOOR, HALL, SEATING } from "./plan";
 import type { Build } from "./rooms";
 
@@ -120,7 +120,7 @@ export function outlander(scene: THREE.Scene, people: People, add: Add) {
     c.fillStyle = "#3a2f3c"; c.fillRect(0, 0, S, S); c.translate(S / 2, S / 2); c.scale(S / (R * 2), S / (R * 2));
     for (let r = R; r > 0; r -= 1.5) { const n = Math.max(6, Math.round(r * 3)); for (let i = 0; i < n; i++) { c.fillStyle = ["#4a3a48", "#43344a", "#503e4a", "#3f3344"][(i * 7 + Math.round(r)) % 4]; c.beginPath(); c.arc(0, 0, r - 0.04, (i / n) * TAU + 0.01, ((i + 1) / n) * TAU - 0.01); c.arc(0, 0, Math.max(0, r - 1.46), ((i + 1) / n) * TAU - 0.01, (i / n) * TAU + 0.01, true); c.fill(); } }
   });
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(R, 72).rotateX(-Math.PI / 2), toon({ map: laid })); ground.receiveShadow = true; g.add(ground);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(R, 72).rotateX(-Math.PI / 2), toon({ map: drawnOnce(laid) })); ground.receiveShadow = true; g.add(ground);
   k.add(new THREE.CylinderGeometry(R + 0.1, R - 0.6, 1.2, 56, 1, true), DARK, { at: [0, -0.62, 0] }); lit.add(new THREE.TorusGeometry(R + 0.05, 0.05, 5, 80), RED, { at: [0, -0.1, 0], turn: [Math.PI / 2, 0, 0] }).add(new THREE.TorusGeometry(8.9, 0.035, 4, 80), RED, { at: [0, 0.03, 0], turn: [Math.PI / 2, 0, 0] });
 
   // The bar: brown panels, dark ribs, a white counter lit from inside, and tiers of bottles going up the middle.

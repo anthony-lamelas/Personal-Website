@@ -13,6 +13,7 @@ import NotFound from "./pages/NotFound";
 import Navigation from "./components/Navigation";
 import Contact from "./pages/Contact";
 import Ledge from "./components/pixel/Ledge";
+import Recover from "./components/Recover";
 import StartScreen from "./components/start/StartScreen";
 import { HAZE, StartOpen, loadCity, setVisit, skyNow, visit } from "./components/start/visit";
 
@@ -49,6 +50,13 @@ export const SiteLayout = () => {
   );
 };
 
+/** A new page starts at its top, unless the link points part of the way down it. */
+const TopOfPage = () => {
+  const { pathname, hash } = useLocation();
+  useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
+  return null;
+};
+
 const queryClient = new QueryClient();
 
 const App = () => {
@@ -60,6 +68,8 @@ const App = () => {
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        <TopOfPage />
+        <Recover>
         <Routes>
           <Route path="/city" element={<Suspense fallback={<div className="fixed inset-0" style={{ background: HAZE[skyNow()] }} />}><City /></Suspense>} />
           <Route element={<SiteLayout />}>
@@ -71,6 +81,7 @@ const App = () => {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </Recover>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

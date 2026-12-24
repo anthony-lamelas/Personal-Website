@@ -79,6 +79,7 @@ export class People {
       const mesh = new THREE.InstancedMesh(k.geometry(), dress, max * nodes.length);
       mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * nodes.length * 3), 3);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
       mesh.castShadow = mesh.receiveShadow = !far;
       mesh.frustumCulled = false;
       mesh.count = 0;
@@ -207,11 +208,15 @@ export class People {
         }
       });
     }
+    // Only the people being drawn are sent to the graphics card, not room for everyone there could ever be.
     for (const { mesh, n } of this.parts) {
+      const at = mesh.instanceMatrix, tint = mesh.instanceColor!;
       mesh.count = n;
       mesh.visible = n > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.instanceColor!.needsUpdate = true;
+      if (!n) continue;
+      at.clearUpdateRanges(); at.addUpdateRange(0, n * 16);
+      tint.clearUpdateRanges(); tint.addUpdateRange(0, n * 3);
+      at.needsUpdate = tint.needsUpdate = true;
     }
   }
 }

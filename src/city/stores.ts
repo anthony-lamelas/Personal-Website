@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { LEAF, box } from "./parts";
-import { Kit, glow, painted } from "./toon";
+import { LEAF, box, pieces } from "./parts";
+import { Kit, fixed } from "./toon";
 
 // What's on show in the windows of Jay Street.
 const IRON = 0x2b272f, WOOD = 0x8a5a3a, LIGHTWOOD = 0xc08a58, Z = 35;
@@ -13,14 +13,17 @@ export const kits = (): Kits => ({ k: new Kit(), lit: new Kit(), room: new Kit()
 
 /** Rooms are lit from inside, so their shading is painted on instead of coming from the sun. */
 function baked(k: Kit) {
-  const g = k.geometry(), n = g.attributes.normal, c = g.attributes.color, p = g.attributes.position;
-  for (let i = 0; i < n.count; i++) { const l = (0.7 + Math.max(0, n.getY(i)) * 0.32 + Math.abs(n.getX(i)) * -0.12 + Math.max(0, n.getZ(i)) * 0.12) * (0.86 + Math.min(3, p.getY(i)) * 0.05); c.setXYZ(i, c.getX(i) * l, c.getY(i) * l, c.getZ(i) * l); }
-  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xfff0dc }));
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xfff0dc });
+  return k.cells().map((g) => {
+    const n = g.attributes.normal, c = g.attributes.color, p = g.attributes.position;
+    for (let i = 0; i < n.count; i++) { const l = (0.7 + Math.max(0, n.getY(i)) * 0.32 + Math.abs(n.getX(i)) * -0.12 + Math.max(0, n.getZ(i)) * 0.12) * (0.86 + Math.min(3, p.getY(i)) * 0.05); c.setXYZ(i, c.getX(i) * l, c.getY(i) * l, c.getZ(i) * l); }
+    return new THREE.Mesh(fixed(g), mat);
+  });
 }
-/** A whole district in four draws: solid parts, lights, room interiors and glass. */
+/** A whole district in a few draws: solid parts, lights, room interiors and glass. */
 export function finish(lamps: { value: number }, { k, lit, room, glass }: Kits) {
-  const g = new THREE.Group();
-  g.add(k.mesh(painted({ vertexColors: true })), new THREE.Mesh(lit.geometry(), glow(lamps, 0xffffff, { vertexColors: true })), baked(room), new THREE.Mesh(glass.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false })));
+  const g = pieces(k, lit, lamps);
+  g.add(...baked(room), new THREE.Mesh(glass.geometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.1, depthWrite: false })));
   return g;
 }
 
