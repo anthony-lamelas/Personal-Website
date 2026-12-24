@@ -1,6 +1,6 @@
 import { SPOTS, readMark } from "../../src/city/marks";
 
-type Env = { DB: D1Database };
+type Env = { DB: D1Database; /** Set up in wrangler.toml. */ FLOOD?: RateLimit };
 
 const SITES = /^(https:\/\/(www\.)?anthonylamelas\.com|http:\/\/localhost:\d+)$/;
 const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
@@ -162,6 +162,8 @@ export default {
     const origin = req.headers.get("origin") ?? "", ours = SITES.test(origin);
     const headers: Record<string, string> = { vary: "origin", "cache-control": "no-store", ...(ours && { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type", "access-control-max-age": "86400" }) };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
+    // One network asking far more often than people do is turned away before it costs anything. Cloudflare keeps this count itself, for a minute.
+    if (env.FLOOD && !(await env.FLOOD.limit({ key: block(req.headers.get("cf-connecting-ip") ?? "") })).success) return Response.json({ error: "slow-down" }, { status: 429, headers: { ...headers, "retry-after": "60" } });
     if (req.method === "POST" && !ours) return Response.json({ error: "not-from-here" }, { status: 403, headers });
     try {
       return Response.json(await answer(env, req), { headers });

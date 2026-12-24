@@ -16,3 +16,13 @@ database_name = "city"
 # Printed by `npx wrangler d1 create city`.
 database_id = "5defeba9-3085-45b0-ab49-e0780d4df390"
 migrations_dir = "migrations"
+
+# Turns away a network that floods the backend: more than this many requests a minute, counted in each Cloudflare location.
+# A page uses two to four, so a whole lecture hall behind one address fits.
+[[ratelimits]]
+name = "FLOOD"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60
