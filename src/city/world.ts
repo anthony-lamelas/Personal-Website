@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { ARCH, BRIDGE, BRIDGES, HALT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
+import { ARCH, BRIDGE, BRIDGES, HALT, LIFT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
 import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TILES, TRIM, box, bridge, floor, joint, lamp, paving, pieces, planter, platform, tree, water } from "./parts";
 import { market } from "./market";
-import { buildShip } from "./arrivals";
+import { dressedShip } from "./arrivals";
 import { expo } from "./expo";
 import { garden } from "./garden";
 import { harbour } from "./harbour";
@@ -20,6 +20,7 @@ import { spire } from "./spire";
 import { sports } from "./sports";
 import { galleon, station } from "./station";
 import { letThrough } from "./seeThrough";
+import { liftHouse } from "./under/lift";
 import { railway } from "./train";
 import { Kit, canvasTexture, glow, painted, seeded } from "./toon";
 
@@ -304,13 +305,8 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   for (const p of OUTER_PLANTERS) planter(k, lit, p.x, p.z, p.s, rnd);
 
   // The ship is its own object so it can fly in.
-  const sk = new Kit(), slit = new Kit();
-  const out = new Kit(), outLit = new Kit();
-  buildShip[arrival](sk, slit, out, outLit);
-  // The hose and ramp only appear once it's parked.
-  const ship = pieces(sk, slit, lamps), parked = pieces(out, outLit, lamps);
-  parked.add(fuelHose());
-  scene.add(ship, parked);
+  const { ship, open } = dressedShip(arrival, lamps), hose = fuelHose();
+  scene.add(ship, hose);
 
   const plaza = market(scene, lamps, time);
   const glade = garden(scene, lamps, time), mast = signal(scene, lamps), park = sports(scene, lamps, air, time);
@@ -351,9 +347,12 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   scene.add(towers.group);
   const cars = traffic(lamps);
   scene.add(cars.group);
+  const lift = liftHouse(lamps, "718");
+  lift.group.position.set(LIFT.x, 0, LIFT.z);
+  scene.add(lift.group);
   letThrough(scene);
   return {
-    trains, park, signs, rides: lake.rides, dragon: dragon.at, vans: road.vans, staff: road.staff, rain: alley.falling,
+    lift, trains, park, signs, rides: lake.rides, dragon: dragon.at, vans: road.vans, staff: road.staff, rain: alley.falling,
     /** The distant part of the city, needed only when the horizon is in view. */
     far: towers.far,
     /** Sets the clocks around town. */
@@ -365,14 +364,17 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
       const lean = Math.min(0.2, back * 0.012);
       ship.rotation.x = lean;
       ship.position.y += SHIP.z * Math.sin(lean);
-      parked.visible = height === 0;
+      hose.visible = height === 0;
     },
+    /** Opens the ship's door and runs out its ramp: 0 is shut, 1 is all the way out. */
+    open,
     update(dt: number, player: Vec, going: Vec, people: Vec[]) {
       time.value += dt;
       const t = time.value;
       glade(t, dt, player); mast(t); park.update(t, dt, player, going); sails(t); dragon.update(t); port(dt); road.update(t, dt, people); lake.update(t); fields(t); alley.update(dt); trains.update(dt); signs.update(t, dt, player);
       cars.update(dt);
       cloth.update(time.value);
+      lift.flicker(t);
       plaza.update(dt);
     },
   };
