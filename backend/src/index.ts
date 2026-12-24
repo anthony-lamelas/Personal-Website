@@ -56,24 +56,31 @@ async function visit(env: Env, req: Request, body: Record<string, unknown>) {
 
 const markOf = (env: Env, id: string) => env.DB.prepare("SELECT spot FROM marks WHERE visitor = ?").bind(id).first<number>("spot");
 /** Everything on the wall, and which spot is this visitor's own. Nobody is told whose the others are. */
-const wall = async (env: Env, id: string) => ({ marks: (await env.DB.prepare("SELECT spot, stamp, paint, initials FROM marks ORDER BY spot").all()).results, mine: await markOf(env, id) });
+const wall = async (env: Env, id: string) => ({ marks: (await env.DB.prepare("SELECT spot, stamp, paint, blend, fill, back, initials FROM marks ORDER BY spot").all()).results, mine: await markOf(env, id) });
 
 /** Paints a visitor's one mark, or changes the one they have. Taken spots stay as they are until the whole wall is covered; after that, new marks go over old ones. */
 async function paint(env: Env, req: Request, body: Record<string, unknown>) {
   const id = readId(body), mark = readMark(body);
   if (!mark) throw new Refused(400, "bad-mark");
-  const { spot, stamp, paint, initials } = mark, again = (await markOf(env, id)) !== null;
+  const { spot, stamp, paint, blend, fill, back, initials } = mark, again = (await markOf(env, id)) !== null;
   const net = await network(env, req, again ? "change" : "mark");
   if (net.full) throw new Refused(429, "busy");
   // A changed mark can only move to an empty spot, so nobody can work their way along a full wall wiping it.
   const done = again
-    ? await env.DB.prepare("UPDATE OR IGNORE marks SET spot = ?, stamp = ?, paint = ?, initials = ?, at = ? WHERE visitor = ?").bind(spot, stamp, paint, initials, Date.now(), id).run()
+    ? await env.DB.prepare("UPDATE OR IGNORE marks SET spot = ?, stamp = ?, paint = ?, blend = ?, fill = ?, back = ?, initials = ?, at = ? WHERE visitor = ?").bind(spot, stamp, paint, blend, fill, back, initials, Date.now(), id).run()
     : await env.DB.prepare(`
-      INSERT INTO marks (spot, stamp, paint, initials, visitor, at) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT (spot) DO UPDATE SET stamp = excluded.stamp, paint = excluded.paint, initials = excluded.initials, visitor = excluded.visitor, at = excluded.at
-      WHERE (SELECT COUNT(*) FROM marks) >= ?`).bind(spot, stamp, paint, initials, id, Date.now(), SPOTS).run();
+      INSERT INTO marks (spot, stamp, paint, blend, fill, back, initials, visitor, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT (spot) DO UPDATE SET stamp = excluded.stamp, paint = excluded.paint, blend = excluded.blend, fill = excluded.fill, back = excluded.back, initials = excluded.initials, visitor = excluded.visitor, at = excluded.at
+      WHERE (SELECT COUNT(*) FROM marks) >= ?`).bind(spot, stamp, paint, blend, fill, back, initials, id, Date.now(), SPOTS).run();
   if (!done.meta.changes) throw new Refused(409, "taken");
   await net.count();
+  return wall(env, id);
+}
+
+/** Takes a visitor's own mark off the wall. Nothing is kept of it, and asking twice does no harm. */
+async function remove(env: Env, body: Record<string, unknown>) {
+  const id = readId(body);
+  await env.DB.prepare("DELETE FROM marks WHERE visitor = ?").bind(id).run();
   return wall(env, id);
 }
 
@@ -93,6 +100,7 @@ async function answer(env: Env, req: Request) {
     case "POST /visits": return visit(env, req, await readBody(req));
     case "POST /wall": return wall(env, readId(await readBody(req)));
     case "POST /marks": return paint(env, req, await readBody(req));
+    case "POST /marks/remove": return remove(env, await readBody(req));
   }
   throw new Refused(404, "nothing-here");
 }
