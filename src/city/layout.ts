@@ -72,9 +72,9 @@ export const QUARTER: Rect = { x0: -13, x1: 15, z0: 24, z1: 50 };
 /** Old quarter buildings. Those nearer the camera stay low so they never hide the alley. */
 export const HOUSES = [
   { x0: -12.5, x1: -4, z0: 25, z1: 31, h: 6.6, c: 0x7a5a56 }, { x0: -12.5, x1: -5, z0: 31.4, z1: 38, h: 8.8, c: 0x6a5562 },
-  { x0: -12.6, x1: -11.4, z0: 38, z1: 47, h: 4, c: 0x72605c }, { x0: 7.4, x1: 14.4, z0: 25.4, z1: 30, h: 3.4, c: 0x80604f },
+  { x0: -12.6, x1: -11.4, z0: 38, z1: 47, h: 5.6, c: 0x72605c }, { x0: 7.4, x1: 14.4, z0: 25.4, z1: 30, h: 3.4, c: 0x80604f },
 ];
-export const MYSTERY: Vec = { x: -9.2, z: 42 };
+export const MYSTERY: Vec = { x: 10.2, z: 47.2 };
 /** The freight lift down to level 718, in the darkest corner. Its doors face +x. */
 export const LIFT = { x: -10.9, z: 48.3 };
 export const SPIRE = { x: 19, z: -19, r: 3 };
@@ -238,7 +238,7 @@ export const PLACES: Place[] = [
   { id: "education", kind: "education", name: "Education", spot: { x: TORCH_HALL.x, z: TORCH_HALL.z + 4.9 }, r: 1.7, icon: { x: TORCH_HALL.x, y: 5, z: TORCH_HALL.z + 4.4 }, rise: 4.6 },
   { id: "contact", kind: "contact", name: "Contact", spot: { x: 34, z: -66.2 }, r: 1.8, icon: { x: 34, y: 2.9, z: -67.8 } },
   { id: "visitors", kind: "visitors", name: "Visitors", spot: { x: FOUNTAIN.x, z: FOUNTAIN.z + 4.4 }, r: 1.9, icon: { x: FOUNTAIN.x, y: 1.9, z: FOUNTAIN.z + 3.4 }, rise: 2.6, wide: 16, shot: { x: FOUNTAIN.x, y: 3.2, z: FOUNTAIN.z, w: 11 } },
-  { id: "wall", kind: "wall", name: "The painted wall", spot: { x: -9.5, z: 39.7 }, r: 1.6, icon: { x: -10.9, y: 4.5, z: 39.7 }, shot: { x: -11.4, y: 1.7, z: 42.5, w: 9.6, above: 0.33 } },
+  { id: "wall", kind: "wall", name: "The painted wall", spot: { x: -9.5, z: 39.7 }, r: 1.6, icon: { x: -10.9, y: 6.4, z: 39.7 }, shot: { x: -11.4, y: 2.5, z: 42.5, w: 10, above: 0.33 } },
   { id: "belen", kind: "belen", name: "Belen volleyball court", spot: { x: STATUE.x - 0.2, z: STATUE.z - 2 }, r: 1.5, icon: { x: STATUE.x, y: 4, z: STATUE.z }, egg: true, shot: { x: -34.5, y: 0.8, z: -27.6, w: 17 } },
   { id: "box", kind: "box", name: "A cardboard box", spot: { x: MYSTERY.x + 1.5, z: MYSTERY.z + 0.4 }, r: 1.5, icon: { x: MYSTERY.x, y: 2, z: MYSTERY.z }, egg: true, shot: { x: MYSTERY.x + 0.3, y: 1, z: MYSTERY.z, w: 5 } },
   { id: "yoda", kind: "egg", name: "Someone small and green", spot: { x: DOME.x - 3.3, z: DOME.z + 1.5 }, r: 1.6, icon: { x: HERMIT.x, y: 2.3, z: HERMIT.z }, egg: true, shot: { x: HERMIT.x + 0.2, y: 0.9, z: HERMIT.z, w: 5.2 } },

@@ -60,7 +60,12 @@ export const visitors = () => (asked ??= (async () => {
 /** Every mark on the painted wall, and the spot this visitor's own is in, if they've painted. */
 export type Wall = { marks: Mark[]; mine: number | null };
 /** Only marks this version of the site knows how to draw, so a wall painted by a newer one can't break it. */
-const known = ({ marks, mine }: Wall): Wall => ({ marks: (Array.isArray(marks) ? marks : []).flatMap((m) => readMark(m) ?? []), mine: typeof mine === "number" ? mine : null });
-export const loadWall = async () => known(await call<Wall>("/wall", { id: browserId() }));
+const ask = async (path: string, body?: object): Promise<Wall> => {
+  const { marks, mine } = await call<Wall>(path, { ...body, id: browserId() });
+  return { marks: (Array.isArray(marks) ? marks : []).flatMap((m) => readMark(m) ?? []), mine: typeof mine === "number" ? mine : null };
+};
+export const loadWall = () => ask("/wall");
 /** Paints this visitor's mark, or swaps the one they have for this. */
-export const paintMark = async (mark: Mark) => known(await call<Wall>("/marks", { ...mark, id: browserId() }));
+export const paintMark = (mark: Mark) => ask("/marks", mark);
+/** Takes this visitor's mark off the wall for good. */
+export const removeMark = () => ask("/marks/remove");

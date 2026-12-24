@@ -37,9 +37,24 @@ describe("counting visitors", () => {
     expect(await (await open()).visitors()).toBeNull();
   });
 
+  const mark = { spot: 1, stamp: "cat", paint: "mint", blend: "pink", fill: "fade", back: "none", initials: "AL" } as const;
   it("passes on why a mark was turned down", async () => {
     fetch.mockResolvedValue(reply({ error: "taken" }, false));
-    await expect((await open()).paintMark({ spot: 1, stamp: "cat", paint: "mint", initials: "AL" })).rejects.toThrow("taken");
+    await expect((await open()).paintMark(mark)).rejects.toThrow("taken");
+  });
+
+  it("leaves out marks it can't draw", async () => {
+    fetch.mockResolvedValue(reply({ marks: [mark, { ...mark, spot: 2, stamp: "dodo" }], mine: 1 }));
+    expect(await (await open()).loadWall()).toEqual({ marks: [mark], mine: 1 });
+  });
+
+  it("removes a mark as the visitor who painted it", async () => {
+    fetch.mockResolvedValue(reply({ marks: [], mine: null }));
+    const site = await open();
+    await site.paintMark(mark);
+    expect(await site.removeMark()).toEqual({ marks: [], mine: null });
+    expect(fetch.mock.calls[1][0]).toBe("http://backend.test/marks/remove");
+    expect(sent()[1]).toBe(sent()[0]);
   });
 
   it("doesn't count a browser that can't keep its name, as it would be somebody new on every page", async () => {
@@ -51,8 +66,8 @@ describe("counting visitors", () => {
   });
 
   it("leaves out marks it can't draw", async () => {
-    const mine = { spot: 1, stamp: "cat", paint: "mint", initials: "AL" };
-    fetch.mockResolvedValue(reply({ marks: [mine, { spot: 2, stamp: "from-a-newer-site", paint: "mint", initials: "" }, null], mine: 1 }));
+    const mine = { spot: 1, stamp: "cat", paint: "mint", blend: "pink", fill: "fade", back: "glow", initials: "AL" };
+    fetch.mockResolvedValue(reply({ marks: [mine, { ...mine, spot: 2, stamp: "from-a-newer-site" }, null], mine: 1 }));
     expect(await (await open()).loadWall()).toEqual({ marks: [mine], mine: 1 });
   });
 });

@@ -16,7 +16,7 @@ const ROWS: Record<string, string> = {
 export const dotsWide = (text: string) => text.length * 6 - 1;
 
 /** Horizontal runs of dots: column, row and length. */
-function* runs(text: string) {
+export function* runs(text: string) {
   for (let n = 0; n < text.length; n++) {
     const code = ROWS[text[n]];
     if (!code) continue;

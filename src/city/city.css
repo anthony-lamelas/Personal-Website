@@ -74,8 +74,19 @@
 
 /* The painted wall and the cinema. */
 .wall-scroll { flex: none; overflow-x: auto; scrollbar-color: var(--stone) var(--plum); }
-.wall { position: relative; min-width: 420px; box-shadow: inset 0 0 0 4px var(--ink); }
+.wall { position: relative; min-width: 340px; box-shadow: inset 0 0 0 4px var(--ink); }
 .wall-paint { display: block; width: 100%; height: 100%; }
+.wall-mark { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.wall-now { display: flex; align-items: center; gap: 20px; }
+.wall-now .wall-big { flex: none; width: 160px; height: 160px; padding: 0; background: #43364a; box-shadow: inset 0 0 0 4px var(--ink); }
+.wall-side { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+@media (max-width: 600px) {
+  .wall-now { gap: 14px; }
+  .wall-now .wall-big { width: 128px; height: 128px; }
+  .wall-side { gap: 8px; }
+  .wall-side .sign-button { padding-inline: 10px; white-space: nowrap; }
+  .wall-side .wall-name { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
 .wall-spots { position: absolute; inset: 0; display: grid; }
 .wall-spots button:hover:not(:disabled) { background: rgb(255 243 228 / 0.22); }
 .wall-spots button[aria-checked="true"] { outline: 3px dashed var(--cream); outline-offset: -3px; }
@@ -83,7 +94,7 @@
 .wall-spots button:disabled { cursor: not-allowed; }
 .wall-set { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .wall-set legend { margin-bottom: 6px; color: var(--peach); }
-.wall-pick { position: relative; display: grid; place-content: center; width: 48px; height: 48px; background: #402b39; cursor: pointer; }
+.wall-pick { position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 4px; background: #402b39; cursor: pointer; }
 .wall-pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .wall-pick i { width: 28px; height: 28px; clip-path: var(--step); }
 .wall-pick:hover { background: var(--plum); }
