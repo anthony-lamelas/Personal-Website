@@ -95,11 +95,8 @@ export function falcon(k: Kit, lit: Kit) {
     lit.box(0.05, 0.26, 0.3, 0x7fd4ff, { at: at(Math.cos(a) * (R + 0.02), 1.95, Math.sin(a) * (R + 0.02)), turn: [0, -a, 0] });
   }
 
-  // Landing legs and boarding ramp.
+  // Landing legs.
   for (const [x, z] of [[-1.4, -4.6], [1.4, -4.6], [-2.7, 1.6], [2.4, 2.7], [0, 3.4]]) {
     k.box(0.34, 1.4, 0.34, GREY, { at: at(x, 0.85, z) }).box(0.95, 0.16, 1.1, DARK, { at: at(x, 0.08, z) });
   }
-  k.box(3.2, 0.12, 1.35, GREY, { at: at(4.75, 0.72, 1.1), turn: [0, 0, -0.44] });
-  for (let i = 0; i < 7; i++) k.box(0.07, 0.06, 1.2, DARK, { at: at(3.55 + i * 0.4, 1.33 - i * 0.189, 1.1), turn: [0, 0, -0.44] });
-  for (const s of [-1, 1]) lit.box(3.1, 0.05, 0.06, 0xffb347, { at: at(4.77, 0.8, 1.1 + s * 0.62), turn: [0, 0, -0.44] });
 }

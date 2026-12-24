@@ -16,6 +16,12 @@ const KINDS: Partial<Record<Place["kind"], Draw>> = {
   education(c) { c.beginPath(); c.moveTo(12, 27); c.lineTo(32, 18); c.lineTo(52, 27); c.lineTo(32, 36); c.fill(); line(c, [[21, 33], [21, 42], [32, 47], [43, 42], [43, 33]]); line(c, [[49, 29], [49, 42]]); },
   contact(c) { c.strokeRect(15, 21, 34, 23); line(c, [[16, 23], [32, 35], [48, 23]]); },
   ride(c) { c.beginPath(); c.moveTo(13, 22); c.lineTo(51, 22); c.lineTo(51, 28); c.arc(51, 32, 4, -Math.PI / 2, Math.PI / 2, true); c.lineTo(51, 42); c.lineTo(13, 42); c.lineTo(13, 36); c.arc(13, 32, 4, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.stroke(); c.setLineDash([3, 3]); line(c, [[39, 23], [39, 41]]); c.setLineDash([]); c.fillRect(20, 28, 13, 3); c.fillRect(20, 34, 9, 3); },
+  lift(c) { c.strokeRect(17, 14, 30, 36); line(c, [[32, 14], [32, 50]]); for (const x of [24.5, 39.5]) line(c, [[x, 24], [x, 39]]); line(c, [[20.5, 35], [24.5, 40], [28.5, 35]]); line(c, [[35.5, 35], [39.5, 40], [43.5, 35]]); },
+  arcade(c) { c.beginPath(); c.arc(25, 22, 7, 0, 7); c.fill(); line(c, [[25, 26], [25, 42]]); c.fillRect(13, 41, 38, 8); c.beginPath(); c.arc(42, 35, 4.5, 0, 7); c.fill(); },
+  talk(c) { c.strokeRect(14, 17, 36, 23); line(c, [[22, 41], [22, 49], [31, 41]]); for (const x of [23, 32, 41]) c.fillRect(x - 2, 27, 4, 4); },
+  menu(c) { c.strokeRect(19, 13, 26, 38); for (const y of [22, 29, 36, 43]) c.fillRect(25, y - 1, 14, 3); },
+  bounty(c) { ring(c, 32, 32, 13); line(c, [[32, 12], [32, 24]]); line(c, [[32, 40], [32, 52]]); line(c, [[12, 32], [24, 32]]); line(c, [[40, 32], [52, 32]]); c.fillRect(30, 30, 4, 4); },
+  pit(c) { c.strokeRect(20, 17, 24, 17); c.fillRect(25, 23, 5, 5); c.fillRect(34, 23, 5, 5); line(c, [[32, 17], [32, 11]]); line(c, [[24, 41], [40, 41]]); line(c, [[24, 47], [40, 47]]); },
   train(c) { c.lineWidth = 3.5; c.beginPath(); c.roundRect(20, 14, 24, 29, 6); c.stroke(); c.fillRect(24, 20, 16, 9); c.fillRect(24, 35, 4, 4); c.fillRect(36, 35, 4, 4); line(c, [[25, 44], [20, 51]]); line(c, [[39, 44], [44, 51]]); },
 };
 const question: Draw = (c) => { c.lineWidth = 7; c.lineCap = "round"; line(c, [[23, 25], [25, 18], [32, 15], [39, 18], [41, 25], [36, 31], [32, 35], [32, 39]]); c.beginPath(); c.arc(32, 49, 4.4, 0, 7); c.fill(); };
@@ -34,19 +40,20 @@ const disc = (draw: Draw, back: string, rim: string, ink: string) => canvasTextu
 const HINT = 13;
 
 /** Floating signs that mark every place you can open. Easter eggs show a gold question mark once you're near, and a star when you've found them. */
-export function icons(scene: THREE.Scene, lamps: { value: number }) {
-  const geo = new THREE.PlaneGeometry(1.7, 1.7), small = new THREE.PlaneGeometry(1.15, 1.15);
+export function icons(scene: THREE.Scene, lamps: { value: number }, places = PLACES, scale = 1) {
+  const geo = new THREE.PlaneGeometry(1.7 * scale, 1.7 * scale), small = new THREE.PlaneGeometry(1.15 * scale, 1.15 * scale);
+  let eye: THREE.Camera | undefined;
   const unknown = disc(question, "rgba(176,92,24,.94)", "#ffe2a0", "#fff3d2"), known = disc(star, "rgba(255,196,74,.96)", "#fff3d2", "#8a3f14");
-  const all = PLACES.map(({ id, kind, icon, spot, egg }, i) => {
+  const all = places.map(({ id, kind, icon, spot, egg, shy }, i) => {
     const map = egg ? unknown : disc(KINDS[kind]!, "rgba(30,104,126,.88)", "rgba(140,240,250,.9)", "#c9fbff");
     const mat = glow(ALWAYS, 0xffffff, { map, transparent: true, alphaTest: 0.3 }), m = new THREE.Mesh(kind === "train" || kind === "ride" ? small : geo, mat);
     // Never cleared away for the visitor to be seen, as walls are.
     mat.userData.solid = true;
     // Square on to the camera, whichever view it's in.
-    m.onBeforeRender = (_r, _s, camera) => { m.quaternion.copy(camera.quaternion); };
+    m.onBeforeRender = (_r, _s, camera) => { eye = camera; m.quaternion.copy(camera.quaternion); };
     m.position.set(icon.x, icon.y, icon.z);
     scene.add(m);
-    return { id, m, mat, spot, egg, ride: kind === "ride", y: icon.y, phase: i * 1.3, size: egg ? 0 : 1 };
+    return { id, m, mat, spot, egg, shy: egg || shy, ride: kind === "ride", y: icon.y, phase: i * 1.3, size: egg || shy ? 0 : 1, small: 1, wide: (kind === "train" || kind === "ride" ? 0.58 : 0.85) * scale, gone: false };
   });
 
   // A puff of confetti for each discovery.
@@ -56,6 +63,16 @@ export function icons(scene: THREE.Scene, lamps: { value: number }) {
   bits.visible = false;
   scene.add(bits);
   let burst = 9;
+  const mid = new THREE.Vector3(), edge = new THREE.Vector3(), head = new THREE.Vector3(), feet = new THREE.Vector3();
+  /** Whether an icon at full size would be drawn over the visitor. */
+  const covers = (p: (typeof all)[number], visitor: Vec & { y?: number }) => {
+    if (!eye || Math.hypot(visitor.x - p.m.position.x, visitor.z - p.m.position.z) > 9) return false;
+    const y = visitor.y ?? 0;
+    edge.set(p.wide, 0, 0).applyQuaternion(eye.quaternion).add(p.m.position).project(eye); mid.copy(p.m.position).project(eye);
+    head.set(visitor.x, y + 1.95, visitor.z).project(eye); feet.set(visitor.x, y, visitor.z).project(eye);
+    const r = Math.abs(edge.x - mid.x), up = (Math.abs(head.y - feet.y) * p.wide) / 1.95;
+    return head.z > mid.z && Math.abs(head.x - mid.x) < r * 1.5 && mid.y - up * 1.15 < head.y && mid.y + up * 1.15 > feet.y;
+  };
   const shot = { id: "", on: 0, size: 1 };
   return {
     /** The tickets over the rides are out of the way while the visitor is on one. */
@@ -64,12 +81,14 @@ export function icons(scene: THREE.Scene, lamps: { value: number }) {
     frame(id: string, on: number, size: number) { Object.assign(shot, { id, on, size }); },
     update(t: number, dt: number, visitor: Vec) {
       for (const p of all) {
+        if (p.gone) continue;
         p.m.position.y = p.y + Math.sin(t * 1.6 + p.phase) * 0.1;
         const by = p.id === shot.id ? 1 + (shot.size - 1) * shot.on : 1 - shot.on;
-        const want = p.egg ? Number(Math.hypot(visitor.x - p.spot.x, visitor.z - p.spot.z) < HINT) : Number(!(p.ride && this.aboard));
+        const want = p.shy ? Number(Math.hypot(visitor.x - p.spot.x, visitor.z - p.spot.z) < HINT) : Number(!(p.ride && this.aboard));
         p.size += (want - p.size) * (1 - Math.exp(-9 * dt));
         p.m.visible = p.size * by > 0.02;
-        p.m.scale.setScalar(Math.max(0.01, p.size * by));
+        p.small += ((p.id !== shot.id && covers(p, visitor) ? 0.3 : 1) - p.small) * (1 - Math.exp(-8 * dt));
+        p.m.scale.setScalar(Math.max(0.01, p.size * by * p.small));
       }
       if (burst > 1.8) { bits.visible = false; return; }
       burst += dt;
@@ -82,6 +101,8 @@ export function icons(scene: THREE.Scene, lamps: { value: number }) {
       });
       bits.instanceMatrix.needsUpdate = true;
     },
+    /** Takes an icon away for good. */
+    hide(id: string) { for (const p of all) if (p.id === id) { p.m.visible = false; p.gone = true; } },
     /** Gives these the star of something already found. */
     mark(ids: string[]) { for (const p of all) if (p.egg && ids.includes(p.id)) p.mat.map = known; },
     cheer(id: string) {

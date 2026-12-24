@@ -33,7 +33,7 @@ if (!THREE.ShaderChunk[PARS].includes("seeAt")) {
 }
 
 /** Lets every material already in the scene be seen through. */
-export function letThrough(scene: THREE.Scene) {
+export function letThrough(scene: THREE.Object3D) {
   const done = new Set<THREE.Material>();
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;

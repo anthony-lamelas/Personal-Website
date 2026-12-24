@@ -157,6 +157,13 @@ export class PixelView {
     this.resize();
   }
 
+  /** Takes on the air and light of somewhere else. The colours are shared, so they keep up with whatever changes them. */
+  wear(haze: Record<"near" | "far" | "glare" | "low" | "high", THREE.Color>, stars: { value: number }, sun: THREE.Vector3) {
+    const u = this.quad.material.uniforms;
+    u.hazeNear.value = haze.near; u.hazeFar.value = haze.far; u.glare.value = haze.glare; u.skyLow.value = haze.low; u.skyHigh.value = haze.high; u.stars = stars;
+    this.sun = sun;
+  }
+
   resize() {
     const { clientWidth: W, clientHeight: H } = this.box;
     if (!W || !H) return;

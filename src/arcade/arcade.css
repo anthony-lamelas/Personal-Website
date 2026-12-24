@@ -1,0 +1,23 @@
+.arcade-room { position: fixed; inset: 0; z-index: 40; background: #0c0814; }
+.arcade { position: fixed; z-index: 50; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(1000px, 96vw); max-height: 98dvh; padding: 14px; background: var(--ink); border: 4px solid #120b18; box-shadow: inset 0 0 0 4px var(--lit); color: #fff3d2; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.arcade-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 6px 10px; font-size: 22px; }
+.arcade-top h2 { font-size: 34px; line-height: 1; color: var(--lit); }
+.arcade-top p { margin-left: auto; }
+.arcade-glass { position: relative; display: grid; place-items: center; background: #120b18; padding: 8px 0; }
+.arcade-glass canvas { image-rendering: pixelated; display: block; }
+.arcade-menu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; background: rgb(14 8 22 / 0.86); font-size: 22px; line-height: 1.2; }
+.arcade-menu > p { max-width: 34em; text-wrap: balance; }
+.arcade-menu h3 { font-size: 40px; line-height: 1; color: var(--lit); }
+.arcade-menu ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
+.arcade-menu kbd { font: inherit; padding: 0 8px; margin-left: 4px; background: #fff3d2; color: #241820; }
+.arcade-menu .for-touch { display: none; }
+.arcade-menu > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.arcade-deck { display: none; justify-content: space-between; align-items: center; padding: 18px 10px 8px; }
+.arcade-pad { position: relative; width: 150px; height: 150px; border-radius: 50%; background: #120b18; box-shadow: inset 0 0 0 4px var(--lit); }
+.arcade-pad i { position: absolute; inset: 34%; border-radius: 50%; background: #e0503a; }
+.arcade-buttons { display: flex; gap: 14px; }
+.arcade-buttons button { width: 76px; height: 76px; border-radius: 50%; background: var(--lit); border: 4px solid #120b18; color: #120b18; font-size: 32px; touch-action: none; }
+.arcade-buttons button:first-child:not(:last-child) { margin-top: 34px; }
+.arcade-buttons button:active { filter: brightness(1.25); }
+@media (pointer: coarse) { .arcade-deck { display: flex; } .arcade-menu .for-keys { display: none; } .arcade-menu .for-touch { display: inline; } }
+@media (max-width: 600px) { .arcade { padding: 8px; } .arcade-menu { gap: 7px; padding: 8px; font-size: 16px; } .arcade-menu h3 { font-size: 26px; } .arcade-menu ul { gap: 0 14px; } .arcade-top h2 { font-size: 26px; } }
