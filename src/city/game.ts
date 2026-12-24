@@ -18,6 +18,7 @@ import { speeder } from "./speeder";
 import { HALL, LANDING, BALCONY, floorAt, UNDER_OBSTACLES, UNDER_WALK } from "./under/plan";
 import type { Under } from "./under";
 import { buildWorld } from "./world";
+import type { Mark } from "./marks";
 
 /** Who works behind the counters. */
 const KEEPERS: Folk[] = ["twilek", "human", "rodian", "togruta", "ithorian"];
@@ -638,7 +639,7 @@ export class CityGame {
     // Fits it into the space the sign leaves free, which is to its left or above it.
     const { clientWidth: W, clientHeight: H } = this.box, side = window.matchMedia(EGG_SIGN.beside).matches;
     const sign = Math.min(EGG_SIGN.width, W * EGG_SIGN.share) + EGG_SIGN.gap, top = 76;
-    const w = side ? W - sign : W, h = side ? H : H * EGG_SIGN.below - top;
+    const w = side ? W - sign : W, h = side ? H : H * (shot.above ?? EGG_SIGN.below) - top;
     // The lower view takes in more at the same zoom, so it moves closer.
     this.view.shot.zoom = Math.min(32, shot.w * Math.max(H / w, (0.7 * H) / h)) * (this.view.low ? 0.78 : 1);
     this.view.shot.aside = side ? sign / W / 2 : 0;
@@ -649,6 +650,16 @@ export class CityGame {
   found(ids: string[], fresh?: string) {
     this.world.signs.mark(ids);
     if (fresh && !this.calm) this.world.signs.cheer(fresh);
+  }
+
+  /** Shows how many visitors there have been, over the fountain. */
+  visitors(count: number) {
+    this.world.counted.count(count);
+  }
+
+  /** What's on the painted wall. A mark still being made goes over whatever is in its spot. */
+  marks(all: Mark[], draft: Mark | null = null) {
+    this.world.spray(draft ? [...all.filter((m) => m.spot !== draft.spot), draft] : all);
   }
 
   /** Calls a train to this platform, to ride to another stop. */
@@ -940,7 +951,7 @@ export class CityGame {
     this.moveDoors(dt);
     const down = this.below ? this.under : null;
     if (down) down.update(dt, this.pos, this.lights);
-    else this.world.update(dt, this.pos, this.vel, [this.pos, ...this.walkers.map((w) => w.who)]);
+    else this.world.update(dt, this.pos, this.vel, [this.pos, ...this.walkers.map((w) => w.who)], this.look);
     // After the rides have moved, so the visitor stays in their seat.
     if (this.trip) this.moveTrip(dt);
     if (this.view.orbit && (!this.trip || this.trip.phase === "out" || this.trip.phase === "back")) { const o = turn(0, this.view.orbit, 1) * (1 - ease(3.5, dt)); this.view.orbit = Math.abs(o) < 0.002 ? 0 : o; }

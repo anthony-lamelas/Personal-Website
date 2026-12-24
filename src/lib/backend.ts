@@ -1,0 +1,58 @@
+import type { Mark } from "@/city/marks";
+
+// Everything that needs the backend: counting visitors and the painted wall. The code for it is in /backend.
+// The site works without it; the city then leaves these things out.
+
+/** Where the backend runs once it's deployed. */
+const LIVE = "https://city-backend.city-backend.workers.dev";
+const { DEV, MODE } = import.meta.env;
+export const BACKEND: string = import.meta.env.VITE_BACKEND ?? (MODE === "test" ? "" : DEV ? "http://localhost:8787" : LIVE);
+
+export type Visitors = { /** How many there have been. */ count: number; /** Which one this is, unless they aren't counted. */ number: number | null; /** Just counted for the first time. */ fresh: boolean };
+
+/** Why the backend said no, in its own short code. */
+export class Refused extends Error {}
+
+async function call<T>(path: string, body?: object): Promise<T> {
+  if (!BACKEND) throw new Refused("off");
+  const res = await fetch(`${BACKEND}${path}`, { ...(body && { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), signal: AbortSignal.timeout(12_000) });
+  const said = await res.json();
+  if (!res.ok) throw new Refused(said.error ?? "broken");
+  return said;
+}
+
+const WHO = "visitor-id", SKIP = "visitor-uncounted";
+let spare: string | undefined;
+/** A random name for this browser, so coming back doesn't count twice. */
+function browserId() {
+  try {
+    const kept = localStorage.getItem(WHO);
+    if (kept) return kept;
+    const id = (spare ??= crypto.randomUUID());
+    localStorage.setItem(WHO, id);
+    return id;
+  } catch {
+    return (spare ??= crypto.randomUUID());
+  }
+}
+
+/** Browsers that aren't counted: robots, and any that has opened the site once with ?uncounted on the end. */
+function uncounted() {
+  if (navigator.webdriver) return true;
+  try {
+    if (new URLSearchParams(location.search).has("uncounted")) localStorage.setItem(SKIP, "yes");
+    return localStorage.getItem(SKIP) === "yes";
+  } catch {
+    return false;
+  }
+}
+
+let asked: Promise<Visitors | null> | undefined;
+/** Counts this visit once, however often it's called. Null if the backend can't be reached. */
+export const visitors = () => (asked ??= (uncounted() ? call<Visitors>("/visits") : call<Visitors>("/visits", { id: browserId() })).catch(() => null));
+
+/** Every mark on the painted wall, and the spot this visitor's own is in, if they've painted. */
+export type Wall = { marks: Mark[]; mine: number | null };
+export const loadWall = () => call<Wall>("/wall", { id: browserId() });
+/** Paints this visitor's mark, or swaps the one they have for this. */
+export const paintMark = (mark: Mark) => call<Wall>("/marks", { ...mark, id: browserId() });

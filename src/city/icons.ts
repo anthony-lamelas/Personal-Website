@@ -15,6 +15,8 @@ const KINDS: Partial<Record<Place["kind"], Draw>> = {
   about(c) { c.beginPath(); c.arc(32, 24, 8, 0, 7); c.fill(); c.beginPath(); c.arc(32, 50, 15, Math.PI, 0); c.fill(); },
   education(c) { c.beginPath(); c.moveTo(12, 27); c.lineTo(32, 18); c.lineTo(52, 27); c.lineTo(32, 36); c.fill(); line(c, [[21, 33], [21, 42], [32, 47], [43, 42], [43, 33]]); line(c, [[49, 29], [49, 42]]); },
   contact(c) { c.strokeRect(15, 21, 34, 23); line(c, [[16, 23], [32, 35], [48, 23]]); },
+  visitors(c) { for (const [x, y, s] of [[20, 26, 0.75], [44, 26, 0.75], [32, 24, 1]]) { c.beginPath(); c.arc(x, y, 6.5 * s, 0, 7); c.fill(); c.beginPath(); c.arc(x, y + 21 * s, 11.5 * s, Math.PI, 0); c.fill(); } },
+  wall(c) { c.fillRect(24, 28, 16, 22); c.fillRect(28, 20, 8, 6); c.fillRect(37, 20, 4, 3); for (const [x, y] of [[45, 17], [45, 23], [50, 14], [50, 20], [50, 26]]) c.fillRect(x, y, 3, 3); },
   ride(c) { c.beginPath(); c.moveTo(13, 22); c.lineTo(51, 22); c.lineTo(51, 28); c.arc(51, 32, 4, -Math.PI / 2, Math.PI / 2, true); c.lineTo(51, 42); c.lineTo(13, 42); c.lineTo(13, 36); c.arc(13, 32, 4, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.stroke(); c.setLineDash([3, 3]); line(c, [[39, 23], [39, 41]]); c.setLineDash([]); c.fillRect(20, 28, 13, 3); c.fillRect(20, 34, 9, 3); },
   lift(c) { c.strokeRect(17, 14, 30, 36); line(c, [[32, 14], [32, 50]]); for (const x of [24.5, 39.5]) line(c, [[x, 24], [x, 39]]); line(c, [[20.5, 35], [24.5, 40], [28.5, 35]]); line(c, [[35.5, 35], [39.5, 40], [43.5, 35]]); },
   arcade(c) { c.beginPath(); c.arc(25, 22, 7, 0, 7); c.fill(); line(c, [[25, 26], [25, 42]]); c.fillRect(13, 41, 38, 8); c.beginPath(); c.arc(42, 35, 4.5, 0, 7); c.fill(); },

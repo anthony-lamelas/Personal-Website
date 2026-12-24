@@ -5,8 +5,8 @@ import { EGGS } from "../layout";
 describe("easter eggs", () => {
   beforeEach(() => localStorage.clear());
 
-  it("hides the seven that were asked for", () => {
-    expect(EGGS.map((e) => e.id).sort()).toEqual(["belen", "box", "dragon", "heat", "merry", "packers", "yoda"]);
+  it("hides the eight that were asked for", () => {
+    expect(EGGS.map((e) => e.id).sort()).toEqual(["belen", "box", "cinema", "dragon", "heat", "merry", "packers", "yoda"]);
   });
 
   it("gives the camera something close by to glide over to for each", () => {
