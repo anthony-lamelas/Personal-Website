@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CityGame } from "@/city/game";
 import { savedFinds, saveFinds } from "@/city/finds";
@@ -11,6 +11,8 @@ import { HAZE, SITE, skyNow } from "@/components/start/visit";
 import { projects } from "@/data/projects";
 import type { Mark } from "@/city/marks";
 import { loadWall, visitors as countMe, type Visitors, type Wall } from "@/lib/backend";
+
+const ArcadePanel = lazy(() => import("@/arcade/ArcadePanel"));
 
 type Stick = { x: number; y: number; dx: number; dy: number };
 const FONTS = "https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+20&display=swap";
@@ -32,6 +34,8 @@ const placeName = (p: Place) =>
 const City = () => {
   const box = useRef<HTMLDivElement>(null);
   const game = useRef<CityGame | null>(null);
+  // The lift changes these many times a second, so they're written straight to the page.
+  const dark = useRef<HTMLDivElement>(null), iris = useRef<HTMLDivElement>(null), level = useRef<HTMLParagraphElement>(null);
   const [fps, setFps] = useState(0);
   const [moved, setMoved] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -77,6 +81,9 @@ const City = () => {
 
   useEffect(() => game.current?.pause(open, !!open || dial), [open, dial]);
 
+  const playing = open?.kind === "arcade" ? open : null;
+  useEffect(() => game.current?.rest(!!playing), [playing]);
+
   // Opening an easter egg's sign is what finds it.
   const fresh = open?.egg && !found.includes(open.id) ? open.id : null;
   useEffect(() => {
@@ -92,7 +99,11 @@ const City = () => {
     // Building the city holds the page up for a moment, so let the haze appear first.
     const wait = window.setTimeout(() => {
       try {
-        game.current = new CityGame(box.current!, { ready: () => setReady(true), landed: () => setLanded(true), fps: setFps, moved: () => setMoved(true), stick: setStick, near: setNear, open: setOpen, sprint: setSprint, view: setLow, ride: setRide, aboard: setAboard, dial: () => setDial(true), keys: () => setKeys((k) => !k) });
+        game.current = new CityGame(box.current!, { ready: () => setReady(true), landed: () => setLanded(true), fps: setFps, moved: () => setMoved(true), stick: setStick, near: setNear, open: setOpen, sprint: setSprint, view: setLow, ride: setRide, aboard: setAboard, lift: (at) => {
+          dark.current!.dataset.on = String(!!at?.dark);
+          level.current!.dataset.on = String(at?.level != null);
+          if (at?.level != null) level.current!.textContent = `Level ${at.level}`;
+        }, iris: (shut) => { iris.current!.dataset.shut = String(shut); }, dial: () => setDial(true), keys: () => setKeys((k) => !k) });
         game.current.found(savedFinds());
         if (import.meta.env.DEV) (window as unknown as { city: CityGame }).city = game.current;
       } catch (e) {
@@ -124,6 +135,9 @@ const City = () => {
       <link rel="stylesheet" href={FONTS} />
       <h1 className="sr-only">Anthony Lamelas: explore the city</h1>
       <div ref={box} className="city-view absolute inset-0 touch-none overflow-hidden" />
+      <div ref={dark} className="lift-dark" aria-hidden="true" />
+      <div ref={iris} className="iris" aria-hidden="true" />
+      <p ref={level} className="lift-level" aria-hidden="true" />
       <TopBar open={open?.id} onVisit={(id) => { setOpen(null); setDial(false); game.current?.visit(id); }} />
       <Link to={SITE} target="_blank" rel="noopener noreferrer" className={`chip absolute right-4 top-4 max-[600px]:top-[76px] ${open ? "invisible" : ""}`}>Regular Website</Link>
       <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2">
@@ -165,7 +179,8 @@ const City = () => {
       )}
       {!sprint && <p className="chip pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">Sprint off</p>}
       <p role="status" className={`chip pointer-events-none absolute left-1/2 top-20 w-max max-[600px]:top-32 max-w-[90vw] -translate-x-1/2 text-center transition-opacity duration-300 ${ride || (hello && !open && !dial) ? "" : "opacity-0"}`}>{ride ?? hello}</p>
-      <PlacePanel place={open} found={found.length} shared={shared} onClose={() => setOpen(null)} onTravel={(id) => { setOpen(null); game.current?.travel(id); }} />
+      <PlacePanel place={playing ? null : open} found={found.length} shared={shared} onClose={() => setOpen(null)} onTravel={(id) => { setOpen(null); game.current?.travel(id); }} onRethink={() => game.current?.rethink()} onBack={(side) => game.current?.back(side)} />
+      {playing && <Suspense fallback={null}><ArcadePanel key={playing.id} id={playing.id} onClose={() => setOpen(null)} /></Suspense>}
       {stick && (
         <div className="pointer-events-none fixed h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/60 bg-white/10" style={{ left: stick.x, top: stick.y }}>
           <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-white/70" style={{ transform: `translate(calc(-50% + ${stick.dx}px), calc(-50% + ${stick.dy}px))` }} />

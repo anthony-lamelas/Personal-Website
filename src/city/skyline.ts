@@ -69,7 +69,7 @@ function facade(lamps: Lamps, { panels, lights }: ReturnType<typeof skins>, rise
     s.fragmentShader = "uniform float lamps;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lamps * 1.5;");
     if (rise) s.vertexShader = "attribute vec4 rise; uniform vec4 facing;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += dot(rise, facing);");
   };
-  m.customProgramCacheKey = () => `coruscant${rise}`;
+  m.customProgramCacheKey = () => `skyline${rise}`;
   return m;
 }
 

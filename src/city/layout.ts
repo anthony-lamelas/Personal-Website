@@ -75,6 +75,8 @@ export const HOUSES = [
   { x0: -12.6, x1: -11.4, z0: 38, z1: 47, h: 4, c: 0x72605c }, { x0: 7.4, x1: 14.4, z0: 25.4, z1: 30, h: 3.4, c: 0x80604f },
 ];
 export const MYSTERY: Vec = { x: -9.2, z: 42 };
+/** The freight lift down to level 718, in the darkest corner. Its doors face +x. */
+export const LIFT = { x: -10.9, z: 48.3 };
 export const SPIRE = { x: 19, z: -19, r: 3 };
 
 export const OUTER_LAMPS: Vec[] = [
@@ -218,9 +220,11 @@ export const RIDES: Record<RideId, { name: string; news: string; spot: Vec; icon
 };
 
 /** Spots where you can stop and open something. */
-export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
+export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride" | "lift" | "arcade" | "talk" | "menu" | "bounty" | "pit"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
   /** Hidden things worth finding. Their icon only shows up once you're close. */
   egg?: true;
+  /** Not an easter egg, but its icon keeps out of sight in the same way. */
+  shy?: true;
   /** Where the speeder sets you down, when it can't fly to the spot itself. */
   drop?: Vec;
   /** How far the overhead camera lifts here, and how far back it pulls (21 if not given), to fit something tall into view. */
@@ -243,14 +247,15 @@ export const PLACES: Place[] = [
   { id: "merry", kind: "egg", name: "A yacht with a pirate flag", spot: { x: GALLEON.x + 1, z: -3.9 }, r: 2, icon: { x: GALLEON.x + 1, y: 3.3, z: -3.9 }, egg: true, shot: { x: GALLEON.x, y: 2, z: GALLEON.z - 1.4, w: 13 } },
   { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
   { id: "cinema", kind: "cinema", name: "What's on tonight?", spot: { x: 82.2, z: 37.4 }, r: 1.8, icon: { x: 85, y: 3.1, z: 36.4 }, egg: true, shot: { x: CINEMA.x, y: 3.9, z: 35.4, w: 9 } },
+  { id: "lift", kind: "lift", name: "Freight lift, level 718", spot: { x: LIFT.x + 2.7, z: LIFT.z }, r: 1.7, icon: { x: LIFT.x + 1.5, y: 6, z: LIFT.z }, shy: true },
   ...STOPS.map((s): Place => ({ id: s.id, kind: "train", name: `Train: ${s.name}`, spot: s.spot, r: 4.4, icon: { ...s.spot, y: 7.4 } })),
   ...Object.entries(RIDES).map(([id, { name, spot, icon }]): Place => ({ id, kind: "ride", name, spot, r: 1.7, icon: { ...spot, y: icon } })),
 ];
 export const EGGS = PLACES.filter((p) => p.egg);
 /** The closest place within reach, if any. */
-export function placeNear(p: Vec): Place | null {
+export function placeNear(p: Vec, places = PLACES): Place | null {
   let best: Place | null = null, bestD = Infinity;
-  for (const place of PLACES) {
+  for (const place of places) {
     const d = Math.hypot(place.spot.x - p.x, place.spot.z - p.z);
     if (d < place.r && d < bestD) { best = place; bestD = d; }
   }
@@ -327,7 +332,7 @@ export const OBSTACLES: Obstacles = {
     { x0: FIELD.x - FIELD.w / 2 - 1, x1: FIELD.x - 2, z0: FIELD.z + FIELD.d / 2 + 0.7, z1: FIELD.z + FIELD.d / 2 + 1.3 },
     { x0: FIELD.x + 2, x1: FIELD.x + FIELD.w / 2 + 1.3, z0: FIELD.z + FIELD.d / 2 + 0.7, z1: FIELD.z + FIELD.d / 2 + 1.3 },
     { x0: FIELD.x + FIELD.w / 2 + 0.7, x1: FIELD.x + FIELD.w / 2 + 1.3, z0: PARK.z0, z1: FIELD.z + FIELD.d / 2 + 1.3 },
-    ...HOUSES, ...QUARTER_CLUTTER.map(({ x, z, s }) => square(x, z, s)), square(MYSTERY.x, MYSTERY.z, 0.8),
+    ...HOUSES, ...QUARTER_CLUTTER.map(({ x, z, s }) => square(x, z, s)), square(MYSTERY.x, MYSTERY.z, 0.8), { x0: LIFT.x - 1.5, x1: LIFT.x + 1.4, z0: LIFT.z - 1.3, z1: LIFT.z + 1.3 },
     ...[...BENCHES, ...FAR_BENCHES].map(({ x, z }) => ({ x0: x - 1, x1: x + 1, z0: z - 0.3, z1: z + 0.3 })), ...KIOSKS.map(({ x, z }) => square(x, z, 1.5)), square(38, 7, 2),
     ...PIER_CARGO.map(({ x, z, s }) => square(x, z, s)),
   ],
@@ -337,9 +342,17 @@ export const OBSTACLES: Obstacles = {
 export const ARRIVALS = ["falcon", "marigold", "kestrel", "lantern"] as const;
 export type ShipId = (typeof ARRIVALS)[number];
 const hull = (x0: number, x1: number, z0: number, z1: number): Rect => ({ x0: SHIP.x + x0, x1: SHIP.x + x1, z0: SHIP.z + z0, z1: SHIP.z + z1 });
+/** Each ship's doorway, measured from the middle of the ship, and how steeply its ramp comes down. */
+export const DOORS: Record<ShipId, { x: number; z: number; floor: number }> = {
+  falcon: { x: 4.72, z: 1.5, floor: 0.76 }, marigold: { x: 2.75, z: -1.25, floor: 1.05 }, kestrel: { x: 1.5, z: -2.2, floor: 1.1 }, lantern: { x: 4.4, z: 1.1, floor: 0.9 },
+};
+export const RAMP_SLOPE = 0.44;
+/** Where a ramp meets the ground. */
+export const rampFoot = (ship: ShipId): Vec => { const d = DOORS[ship]; return { x: SHIP.x + d.x + d.floor / Math.tan(RAMP_SLOPE), z: SHIP.z + d.z }; };
+const gangway = (ship: ShipId): Rect => { const d = DOORS[ship]; return { x0: SHIP.x + d.x - 0.9, x1: rampFoot(ship).x + 0.05, z0: SHIP.z + d.z - 0.78, z1: SHIP.z + d.z + 0.78 }; };
 export const SHIP_OBSTACLES: Record<ShipId, Obstacles> = {
-  falcon: { circles: [{ x: SHIP.x, z: SHIP.z, r: SHIP.r }], boxes: [hull(-2.2, 2.2, -7, 0), hull(2.6, 4.7, -5.6, -1), hull(3.5, 6.3, 0.3, 1.9)] },
-  marigold: { circles: [], boxes: [hull(-3.4, 3.4, -5.6, 4.3), hull(3, 5.7, 0.3, 1.9)] },
-  kestrel: { circles: [], boxes: [hull(-1.5, 1.5, -7, 4.2), hull(-4.9, 4.9, -0.9, 3), hull(1.2, 4.4, -2.9, -1.4)] },
-  lantern: { circles: [{ x: SHIP.x, z: SHIP.z, r: 4.3 }], boxes: [hull(3.4, 6, 0.3, 1.9)] },
+  falcon: { circles: [{ x: SHIP.x, z: SHIP.z, r: SHIP.r }], boxes: [hull(-2.2, 2.2, -7, 0), hull(2.6, 4.7, -5.6, -1), gangway("falcon")] },
+  marigold: { circles: [], boxes: [hull(-3.4, 3.4, -5.6, 4.3), gangway("marigold")] },
+  kestrel: { circles: [], boxes: [hull(-1.5, 1.5, -7, 4.2), hull(-4.9, 4.9, -0.9, 3), gangway("kestrel")] },
+  lantern: { circles: [{ x: SHIP.x, z: SHIP.z, r: 4.3 }], boxes: [gangway("lantern")] },
 };

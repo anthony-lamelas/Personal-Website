@@ -116,7 +116,53 @@ const LINES: Record<string, { title: string; line: string }> = {
 /** What the backend has said so far, and what to do when the visitor paints. Null is for things that haven't arrived. */
 export type Shared = { visitors: Visitors | null; wall: Wall | null; onDraft: (m: Mark | null) => void; onPainted: (wall: Wall) => void };
 
-const Words = ({ place, onTravel, shared }: { place: Place; onTravel: (id: StopId) => void; shared: Shared }) => {
+/** What's for sale down on level 718. */
+const MENUS: Record<string, { title: string; about: string; list: [string, string][] }> = {
+  slice: { title: "$1 Slice", about: "Fold it, eat it, keep walking.", list: [["Plain slice", "$1"], ["Pepperoni", "$1.50"], ["Garlic knots, three of them", "$1"], ["Paper plate", "Free"], ["Second paper plate", "Don't push it"]] },
+  deli: { title: "718 Deli", about: "Open all night. It's always night.", list: [["Bacon, egg and cheese", "$5"], ["Chopped cheese", "$8"], ["Iced coffee, any weather", "$3"], ["One loose battery", "$1"], ["The cat", "Not for sale"]] },
+  bar: { title: "The Outlander Club", about: "Two drinks minimum. Nobody's counting.", list: [["Something blue", "Glows a little"], ["Something red", "Glows a lot"], ["The Podium Finish", "Half price if you backed the winner"], ["Water", "They'll look at you"], ["A quiet corner", "Ask upstairs"]] },
+  green: { title: "High Time", about: "Licensed dispensary. 21 and over, all species.", list: [["Moon Moss", "Slow and floaty"], ["Quiet Elevator", "Good for long rides"], ["Sunday Laundry", "You will nap"], ["Snack Alarm", "See the pizza window"]] },
+};
+const Menu = ({ id }: { id: string }) => {
+  const { title, about, list } = MENUS[id];
+  return <Sign title={title} about={about}><ul className="sign-menu">{list.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ul></Sign>;
+};
+
+const Dealer = ({ onRethink }: { onRethink: () => void }) => {
+  const [asked, setAsked] = useState(false);
+  return (
+    <Sign title="Someone in a very big coat" actions={asked
+      ? <Dialog.Close className="sign-button main">Good luck</Dialog.Close>
+      : <><button type="button" className="sign-button main" onClick={() => { setAsked(true); onRethink(); }}>Do you give receipts?</button><Dialog.Close className="sign-button">No thanks</Dialog.Close></>}>
+      <p className="sign-line" aria-live="polite">{asked ? "Receipts? Nobody ever asked me that. My sister has a bakery with receipts. I'm going to go and call my sister." : "Psst. Glowcaps. Very fresh. Don't ask which ceiling."}</p>
+    </Sign>
+  );
+};
+
+const Jobs = () => {
+  const [id, setId] = useState<string | null>(null);
+  const picked = projects.find((p) => p.id === id);
+  if (picked) return <ProjectSign project={picked} onBack={() => setId(null)} />;
+  return (
+    <Sign key="all" title="Wanted" about="Projects last seen in the area. Pick a poster.">
+      <ul className="sign-posters">
+        {projects.map((p) => <li key={p.id}><button type="button" onClick={() => setId(p.id)}><i>Wanted</i><PixelPicture src={p.image} w={40} h={28} {...fit(p)} /><b>{p.title}</b><small>For {p.technologies.slice(0, 2).join(" and ")}</small></button></li>)}
+      </ul>
+    </Sign>
+  );
+};
+
+const Pit = ({ onBack }: { onBack: (side: 0 | 1) => void }) => (
+  <Sign title="The pit" about="Two droids, five hits each. Who's your money on?" actions={<>
+    <Dialog.Close className="sign-button main" onClick={() => onBack(0)}>Redline</Dialog.Close>
+    <Dialog.Close className="sign-button teal" onClick={() => onBack(1)}>Bolts</Dialog.Close>
+  </>}>
+    <p>Redline is quick on its feet and swings a saw. Bolts rolls on treads and has one very heavy fist.</p>
+  </Sign>
+);
+
+export type Deals = { shared: Shared; onTravel: (id: StopId) => void; onRethink: () => void; onBack: (side: 0 | 1) => void };
+const Words = ({ place, shared, onTravel, onRethink, onBack }: { place: Place } & Deals) => {
   switch (place.kind) {
     case "board": return <Board />;
     case "experience": return <Sign title="Experience"><Entries list={experience} /></Sign>;
@@ -132,12 +178,17 @@ const Words = ({ place, onTravel, shared }: { place: Place; onTravel: (id: StopI
       </Sign>
     );
     case "box": case "egg": return <Sign title={LINES[place.id].title}><p className="sign-line">{LINES[place.id].line}</p></Sign>;
+    case "menu": return <Menu id={place.id} />;
+    case "bounty": return <Jobs />;
+    case "pit": return <Pit onBack={onBack} />;
+    case "talk": return place.id === "dealer" ? <Dealer onRethink={onRethink} />
+      : <Sign title="Someone in a diving helmet"><p className="sign-line">Somebody told me it floods down here. Any day now. Any day.</p></Sign>;
     case "train": return <Train here={place.id} onTravel={onTravel} />;
   }
 };
 
 /** Raises a signboard with the real content for whichever place the visitor opened. */
-const PlacePanel = ({ place, found, shared, onClose, onTravel }: { place: Place | null; found: number; shared: Shared; onClose: () => void; onTravel: (id: StopId) => void }) => {
+const PlacePanel = ({ place, found, onClose, ...deals }: { place: Place | null; found: number; onClose: () => void } & Deals) => {
   // The words stay up while the sign sinks away.
   const [shown, setShown] = useState(place);
   if (place && place !== shown) setShown(place);
@@ -145,11 +196,11 @@ const PlacePanel = ({ place, found, shared, onClose, onTravel }: { place: Place 
     <Dialog.Root open={!!place} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40" />
-        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" ? "sign-short" : ""} ${shown?.shot ? "sign-egg" : ""}`}
+        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" || shown?.kind === "talk" ? "sign-short" : ""} ${shown?.shot ? "sign-egg" : ""}`}
           style={shown?.shot?.above ? { "--above": `${shown.shot.above * 100}vh` } as CSSProperties : undefined}>
           <div className="sign-lamps" aria-hidden="true"><i /><i /></div>
           {shown?.egg && <p className="sign-found"><i aria-hidden="true" />Easter egg found: {found} of {EGGS.length}</p>}
-          {shown && <Words key={shown.id} place={shown} onTravel={onTravel} shared={shared} />}
+          {shown && <Words key={shown.id} place={shown} {...deals} />}
           <div className="sign-posts" aria-hidden="true"><i /><i /></div>
         </Dialog.Content>
       </Dialog.Portal>

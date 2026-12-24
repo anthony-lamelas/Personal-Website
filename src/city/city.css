@@ -209,3 +209,21 @@ button.key:hover { background: var(--lamp); color: #21130c; }
 .city-haze[data-clear="true"] { opacity: 0; }
 .city-haze p { margin: 0; font-family: "Jersey 10", "Courier New", monospace; font-size: 40px; line-height: 40px; color: var(--cream); text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); animation: city-wait 0.3s 0.7s steps(4) both; }
 @keyframes city-wait { from { opacity: 0; } }
+
+/* The club's round door, closing over the picture and opening again on the other side. */
+@property --iris { syntax: "<length-percentage>"; inherits: false; initial-value: 120vmax; }
+.iris { --iris: 120vmax; position: absolute; inset: 0; background: radial-gradient(circle, #0000 var(--iris), #fff0b0 var(--iris) calc(var(--iris) + 18px), #1e1a24 calc(var(--iris) + 18px) calc(var(--iris) + 44px), #ff3a2c calc(var(--iris) + 44px) calc(var(--iris) + 52px), #1e1a24 calc(var(--iris) + 52px) calc(var(--iris) + 90px), #b04aff calc(var(--iris) + 90px) calc(var(--iris) + 98px), #140e1a calc(var(--iris) + 98px)); pointer-events: none; transition: --iris 0.55s cubic-bezier(0.45, 0, 0.4, 1); }
+.iris[data-shut="true"] { --iris: -100px; }
+
+/* The freight lift: a blackout between levels, and the counter. */
+.lift-dark { position: absolute; inset: 0; background: #07060a; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+.lift-dark[data-on="true"] { opacity: 1; }
+.lift-level { position: absolute; left: 50%; top: 15%; transform: translateX(-50%); padding: 6px 18px; background: #1a0f0c; border: 4px solid #3a3a40; color: #ff9a3c; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; }
+.lift-level[data-on="true"] { opacity: 1; }
+
+.sign-menu li { display: flex; justify-content: space-between; gap: 20px; padding: 8px 2px; border-bottom: 3px dotted currentColor; }
+.sign-menu li span { text-align: right; }
+.sign-posters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.sign-posters button { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; background: #e8c88a; color: #3a2418; text-align: center; line-height: 1.05; }
+.sign-posters button:hover, .sign-posters button:focus-visible { background: #f6deaa; }
+.sign-posters i { font-style: normal; font-size: 1.4em; text-transform: uppercase; }

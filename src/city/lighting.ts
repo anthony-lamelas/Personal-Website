@@ -49,6 +49,24 @@ const DUSK: Lighting = {
   lamps: 1, stars: 0.5, air: 0xcfc8ea,
 };
 
+/** Level 718, where the only daylight is whatever finds its way down. Neon does the rest. */
+export const DEEP: Lighting = {
+  sun: 0xd0c8a0, sunPower: 1.25, sunFrom: [0.35, 0.95, 0.5],
+  sky: 0x7d8a7c, bounce: 0x6a5238, ambientPower: 1.45,
+  hazeNear: 0x2e2c1c, hazeFar: 0x0b0f0d, glare: 0x6a5a2a,
+  skyLow: 0x1a1e16, skyHigh: 0x070a09,
+  lamps: 1, stars: 0, air: 0xa8b0a0,
+};
+
+/** The Outlander Club, which has never seen daylight. Its lamps are red on one side and purple on the other. */
+export const CLUB: Lighting = {
+  sun: 0xffd8c8, sunPower: 1.1, sunFrom: [0.35, 0.95, 0.4],
+  sky: 0x9a7a9a, bounce: 0x6a4a5a, ambientPower: 1.7,
+  hazeNear: 0x1a0f1c, hazeFar: 0x0a060c, glare: 0x5a2a3a,
+  skyLow: 0x140a16, skyHigh: 0x060408,
+  lamps: 1, stars: 0, air: 0xffffff,
+};
+
 /** The day in order. Sun and moon swap places at the two moments when neither gives any light. */
 const DAY: [hour: number, l: Lighting][] = [
   [0, NIGHT], [4.4, NIGHT],
@@ -65,10 +83,6 @@ const DAY: [hour: number, l: Lighting][] = [
 const WHITE = new THREE.Color(1, 1, 1);
 const TINTS = ["sun", "sky", "bounce", "hazeNear", "hazeFar", "glare", "skyLow", "skyHigh", "air"] as const;
 type Tint = (typeof TINTS)[number];
-const STEPS = DAY.map(([hour, l]) => ({
-  hour, l, from: new THREE.Vector3(...l.sunFrom).normalize(),
-  tint: Object.fromEntries(TINTS.map((t) => [t, new THREE.Color(l[t])])) as Record<Tint, THREE.Color>,
-}));
 
 /** Any number of hours as a time from 0 up to 24. */
 export const wrapHour = (h: number) => ((h % 24) + 24) % 24;
@@ -78,6 +92,12 @@ export const hoursTo = (from: number, to: number) => wrapHour(to - from + 12) - 
 
 /** The time where the visitor is, to the minute. */
 export const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+
+const step = (hour: number, l: Lighting) => ({
+  hour, l, from: new THREE.Vector3(...l.sunFrom).normalize(),
+  tint: Object.fromEntries(TINTS.map((t) => [t, new THREE.Color(l[t])])) as Record<Tint, THREE.Color>,
+});
+const STEPS = DAY.map(([hour, l]) => step(hour, l));
 
 /** The settings either side of a time, and how far it is between them. */
 function around(hour: number) {
@@ -96,6 +116,8 @@ export const ALWAYS = { value: 1 };
 /** Glints on water, which take the colour of the light. */
 export const sparkle = { value: new THREE.Color() };
 
+type Step = ReturnType<typeof step>;
+
 export class CityLights {
   sun = new THREE.DirectionalLight();
   ambient = new THREE.HemisphereLight();
@@ -112,7 +134,7 @@ export class CityLights {
   private half = 27;
   private static MAP = 2048;
 
-  constructor(scene: THREE.Scene, hour: number) {
+  constructor(scene: THREE.Scene, hour: number | Lighting) {
     const s = this.sun.shadow;
     this.sun.castShadow = true;
     s.mapSize.set(CityLights.MAP, CityLights.MAP);
@@ -121,12 +143,25 @@ export class CityLights {
     s.bias = -0.0006;
     s.normalBias = 0.07;
     scene.add(this.sun, this.sun.target, this.ambient);
-    this.apply(hour);
+    if (typeof hour === "number") this.apply(hour);
+    else { const one = step(0, hour); this.set(one, one, 0); }
   }
 
   /** Lights the city for a time of day. */
   apply(hour: number) {
     const { a, b, f } = around(hour);
+    this.set(a, b, f);
+  }
+
+  /** Lights the place in one fixed way. */
+  settle(l: Lighting) { const one = step(0, l); this.set(one, one, 0); }
+
+  /** How much daylight there is, from 0 at night to 1 at noon. */
+  get day() { return this.moon ? 0 : THREE.MathUtils.clamp(this.sun.intensity / 3.2, 0, 1); }
+  private moon = false;
+
+  private set(a: Step, b: Step, f: number) {
+    this.moon = a.from.equals(STEPS[0].from);
     const num = (k: "sunPower" | "ambientPower" | "lamps" | "stars") => a.l[k] + (b.l[k] - a.l[k]) * f;
     const tint = (to: THREE.Color, k: Tint) => to.lerpColors(a.tint[k], b.tint[k], f);
     tint(this.sun.color, "sun");

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildShip } from "./arrivals";
+import { dressedShip } from "./arrivals";
 import { dress } from "./dress";
 import { ARRIVALS, BERTHS, CARTS, CONTROL, SHIP, SKYPORT, TERMINAL, type ShipId } from "./layout";
 import { roofLetters } from "./letters";
@@ -58,19 +58,18 @@ export function skyport(scene: THREE.Scene, lamps: { value: number }, arrival: S
 
   // The ships that didn't bring you here work the berths.
   const fleet = ARRIVALS.filter((s) => s !== arrival).map((id, i) => {
-    const a = new Kit(), b = new Kit(), c = new Kit(), e = new Kit();
-    buildShip[id](a, b, c, e);
-    const ship = pieces(a, b, lamps), ramp = pieces(c, e, lamps), g = new THREE.Group();
-    ship.position.set(-SHIP.x, 0, -SHIP.z); ramp.position.copy(ship.position);
-    g.add(ship, ramp); g.scale.setScalar(0.95);
+    const { ship, open } = dressedShip(id, lamps), g = new THREE.Group();
+    ship.position.set(-SHIP.x, 0, -SHIP.z);
+    g.add(ship); g.scale.setScalar(0.95);
     scene.add(g);
-    return { g, ramp, berth: BERTHS[i], t: DOWN + i * (ROUND / 3) + 6, turn: [0.5, -0.3, 0.2][i] };
+    return { g, open, berth: BERTHS[i], t: DOWN + i * (ROUND / 3) + 6, turn: [0.5, -0.3, 0.2][i] };
   });
   const place = (f: (typeof fleet)[number]) => {
     const t = f.t % ROUND, down = t < DOWN ? 1 - t / DOWN : 0, up = t > DOWN + STAY ? (t - DOWN - STAY) / UP : 0;
     const far = Math.max(down, up), y = 26 * Math.pow(far, 2.2) + 2.2 * Math.min(1, far * 5), slide = 52 * Math.pow(Math.max(0, far - 0.25) / 0.75, 2.2);
     f.g.visible = far < 1;
-    f.ramp.visible = far === 0;
+    // The ramp comes out after landing and goes back in before leaving.
+    f.open(Math.max(0, Math.min(1, t - DOWN, DOWN + STAY - t)));
     // Arrive from the upper right and leave towards the upper left.
     f.g.position.set(f.berth.x - (up ? slide : 0), y, f.berth.z - (down ? slide : slide * 0.3));
     f.g.rotation.set(0, f.turn + (up ? Math.min(1, up * 2.4) * 1.1 : 0), up ? Math.min(0.24, up) : 0);
