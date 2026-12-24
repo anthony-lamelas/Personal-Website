@@ -20,6 +20,6 @@ export const panelize: Project = {
   ],
   screenshots: [
     "/images/ae6f8004-21de-4032-b08a-7a41a1461a07.png",
-    "/images/72874790-6a83-496f-b4f5-5ab9b56d252c.png"
+    "/images/72874790-6a83-496f-b4f5-5ab9b56d252c.webp"
   ]
 };

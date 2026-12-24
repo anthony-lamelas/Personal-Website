@@ -45,14 +45,19 @@ describe("counting visitors", () => {
 
   it("leaves out marks it can't draw", async () => {
     fetch.mockResolvedValue(reply({ marks: [mark, { ...mark, spot: 2, stamp: "dodo" }], mine: 1 }));
-    expect(await (await open()).loadWall()).toEqual({ marks: [mark], mine: 1 });
+    expect(await (await open()).loadWall()).toEqual({ marks: [mark], mine: 1, over: null });
+  });
+
+  it("passes on which spots a new mark may go over", async () => {
+    fetch.mockResolvedValue(reply({ marks: [mark], mine: null, over: [4, "x", 9] }));
+    expect((await (await open()).loadWall()).over).toEqual([4, 9]);
   });
 
   it("removes a mark as the visitor who painted it", async () => {
     fetch.mockResolvedValue(reply({ marks: [], mine: null }));
     const site = await open();
     await site.paintMark(mark);
-    expect(await site.removeMark()).toEqual({ marks: [], mine: null });
+    expect(await site.removeMark()).toEqual({ marks: [], mine: null, over: null });
     expect(fetch.mock.calls[1][0]).toBe("http://backend.test/marks/remove");
     expect(sent()[1]).toBe(sent()[0]);
   });
@@ -68,6 +73,6 @@ describe("counting visitors", () => {
   it("leaves out marks it can't draw", async () => {
     const mine = { spot: 1, stamp: "cat", paint: "mint", blend: "pink", fill: "fade", back: "glow", initials: "AL" };
     fetch.mockResolvedValue(reply({ marks: [mine, { ...mine, spot: 2, stamp: "from-a-newer-site" }, null], mine: 1 }));
-    expect(await (await open()).loadWall()).toEqual({ marks: [mine], mine: 1 });
+    expect(await (await open()).loadWall()).toEqual({ marks: [mine], mine: 1, over: null });
   });
 });

@@ -28,7 +28,7 @@ const keep = (id: string, score: number) => { try { localStorage.setItem(`arcade
 /** The machine itself. It sits inside the dialog, so its screen exists by the time it starts up. */
 const Machine = ({ id, onClose }: { id: string; onClose: () => void }) => {
   const game = GAMES[id], screen = useRef<HTMLCanvasElement>(null), glass = useRef<HTMLDivElement>(null), cabinet = useRef<Cabinet | null>(null);
-  const held = useRef(new Set<string>()), last = useRef(game.starts[0]);
+  const held = useRef(new Set<string>()), down = useRef(new Set<string>()), last = useRef(game.starts[0]);
   const [playing, setPlaying] = useState(false), [result, setResult] = useState<Result | null>(null), [record, setRecord] = useState(() => best(id));
 
   const start = useCallback((s: Start) => { last.current = s; held.current.clear(); cabinet.current = s.make(); setResult(null); setPlaying(true); }, []);
@@ -43,14 +43,23 @@ const Machine = ({ id, onClose }: { id: string; onClose: () => void }) => {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      const k = KEYS[e.code];
-      if (!k || !playing) return;
+      const k = KEYS[e.code], up = e.type === "keyup";
+      if (!k) return;
+      if (!playing) {
+        // A key still down from the game mustn't press Play again when it repeats or lets go.
+        if (e.repeat || down.current.has(e.code)) e.preventDefault();
+        if (up) down.current.delete(e.code);
+        return;
+      }
+      if (up) { held.current.delete(k); down.current.delete(e.code); }
+      // Reload and the other browser shortcuts still work.
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       // A menu button that still has the focus mustn't be pressed by the fire key.
       e.preventDefault();
       e.stopPropagation();
-      if (e.type === "keydown") held.current.add(k); else held.current.delete(k);
+      if (!up) { held.current.add(k); down.current.add(e.code); }
     };
-    const drop = () => held.current.clear();
+    const drop = () => { held.current.clear(); down.current.clear(); };
     window.addEventListener("keydown", key, true); window.addEventListener("keyup", key, true); window.addEventListener("blur", drop);
     return () => { window.removeEventListener("keydown", key, true); window.removeEventListener("keyup", key, true); window.removeEventListener("blur", drop); };
   }, [playing]);

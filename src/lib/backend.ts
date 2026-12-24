@@ -57,12 +57,12 @@ export const visitors = () => (asked ??= (async () => {
   return uncounted() || !remembers ? call<Visitors>("/visits") : call<Visitors>("/visits", { id });
 })().catch(() => null));
 
-/** Every mark on the painted wall, and the spot this visitor's own is in, if they've painted. */
-export type Wall = { marks: Mark[]; mine: number | null };
+/** Every mark on the painted wall, the spot this visitor's own is in, if they've painted, and the spots a new mark may go over once the wall is full. Null from a backend that doesn't say, which means any. */
+export type Wall = { marks: Mark[]; mine: number | null; over: number[] | null };
 /** Only marks this version of the site knows how to draw, so a wall painted by a newer one can't break it. */
 const ask = async (path: string, body?: object): Promise<Wall> => {
-  const { marks, mine } = await call<Wall>(path, { ...body, id: browserId() });
-  return { marks: (Array.isArray(marks) ? marks : []).flatMap((m) => readMark(m) ?? []), mine: typeof mine === "number" ? mine : null };
+  const { marks, mine, over } = await call<Wall>(path, { ...body, id: browserId() });
+  return { marks: (Array.isArray(marks) ? marks : []).flatMap((m) => readMark(m) ?? []), mine: typeof mine === "number" ? mine : null, over: Array.isArray(over) ? over.filter((s) => typeof s === "number") : null };
 };
 export const loadWall = () => ask("/wall");
 /** Paints this visitor's mark, or swaps the one they have for this. */

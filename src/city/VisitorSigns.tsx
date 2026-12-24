@@ -74,10 +74,10 @@ const surprise = () => {
   const paint = pick(PAINT_NAMES);
   return { stamp: pick(STAMP_NAMES), paint, blend: pick(PAINT_NAMES.filter((p) => p !== paint)), fill: pick(FILLS.slice(1)), back: pick(BACKS) };
 };
-/** Where this visitor's mark can go: anywhere empty or where it is already. A new one can also cover an old one once the wall is full. */
-const freeSpots = ({ marks, mine }: Wall) => {
+/** Where this visitor's mark can go: anywhere empty or where it is already. Once the wall is full a new one can cover one of the oldest, a few a day. */
+const freeSpots = ({ marks, mine, over }: Wall) => {
   const all = Array.from({ length: SPOTS }, (_, i) => i);
-  return mine === null && marks.length >= SPOTS ? all : all.filter((s) => s === mine || !marks.some((m) => m.spot === s));
+  return mine === null && marks.length >= SPOTS ? over ?? all : all.filter((s) => s === mine || !marks.some((m) => m.spot === s));
 };
 /** The bottom left corner, which the freight lift stands in front of. Only suggested once everywhere else is taken. */
 const behindLift = (s: number) => s % WALL.cols < 2 && s >= SPOTS - 2 * WALL.cols;
@@ -100,15 +100,15 @@ const Painter = ({ wall, onDraft, onPainted }: { wall: Wall } & Painting) => {
   // Starts on any free spot, and moves off one that somebody else has just taken.
   const start = useRef(Math.random()), spot = picked !== null && free.includes(picked) ? picked : offer[Math.floor(start.current * offer.length)] ?? 0;
   const { stamp, paint, blend, fill, back } = look, initials = bad ? "" : look.initials;
-  const choosing = state === "choosing" || state === "busy", busy = state === "busy";
+  const choosing = state === "choosing" || state === "busy", busy = state === "busy", room = free.length > 0;
   const same = !!own && own.spot === spot && (Object.keys(look) as (keyof Look)[]).every((k) => own[k] === look[k]);
 
-  useEffect(() => { onDraft(choosing ? { spot, stamp, paint, blend, fill, back, initials } : null); }, [choosing, spot, stamp, paint, blend, fill, back, initials, onDraft]);
+  useEffect(() => { onDraft(choosing && room ? { spot, stamp, paint, blend, fill, back, initials } : null); }, [choosing, room, spot, stamp, paint, blend, fill, back, initials, onDraft]);
   useEffect(() => () => onDraft(null), [onDraft]);
 
   const draw = useCallback((c: CanvasRenderingContext2D) => {
-    drawWall(c, choosing ? [...marks.filter((m) => m.spot !== spot && m.spot !== mine), { spot, stamp, paint, blend, fill, back, initials }] : marks, 3);
-  }, [marks, mine, choosing, spot, stamp, paint, blend, fill, back, initials]);
+    drawWall(c, choosing && room ? [...marks.filter((m) => m.spot !== spot && m.spot !== mine), { spot, stamp, paint, blend, fill, back, initials }] : marks, 3);
+  }, [marks, mine, choosing, room, spot, stamp, paint, blend, fill, back, initials]);
 
   const move = (e: KeyboardEvent) => {
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -WALL.cols, ArrowDown: WALL.cols }[e.key];
@@ -138,12 +138,12 @@ const Painter = ({ wall, onDraft, onPainted }: { wall: Wall } & Painting) => {
 
   const about = state === "gone" ? "Your mark is gone. The spot is free for somebody else, or for you if you change your mind."
     : state === "done" ? "That's you on the wall. Come back to change it or remove it whenever you like."
-    : own ? "This one's yours. Change it however you like, or remove it." : marks.length >= SPOTS ? "The wall is full, so yours goes over an old one." : "Leave your mark for everyone who comes after you. You get one, and you can change or remove it later.";
+    : own ? "This one's yours. Change it however you like, or remove it." : !room ? "The wall is full, and enough of it has been painted over for one day. Come back tomorrow." : marks.length >= SPOTS ? "The wall is full, so yours goes over one of the oldest marks." : "Leave your mark for everyone who comes after you. You get one, and you can change or remove it later.";
   return (
     <Sign title="The painted wall" about={about} actions={!choosing ? <>
       <button type="button" className="sign-button main" onClick={() => setState("choosing")}>{state === "gone" ? "Paint a new one" : "Change it"}</button>{remove}
     </> : <>
-      <button type="button" className="sign-button main" disabled={bad || same || busy} onClick={() => send(() => paintMark({ spot, ...look }), "done", "The paint wouldn't stick. Try again in a moment.")}>{busy ? "One moment…" : own ? "Paint over it" : "Paint it"}</button>{remove}
+      <button type="button" className="sign-button main" disabled={bad || same || busy || !room} onClick={() => send(() => paintMark({ spot, ...look }), "done", "The paint wouldn't stick. Try again in a moment.")}>{busy ? "One moment…" : own ? "Paint over it" : "Paint it"}</button>{remove}
       <p role="alert" className="sign-note self-center">{problem || (bad ? WHY["bad-mark"] : "")}</p>
     </>}>
       <div className="wall-scroll">

@@ -24,6 +24,6 @@ export const faceCrime: Project = {
   ],
   screenshots: [
     "/images/ba88cc7b-e114-4bb1-ae93-9ccdc2bbe87b.png",
-    "/images/1fdf931a-4725-4764-81d5-228ae54a1dc0.png"
+    "/images/1fdf931a-4725-4764-81d5-228ae54a1dc0.webp"
   ]
 };

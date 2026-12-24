@@ -16,6 +16,14 @@ describe("Scrap Rush", () => {
     expect(copper).toBeLessThan(42);
   });
 
+  it("gives a dead heat to the player's crew", () => {
+    const g = new ScrapRush("hauler", 3);
+    g.bots = [];
+    g.load = [16, 16];
+    while (!g.result && g.time < 10) g.step(1 / 60, NO_PAD);
+    expect(g.result).toMatchObject({ won: true, title: "Copper crew lifts off", line: "16 cells to 16" });
+  });
+
   it("lets a robot pick up a cell and load it", () => {
     const g = new ScrapRush("hauler", 3), you = g.you!;
     g.bots = [you];

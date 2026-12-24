@@ -89,7 +89,7 @@ export class ScrapRush implements Cabinet {
       if (b.stun <= 0) this.handle(b, dt);
     }
     const [a, z] = this.load, late = this.time >= TIME;
-    if (a >= NEED || z >= NEED || (late && a !== z)) { this.winner = a > z ? 0 : 1; this.ending = 2.6; this.say(this.winner ? "TEAL LAUNCHES" : "COPPER LAUNCHES"); if (!this.winner) this.score += 800; }
+    if (a >= NEED || z >= NEED || (late && a !== z)) { this.winner = a >= z ? 0 : 1; this.ending = 2.6; this.say(this.winner ? "TEAL LAUNCHES" : "COPPER LAUNCHES"); if (!this.winner) this.score += 800; }
     else if (late && this.news.t < -1) this.say("NEXT CELL WINS");
   }
 

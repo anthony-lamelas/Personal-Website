@@ -45,3 +45,10 @@ describe("level 718", () => {
     expect(PLACES.filter((p) => p.kind === "lift").map((p) => p.id)).toEqual(["lift"]);
   });
 });
+
+describe("people you can talk to", () => {
+  it("all have something to say", async () => {
+    const { LINES } = await import("../lines"), { PLACES } = await import("../layout"), { UNDER_PLACES } = await import("../under/plan");
+    for (const p of [...PLACES, ...UNDER_PLACES]) if (p.kind === "talk" && p.id !== "dealer") expect(LINES[p.id], p.id).toBeDefined();
+  });
+});

@@ -4,6 +4,9 @@ import { Arrival } from "./arrival";
 import { HAZE, loadCity, setVisit, skyNow, visit } from "./visit";
 import "./start.css";
 
+/** Letters, digits, Space, Enter, Escape and the arrows. */
+const SKIPS = /^(.|Enter|Escape|Arrow\w+)$/;
+
 /** The first thing a visitor sees: a short flight in, then a choice between the city and the regular site. */
 const StartScreen = ({ onSite }: { onSite: () => void }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -25,10 +28,10 @@ const StartScreen = ({ onSite }: { onSite: () => void }) => {
     return () => { flight.current?.dispose(); flight.current = null; };
   }, [sky, still, quick]);
 
-  // Anything pressed during the flight skips it.
+  // A key or a tap during the flight skips it. Tab, the function keys and browser shortcuts are left alone.
   useEffect(() => {
     if (stage !== "flight") return;
-    const stop = new AbortController(), skip = (e: Event) => { if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey || e.altKey)) return; e.preventDefault(); flight.current?.skip(); };
+    const stop = new AbortController(), skip = (e: Event) => { if (e instanceof KeyboardEvent && (e.metaKey || e.ctrlKey || e.altKey || !SKIPS.test(e.key))) return; e.preventDefault(); flight.current?.skip(); };
     window.addEventListener("keydown", skip, { signal: stop.signal });
     window.addEventListener("pointerdown", skip, { signal: stop.signal });
     return () => stop.abort();

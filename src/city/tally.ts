@@ -30,7 +30,9 @@ export function tally(scene: THREE.Scene, lamps: { value: number }) {
       jets = jetHeight(count);
       const c = (map.image as HTMLCanvasElement).getContext("2d")!;
       c.clearRect(0, 0, SIGN.w, SIGN.h);
-      for (const [text, y, dot, color] of [[String(count), 2, 4, "#fff3d2"], [count === 1 ? "VISITOR" : "VISITORS", 36, 2, "#8df3ff"]] as const) {
+      // A count too long for the sign is written smaller, and lower so it stays in the middle of its line.
+      const number = String(count), big = Math.max(1, Math.min(4, Math.floor((SIGN.w - 4) / dotsWide(number))));
+      for (const [text, y, dot, color] of [[number, 2 + (4 - big) * 3.5, big, "#fff3d2"], [count === 1 ? "VISITOR" : "VISITORS", 36, 2, "#8df3ff"]] as const) {
         const x = Math.round((SIGN.w - dotsWide(text) * dot) / 2);
         // A dark edge keeps them readable in daylight.
         for (const dx of [-2, 0, 2]) for (const dy of [-2, 0, 2]) if (dx || dy) drawLetters(c, text, x + dx, y + dy, dot, "#1f2c44");

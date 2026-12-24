@@ -16,7 +16,7 @@ const ProjectCard = ({ project }: { project: Project }) => {
   return (
     <article className="pixel-card pixel-card-link group relative flex h-full flex-col">
       <div className="pixel-cover">
-        <img src={project.image} alt="" loading="lazy" className={`h-full w-full ${imageFit(project)}`} />
+        <img src={project.image} alt="" loading="lazy" decoding="async" className={`h-full w-full ${imageFit(project)}`} />
       </div>
       <div className="flex flex-1 flex-col p-6">
         <h3 className="mb-2 text-2xl font-semibold leading-tight text-cream">
