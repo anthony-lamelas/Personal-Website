@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
+import { aboutMe } from "@/data/about";
 import { contactLinks } from "@/data/contact";
 import { achievements, education, experience, type TimelineEntry } from "@/data/experience";
 import { projects, type Project } from "@/data/projects";
@@ -122,6 +123,7 @@ const About = () => (
       <PixelPicture src="/images/anthony-pixel.png" alt="Pixel portrait of Anthony Lamelas" w={40} h={40} />
       <p className="sign-lead">I build AI agents, machine learning systems, and full-stack software.</p>
     </div>
+    {aboutMe.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
     <h3>Achievements</h3>
     <Entries list={achievements} />
   </Sign>
