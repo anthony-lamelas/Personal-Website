@@ -1,7 +1,7 @@
 import type { Outfit } from "./character";
 
 /** The sorts of people who live here. Anyone without one is an ordinary human. */
-export type Folk = "human" | "robed" | "twilek" | "togruta" | "rodian" | "ithorian" | "wookiee" | "gold" | "trooper" | "pilot" | "police" | "diver" | "cap" | "lantern" | "fin";
+export type Folk = "human" | "robed" | "twilek" | "togruta" | "rodian" | "ithorian" | "wookiee" | "gold" | "trooper" | "pilot" | "police" | "cap" | "lantern" | "fin";
 
 const MIX: Folk[] = ["robed", "human", "twilek", "pilot", "robed", "togruta", "human", "rodian", "trooper", "human", "twilek", "robed", "gold", "human", "ithorian", "togruta", "wookiee", "human", "rodian", "robed"];
 const SKIN: Partial<Record<Folk, number[]>> = { twilek: [0x6fb0c8, 0x86b86a, 0xd98aa0], togruta: [0xd97a4a, 0xc85f4a], rodian: [0x6fa85a, 0x5fa08a], ithorian: [0x9a7a58, 0xa88a62], cap: [0xe8d8c0, 0xd8c8d8], lantern: [0xffe08a, 0xffc070, 0xc8f0a0], fin: [0x5aa8a0, 0x7a8ad0, 0xc87a9a] };
@@ -17,7 +17,6 @@ export function galactic(look: Outfit, only?: Folk[], n = next++): Outfit {
   if (folk === "pilot") return { ...base, top: 0xc9702e, legs: 0xb8622a, coat: false, hat: 0xf0e6d2, pack: undefined };
   if (folk === "trooper") return { ...base, ...bare, top: 0xf2efe8, legs: 0xf2efe8, shoes: 0xf2efe8, skin: 0xf2efe8, coat: false };
   if (folk === "police") return { ...base, ...bare, top: 0x2f3f66, legs: 0x26304a, shoes: 0x1a1e2c, skin: look.skin, coat: false };
-  if (folk === "diver") return { ...base, ...bare, top: 0x3f6a62, legs: 0x35564f, shoes: 0x5a4030, skin: 0xb8803a, scarf: 0xc85a3a, pack: 0x8a6a3a, coat: false };
   if (folk === "gold") return { ...base, ...bare, top: 0xd9a83c, legs: 0xc9962c, shoes: 0xb98624, hair: 0xd9a83c, skin: 0xd9a83c, coat: false };
   if (folk === "wookiee") return { ...base, ...bare, top: 0x7a5236, legs: 0x7a5236, shoes: 0x6a452c, hair: 0x5f3e28, skin: 0x8a6242, coat: false };
   // Mushroom caps and fins come in their own colours.

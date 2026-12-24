@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { glyph, sign, slab, type R4 } from "../blocks";
-import { letters } from "../letters";
+import { dotsTall, dotsWide, letters } from "../letters";
 import { LEAF, box, puff } from "../parts";
 import type { Kits } from "../stores";
 import { Kit, canvasTexture, seeded } from "../toon";
@@ -45,11 +45,12 @@ function room(build: Build, r: Room, wall: number, trim: number, frame = true) {
 
 /** A name in lights over the front, on two posts. */
 function marquee({ u: { k, lit }, bad }: Build, text: string, x: number, y: number, z: number, dot: number, c: number, rim = c, board = DARK, sick = "") {
-  const w = (text.length * 6 - 1) * dot + 0.7, h = dot * 7 + 0.5;
+  const lines = text.split("\n"), w = dotsWide(text) * dot + 0.7, h = dotsTall(text) * dot + 0.5;
   k.add(box(w, h, 0.22, 0.05), board, { at: [x, y, z] });
   for (const s of [-1, 1]) { k.box(0.1, y - h / 2, 0.1, STEEL, { at: [x + s * (w / 2 - 0.2), (y - h / 2) / 2, z - 0.02] }); lit.box(w - 0.1, 0.05, 0.05, rim, { at: [x, y + s * (h / 2 - 0.05), z + 0.13] }).box(0.05, h - 0.1, 0.05, rim, { at: [x + s * (w / 2 - 0.05), y, z + 0.13] }); }
   // `sick` marks letters that stutter (~) or have gone out (x).
-  [...text].forEach((ch, i) => { const s = sick[i], to = s === "x" ? k : s === "~" ? bad[i % bad.length] : lit; letters(to, ch, x + (i * 6 + 2.5 - (text.length * 6 - 1) / 2) * dot, y, z + 0.14, dot, s === "x" ? 0x8a8288 : c); });
+  let n = 0;
+  lines.forEach((line, row) => { for (const [i, ch] of [...line].entries()) { const s = sick[n], to = s === "x" ? k : s === "~" ? bad[n % bad.length] : lit; n++; letters(to, ch, x + (i * 6 + 2.5 - (line.length * 6 - 1) / 2) * dot, y + ((lines.length - 1) / 2 - row) * 9 * dot, z + 0.14, dot, s === "x" ? 0x8a8288 : c); } });
 }
 /** Runs of thick strokes, for signs that are pictures. */
 const strokes = (k: Kit, pts: [number, number][], z: number, r: number, c: number, side = false) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]].map(([p, q]): [number, number, number] => (side ? [z, q, -p] : [p, q, z])); k.bar(a, b, r, r, c, 5); } };
@@ -97,7 +98,7 @@ export function dispensary(b: Build) {
   const { u: { k, lit }, pools, scene } = b, r = ROOMS.green, rnd = seeded(8), xm = (r.x0 + r.x1) / 2;
   ground(scene, { ...r, z1: r.z1 + 0.1 }, 0.02, (map) => new THREE.MeshToonMaterial({ map }), (c, w, d) => { for (let x = 0; x < w; x += 9) { c.fillStyle = ["#6e5a40", "#786246", "#644f38"][Math.floor(rnd() * 3)]; c.fillRect(x, 0, 8, d); } });
   room(b, r, 0x33443a, GREEN);
-  marquee(b, "HIGH TIME", 31.9, 3.5, 0.16, 0.085, 0xeafff0, GREEN, 0x1c2a22, " ~    x  ");
+  marquee(b, "JUNGLE HAZE", 32.4, 3.5, 0.16, 0.085, 0xeafff0, GREEN, 0x1c2a22, " ~       ~ ");
   // The green cross everyone looks for.
   k.box(0.1, 0.1, 0.9, STEEL, { at: [28.6, 4.9, 0.3] }).add(box(1.7, 1.7, 0.2, 0.08), DARK, { at: [28.6, 4.9, 0.75] }); lit.box(1.3, 0.42, 0.06, GREEN, { at: [28.6, 4.9, 0.88] }).box(0.42, 1.3, 0.06, GREEN, { at: [28.6, 4.9, 0.88] }); k.box(0.12, 4.1, 0.12, STEEL, { at: [28.6, 2.05, 0.66] });
   // Jars, floor to ceiling.
@@ -117,7 +118,7 @@ export function deli(b: Build) {
   room(b, r, 0x4e4c3c, 0xffe27a);
   // A striped awning over the window, with the name on it.
   for (let i = 0; i < 12; i++) k.box(0.55, 0.07, 1.2, i % 2 ? 0xe0ac38 : 0xb8332c, { at: [-23.2 + i * 0.55, 2.75, 0.5], turn: [0.42, 0, 0] });
-  marquee(b, "718 DELI", -20.2, 3.62, 0.12, 0.09, 0xfff3d2, 0xffe27a, 0xa82c28, "     ~  ");
+  marquee(b, "SKYLINE\nGOURMET", -20.2, 3.92, 0.12, 0.09, 0xfff3d2, 0xffe27a, 0xa82c28, "     ~  ");
   k.add(box(1.7, 0.6, 0.12, 0.04), DARK, { at: [-15.4, 2.05, 0.16] }).box(0.08, 2.3, 0.08, STEEL, { at: [-14.6, 1.15, 0.1] }); letters(b.bad[1], "OPEN", -15.4, 2.05, 0.24, 0.055, RED); lit.box(1.55, 0.04, 0.03, CYAN, { at: [-15.4, 2.3, 0.24] }).box(1.55, 0.04, 0.03, CYAN, { at: [-15.4, 1.8, 0.24] });
   // Drinks fridges across the back.
   for (let i = 0; i < 4; i++) { const x = -21.6 + i * 1.8; k.box(1.7, 2.5, 0.7, 0x8a8f94, { at: [x, 1.25, r.z0 + 0.6] }); lit.box(1.45, 2.05, 0.03, 0xbfe0ea, { at: [x, 1.3, r.z0 + 0.96] }); for (let y = 0; y < 4; y++) { k.box(1.45, 0.05, 0.06, 0x6a7076, { at: [x, 0.45 + y * 0.52, r.z0 + 0.99] }); for (let j = 0; j < 6; j++) k.add(new THREE.CylinderGeometry(0.07, 0.08, 0.32, 7), i === 1 ? 0x4f9fe0 : [0xd9583c, 0x5a9a4a, 0xe9b04a, 0xf0ece2, 0x8a5ac0][(i * 2 + j + y) % 5], { at: [x - 0.58 + j * 0.23, 0.64 + y * 0.52, r.z0 + 1.01] }); } }

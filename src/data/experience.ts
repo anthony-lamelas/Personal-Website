@@ -84,7 +84,7 @@ export const education: TimelineEntry[] = [
     title: "Belen Jesuit Preparatory School",
     subtitle: "August 2019 - May 2023 | Miami, FL",
     note: "High School Diploma",
-    bullets: ["Cum Laude"],
+    bullets: [],
   },
 ];
 

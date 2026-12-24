@@ -7,6 +7,7 @@ import { ScrapRush } from "@/arcade/scrapRush";
 import type { Outfit } from "../character";
 import { galactic, revel, shady, type Folk } from "../folk";
 import { icons } from "../icons";
+import { drawLetters, dotsWide } from "../letters";
 import { ALWAYS, CityLights, CLUB, DEEP } from "../lighting";
 import { ease, turn, type Vec } from "../movement";
 import { letThrough } from "../seeThrough";
@@ -20,7 +21,7 @@ import { slivers, smoke, type Source } from "./haze";
 import { liftHouse, liftShaft } from "./lift";
 import { front, outlander } from "./outlander";
 import { pit } from "./pit";
-import { BEAT, CABINETS, CLUB_DOOR, DEALER, DRUMS, HALL, HALL_IN, HALL_OUT, LANDING, DIVER, PIT, PIZZA, BIG, ROOMS, TABLES, TAPS, UNDER_PLACES, WRECK } from "./plan";
+import { BEAT, CABINETS, CLUB_DOOR, DEALER, DRUMS, HALL, HALL_IN, HALL_OUT, HOARDING, LANDING, SPEAKER, PIT, PIZZA, BIG, ROOMS, TABLES, TAPS, UNDER_PLACES, WRECK } from "./plan";
 import { deli, dispensary, lane, slice, wonderville, type Pool } from "./rooms";
 
 /** The lift's own shaft is built well away from the street. */
@@ -35,6 +36,7 @@ export function buildUnder() {
   const scene = new THREE.Scene(), lights = new CityLights(scene, DEEP), { lamps } = lights, u = kits(), pools: Pool[] = [], bad = [0, 1, 2].map(() => new Kit()), b = { u, pools, scene, bad };
   lane(b); slice(b); deli(b); wonderville(b); dispensary(b); mess(b); marks(b);
   front(b);
+  { const { x, y, z, w, h } = HOARDING; u.k.box(w + 0.24, h + 0.24, 0.16, 0x1e1a24, { at: [x, y, z - 0.1] }); for (const s of [-1, 1]) u.k.bar([x + s * 1.1, 0, z - 0.25], [x + s * 1.1, y, z - 0.25], 0.07, 0.07, 0x4a4654, 6); pools.push([x, 1.8, 3.6, 2.4, 0xff9ad0, 0.26]); }
   const ring = pit(scene, u.k, u.lit, lamps);
   scene.add(pieces(u.k, u.lit, lamps));
   const sick = bad.map((k) => { const v = { value: 1 }; scene.add(new THREE.Mesh(k.geometry(), glow(v, 0xffffff, { vertexColors: true }))); return v; });
@@ -61,6 +63,13 @@ export function buildUnder() {
   const demo = canvasTexture(SCREEN_W, SCREEN_H, (c) => match.draw(c)), demoInk = (demo.image as HTMLCanvasElement).getContext("2d")!;
   demo.generateMipmaps = false; demo.minFilter = THREE.LinearFilter;
   for (const s of [-1, 1]) face(demo, 1.96, 1.1, BIG.x + s * 1.16, 1.72, BIG.z, -s * 0.12, 0.02);
+
+  // The hoarding only ever has two things to say, whatever it says in between.
+  const PITCH: [string, string, string][] = [["NEW", "#ff5aa8", "#fff3d2"], ["BUY IT", "#fff3d2", "#c8285a"], ["NEWER", "#62e6f2", "#16303c"], ["BUY IT", "#fff3d2", "#c8285a"], ["BORED", "#3a2a66", "#ffe27a"], ["BUY IT", "#fff3d2", "#c8285a"], ["SOLD OUT", "#1c1220", "#ff5a4a"], ["NEWEST", "#ffd36a", "#5a2a12"], ["BUY IT", "#fff3d2", "#c8285a"]];
+  const advert = (c: CanvasRenderingContext2D, i: number) => { const [say, back, pen] = PITCH[i % PITCH.length], dot = Math.min(3, Math.floor(108 / dotsWide(say))); c.fillStyle = back; c.fillRect(0, 0, 124, 60); drawLetters(c, say, Math.round((124 - dotsWide(say) * dot) / 2), Math.round(30 - dot * 3.5), dot, pen); };
+  const screen = canvasTexture(124, 60, (c) => advert(c, 0)), screenInk = (screen.image as HTMLCanvasElement).getContext("2d")!; screen.generateMipmaps = false; screen.minFilter = THREE.LinearFilter;
+  face(screen, HOARDING.w, HOARDING.h, HOARDING.x, HOARDING.y, HOARDING.z, 0, 0);
+  let pitched = 0;
 
   const lift = liftHouse(lamps, "LIFT"), shaft = liftShaft(lamps);
   lift.group.position.set(LANDING.x, 0, LANDING.z);
@@ -93,7 +102,7 @@ export function buildUnder() {
   // Round the pit.
   for (let i = 0; i < 13; i++) { const a = -0.62 + i * 0.36 + (i % 2) * 0.06, r = PIT.rail + 0.62 + (i % 3 === 2 ? 0.9 : 0); add("watch", PIT.x + Math.cos(a) * r, PIT.z + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a))); }
   const dealer = add("lean", DEALER.x, DEALER.z, 0.9, ["human"], 0x4a5a3a);
-  add("lean", DIVER.x, DIVER.z, 0.15, ["diver"]);
+  add("lean", SPEAKER.x, SPEAKER.z, 0.15, ["human"], 0x6a6258);
   const beat = [0, 1].map((i) => people.add(galactic(BASE, ["police"], i), 1.04).at(BEAT[0].x + i * 14, BEAT[0].z + i * 0.7, E)), next = [1, 1];
 
   // Cigarettes: raised for a drag, then the smoke.
@@ -196,6 +205,8 @@ export function buildUnder() {
         if (blocked) { w.speed += (0 - w.speed) * ease(8, dt); return; }
         if (go(w, to.x, to.z, 1.35, dt) < 0.45) next[i] = (next[i] + 1) % BEAT.length;
       });
+      const pitch = Math.floor(time / 2.6);
+      if (pitch !== pitched) { pitched = pitch; advert(screenInk, pitch); screen.needsUpdate = true; }
       smokers.forEach((e, i) => { const f = drag(e, time), s = Math.sin(e.face), c = Math.cos(e.face); o.position.set(e.x + c * 0.3 * (1 - f) + s * (0.08 + f * 0.2), 0.78 + f * 0.82, e.z - s * 0.3 * (1 - f) + c * (0.08 + f * 0.2)); o.updateMatrix(); embers.setMatrixAt(i, o.matrix); });
       embers.instanceMatrix.needsUpdate = true;
       drift(dt);

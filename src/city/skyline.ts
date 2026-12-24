@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { SIDES, facing } from "./facing";
-import { DOME, GARDEN, HARBOUR, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, QUAYS, STREET } from "./layout";
+import { SIDES } from "./facing";
+import { DOME, GARDEN, HALL, HARBOUR, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, QUAYS, STREET, WALKABLE } from "./layout";
 import { LOOP } from "./rail";
 import { Kit, canvasTexture, glow, seeded, toon } from "./toon";
 
@@ -62,14 +62,13 @@ function skins(seed: number) {
   for (const t of [panels, lights]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; }
   return { panels, lights };
 }
-function facade(lamps: Lamps, { panels, lights }: ReturnType<typeof skins>, rise = false) {
+function facade(lamps: Lamps, { panels, lights }: ReturnType<typeof skins>) {
   const m = toon({ map: panels, emissive: 0xffffff, emissiveMap: lights });
   m.onBeforeCompile = (s) => {
-    s.uniforms.lamps = lamps; s.uniforms.facing = facing;
+    s.uniforms.lamps = lamps;
     s.fragmentShader = "uniform float lamps;\n" + s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lamps * 1.5;");
-    if (rise) s.vertexShader = "attribute vec4 rise; uniform vec4 facing;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.y += dot(rise, facing);");
   };
-  m.customProgramCacheKey = () => `skyline${rise}`;
+  m.customProgramCacheKey = () => "skyline";
   return m;
 }
 
@@ -78,6 +77,9 @@ function inTheWay(x: number, z: number, [sx, sz]: [number, number]) {
   return rects.some((r) => x > r.x0 - (sx < 0 ? reach : 6) && x < r.x1 + (sx > 0 ? reach : 6) && z > r.z0 - (sz < 0 ? reach : 6) && z < r.z1 + (sz > 0 ? reach : 6));
 }
 const hidden = (x: number, z: number) => [PARK, QUARTER, STATION, QUAYS[0], MEADOW, PLAZA, SKYPORT, STREET].some((r) => x > r.x0 + 1 && x < r.x1 - 1 && z > r.z0 + 1 && z < r.z1 - 1);
+/** Anywhere with a floor over it. The tallest mast is 15 metres, so a roof this low keeps its tip well under your feet. */
+const roofed = (x: number, z: number) => WALKABLE.rects.some((r) => x > r.x0 - 1.5 && x < r.x1 + 1.5 && z > r.z0 - 1.5 && z < r.z1 + 1.5) || [...WALKABLE.circles, { ...HALL, r: HALL.steps }].some((c) => Math.hypot(x - c.x, z - c.z) < c.r + 1.5);
+const CELLAR = -17;
 /** The gap the pier hangs over, where rooftops and masts have to stay well below its deck. */
 const underPier = (x: number, z: number) => x > HARBOUR.x0 - 6 && x < QUAYS[0].x0 && z > -16 && z < HARBOUR.z1 + 4;
 /** The strip of city between the painted wall and the camera, where a mast would stand in front of it. */
@@ -96,18 +98,17 @@ function tiles<T>(all: T[], key: (t: T) => string, build: (list: T[]) => void) {
 export function skyline(lamps: Lamps) {
   const into = new THREE.Group(), rnd = seeded(77), skin = skins(5);
   const m = new THREE.Matrix4(), col = new THREE.Color();
-  // Close by: towers that climb out of the depths between the districts, tall only where they don't block a view.
-  const near = facade(lamps, skin, true), spots: { x: number; z: number; w: number; top: number; rise: number[]; kind: number; c: number }[] = [];
+  // Close by: towers that climb out of the depths between the districts, tall only where they don't block the view from any of the four sides, so none has to move as it turns.
+  const near = facade(lamps, skin), spots: { x: number; z: number; w: number; top: number; kind: number; c: number }[] = [];
   for (let gx = -22; gx <= 26; gx++) for (let gz = -28; gz <= 14; gz++) {
     const x = gx * 8 + (rnd() - 0.5) * 3, z = gz * 8 + (rnd() - 0.5) * 3, w = 4 + rnd() * 3.4, tall = rnd() > 0.45, roll = rnd();
     if (rnd() < 0.08 || Math.hypot(x - SPIRE.x, z - SPIRE.z) < 9 || hidden(x, z)) continue;
     // Rooftops stay low all along this side, which leaves the sky open and the Senate in sight.
-    const low = underPier(x, z) || beforeWall(x, z) ? -20 - roll * 20 : null, open = vista(x), tops = SIDES.map((s) => low ?? (tall && !inTheWay(x, z, s) ? (open ? roll * 9 - 5 : 4 + roll * 26) : -8 - roll * 20));
-    spots.push({ x, z, w, top: tops[0], rise: tops.map((t) => t - tops[0]), kind: Math.floor(rnd() * 6), c: PAINT[Math.floor(rnd() * 7)] });
+    const low = underPier(x, z) || beforeWall(x, z) ? -20 - roll * 20 : null, open = vista(x), deepest = roofed(x, z) ? CELLAR : Infinity, tops = SIDES.map((s) => Math.min(deepest, low ?? (tall && !inTheWay(x, z, s) ? (open ? roll * 9 - 5 : 4 + roll * 26) : -8 - roll * 20)));
+    spots.push({ x, z, w, top: Math.min(...tops), kind: Math.floor(rnd() * 6), c: PAINT[Math.floor(rnd() * 7)] });
   }
   SHAPES.forEach((shape, kind) => {
     const list = spots.filter((s) => s.kind === kind), body = tower(shape, 5.6, 9);
-    body.setAttribute("rise", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((s) => s.rise.map((r) => r / SQUASH))), 4));
     const mesh = new THREE.InstancedMesh(body, near, list.length); mesh.frustumCulled = false;
     list.forEach((s, i) => { mesh.setMatrixAt(i, m.makeScale(s.w, SQUASH, s.w).setPosition(s.x, s.top, s.z)); mesh.setColorAt(i, col.set(s.c)); });
     into.add(mesh);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { astromech } from "./droids";
-import { letters } from "./letters";
+import { dotsTall, dotsWide, letters } from "./letters";
 import { box } from "./parts";
 import { fill, kits, type Kind, type Kits, type Staff } from "./stores";
 import { Kit, seeded } from "./toon";
@@ -55,7 +55,7 @@ export function sign(u: Kits, x: number, y: number, z: number, n: number, c: num
 }
 
 export type Store = Kind | "cantina" | "droids" | "noodles" | "holo";
-type Shop = { kind: Store; name: string; w: number; c: number; glow: number };
+type Shop = { kind: Store; name: string; w: number; c: number; glow: number; pole?: boolean };
 const floorOf: Partial<Record<Store, number>> = { cantina: 0x5a3f38, droids: 0x6f7480, noodles: 0x7a4a38, holo: 0x4a4458 };
 
 function inside(u: Kits, staff: Staff[], s: Shop, x0: number, x1: number, rnd: () => number) {
@@ -102,7 +102,13 @@ export function cityBlock(all: Kits, pools: Pool[], staff: Staff[], o: { x0: num
     // Round-topped doorway outlined in light.
     lit.add(new THREE.TorusGeometry(0.74, 0.045, 5, 18, Math.PI), s.glow, { at: [door, 1.95, F + 0.12] }).box(0.09, 1.95, 0.06, s.glow, { at: [door - 0.74, 0.98, F + 0.12] }).box(0.09, 1.95, 0.06, s.glow, { at: [door + 0.74, 0.98, F + 0.12] }); k.add(new THREE.RingGeometry(0.74, 1.05, 18, 1, 0, Math.PI), s.c, { at: [door, 1.95, F + 0.1] }).box(0.2, 2, 0.14, s.c, { at: [door - 0.9, 1, F] }).box(0.2, 2, 0.14, s.c, { at: [door + 0.9, 1, F] }).box(1.5, 0.03, 0.8, 0x4a4652, { at: [door, 0.06, F + 0.5] });
     // Name you can read, with the local script under it.
-    const dot = Math.min(0.1, (s.w - 1.4) / (s.name.length * 6)); k.add(box(s.w - 0.5, 1.0, 0.2, 0.08), DARK, { at: [m, 4.16, F + 0.36] }); letters(lit, s.name, m, 4.26, F + 0.48, dot, s.glow); for (let j = 0; j < Math.floor(s.w / 0.5) - 2; j++) glyph(lit, j * 3 + i * 2 + seed, a + 0.75 + j * 0.5, 3.76, F + 0.47, 0.045, 0xd9c49a);
+    const tall = s.name.includes("\n"), dot = Math.min(tall ? 0.088 : 0.1, (s.w - 1.1) / dotsWide(s.name));
+    // A longer name takes two lines on a bigger board, and leaves the script out.
+    if (tall) { const h = dotsTall(s.name) * dot + 0.24; k.add(box(s.w - 0.5, h, 0.24, 0.08), DARK, { at: [m, 3.62 + h / 2, F + 0.52] }); letters(lit, s.name, m, 3.62 + h / 2, F + 0.66, dot, s.glow); }
+    else { k.add(box(s.w - 0.5, 1.0, 0.2, 0.08), DARK, { at: [m, 4.16, F + 0.36] }); letters(lit, s.name, m, 4.26, F + 0.48, dot, s.glow); }
+    // A barber's pole beside the door.
+    if (s.pole) { const px = i % 2 ? wa : wb, pz = F + 0.42; k.bar([px, 1.1, pz], [px, 1.28, pz], 0.17, 0.17, STEEL, 12).bar([px, 2.52, pz], [px, 2.7, pz], 0.17, 0.17, STEEL, 12).box(0.1, 0.1, 0.4, STEEL, { at: [px, 1.2, F + 0.2] }).box(0.1, 0.1, 0.4, STEEL, { at: [px, 2.6, F + 0.2] }); for (let j = 0; j < 9; j++) lit.add(new THREE.CylinderGeometry(0.13, 0.13, 1.24 / 9, 12), [0xe8402e, 0xfff4e4, 0x3f78d8][j % 3], { at: [px, 1.28 + (j + 0.5) * (1.24 / 9), pz] }); }
+    if (!tall) for (let j = 0; j < Math.floor(s.w / 0.5) - 2; j++) glyph(lit, j * 3 + i * 2 + seed, a + 0.75 + j * 0.5, 3.76, F + 0.47, 0.045, 0xd9c49a);
   }
   for (const t of o.towers) tower(u, { ...t, at: [t.at[0], t.at[1], t.at[2] - o.front + F, t.at[3] - o.front + F] }, rnd);
   for (const [sx, sy, n, c] of o.signs ?? []) sign(u, sx, sy, F + 1.35, n, c, seed + Math.round(sx));
@@ -111,22 +117,23 @@ export function cityBlock(all: Kits, pools: Pool[], staff: Staff[], o: { x0: num
   settle(all, u, [0, 0, o.front - F]); for (const [t, a, z, f] of crew) staff.push([t, a, z + o.front - F, f]);
 }
 
-/** Drum-shaped night spot like the ones in the show: a big glowing emblem over a ringed bar front. */
+/** Bad Luck Bar: a drum-shaped night spot with its name stacked up over a ringed bar front. */
 export function drumBar(all: Kits, px: number, pz: number) {
   const x = 0, z = 0, u = kits(), { k, lit } = u, cyl = (kit: Kit, r: number, y0: number, y1: number, c: number, r2 = r, open = false) => kit.add(new THREE.CylinderGeometry(r2, r, y1 - y0, 28, 1, open), c, { at: [x, (y0 + y1) / 2, z] });
   cyl(k, 4.5, 0, 0.35, shade(SLATE, 0.6)); cyl(k, 3.9, 0.3, 3, 0x4a4556); cyl(k, 5, 3, 3.35, BRONZE); cyl(k, 4.6, 3.35, 3.7, DARK); cyl(k, 4.8, 3.7, 4.05, BRONZE, 4.6); cyl(k, 3.7, 4, 8.2, 0x5a4a58); cyl(k, 4.1, 8.2, 8.6, BRONZE); cyl(k, 3.2, 8.6, 9.3, SLATE, 2.4);
   for (const [r, y, c] of [[5.04, 3.14, AMBER], [4.66, 3.46, RED], [4.74, 3.86, AMBER], [4.14, 8.36, ORANGE], [3.95, 0.7, ORANGE], [3.95, 2.7, ORANGE]] as const) cyl(lit, r, y, y + 0.12, c, r, true);
   lit.add(new THREE.CylinderGeometry(3.8, 3.8, 3.4, 26, 1, true, -0.95, 1.9), 0xf0602a, { at: [x, 6.15, z] }); for (let i = 0; i < 9; i++) lit.add(new THREE.CylinderGeometry(3.83, 3.83, 0.07, 18, 1, true, -0.95, 1.9), 0xff9a4a, { at: [x, 4.6 + i * 0.38, z] });
-  lit.add(new THREE.TorusGeometry(1.15, 0.12, 6, 32), 0xffe98a, { at: [x, 6.15, z + 3.95] }); letters(lit, "66", x, 6.15, z + 3.98, 0.13, 0xffe98a);
+  k.add(box(3.7, 3.7, 0.3, 0.12), DARK, { at: [x, 6.15, z + 3.9] }); for (const s of [-1, 1]) lit.box(3.4, 0.08, 0.05, RED, { at: [x, 6.15 + s * 1.68, z + 4.07] }).box(0.08, 3.4, 0.05, RED, { at: [x + s * 1.68, 6.15, z + 4.07] });
+  letters(lit, "BAD\nLUCK\nBAR", x, 6.15, z + 4.08, 0.118, 0xffe98a);
   for (let i = -3; i <= 3; i++) if (i) { const a = i * 0.3; lit.add(box(0.8, 1.5, 0.06, 0.03), i % 2 ? 0xffb765 : 0xffd59a, { at: [x + Math.sin(a) * 3.93, 1.7, z + Math.cos(a) * 3.93], turn: [0, a, 0] }); k.add(box(0.1, 2.3, 0.2, 0.03), BRONZE, { at: [x + Math.sin(a + 0.15) * 3.98, 1.6, z + Math.cos(a + 0.15) * 3.98], turn: [0, a + 0.15, 0] }); }
   k.box(1.5, 2.3, 0.2, DARK, { at: [x, 1.3, z + 3.85] }); lit.box(1.2, 2.05, 0.06, 0xffc070, { at: [x, 1.25, z + 3.97] }); k.box(0.08, 2.05, 0.08, DARK, { at: [x, 1.25, z + 4] }); settle(all, u, [px, 0, pz], 0.62);
 }
-/** Streamlined metal diner. */
+/** Golda's: a streamlined metal diner. */
 export function diner({ k, lit }: Kits, x: number, z: number) {
   const at = (w: number, d: number): R4 => [x - w, x + w, z - d, z + d];
   slab(k, at(5.2, 2.5), 0, 0.4, 2.4, shade(SLATE, 0.6)); slab(k, at(5, 2.3), 0.4, 1.3, 2.2, 0xb8563c); slab(k, at(5.04, 2.34), 0.75, 0.9, 2.2, 0xe9dcc4); slab(lit, at(4.95, 2.25), 1.3, 2.4, 2.2, 0xffc878); slab(k, at(5.15, 2.45), 2.4, 2.75, 2.3, STEEL); slab(lit, at(5.19, 2.49), 2.5, 2.6, 2.3, CYAN); slab(k, at(4.7, 2.0), 2.75, 3.25, 1.9, 0xb8563c); slab(k, at(3.4, 1.2), 3.25, 3.6, 1.1, STEEL);
   for (let i = -4; i <= 4; i++) k.box(0.12, 1.12, 0.14, STEEL, { at: [x + i * 0.72, 1.85, z + 2.27] }); k.box(1.1, 2.1, 0.2, DARK, { at: [x + 1.1, 1.35, z + 2.3] }); lit.box(0.8, 1.8, 0.06, 0xffe2b0, { at: [x + 1.1, 1.3, z + 2.42] });
-  k.add(box(4.2, 1.15, 0.3, 0.08), DARK, { at: [x - 0.6, 4.3, z + 1.1] }).bar([x - 2, 3.2, z + 1.1], [x - 2, 3.9, z + 1.1], 0.07, 0.07, STEEL).bar([x + 0.8, 3.2, z + 1.1], [x + 0.8, 3.9, z + 1.1], 0.07, 0.07, STEEL); letters(lit, "DINER", x - 0.6, 4.3, z + 1.28, 0.12, 0xffd890);
+  k.add(box(5.6, 2.2, 0.3, 0.08), DARK, { at: [x - 0.6, 4.85, z + 1.1] }).bar([x - 2, 3.2, z + 1.1], [x - 2, 3.9, z + 1.1], 0.07, 0.07, STEEL).bar([x + 0.8, 3.2, z + 1.1], [x + 0.8, 3.9, z + 1.1], 0.07, 0.07, STEEL); letters(lit, "GOLDA'S\nDINER", x - 0.6, 4.85, z + 1.28, 0.118, 0xffd890);
   for (const p of [-3.4, 3]) k.bar([x + p, 2.7, z - 1], [x + p, 4.4, z - 1], 0.26, 0.2, STEEL, 10);
 }
 

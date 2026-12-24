@@ -9,6 +9,7 @@ import { COPPER, DARK, box, pieces } from "./parts";
 import type { Arm, People, Person } from "./people";
 import { DECK_Y, STOPS } from "./rail";
 import { Kit, glow, painted, seeded } from "./toon";
+import { views } from "./views";
 
 type Lamps = { value: number };
 const TOPS = [0xc24d33, 0x35757a, 0xb98246, 0x5b5872, 0xd9cdb8, 0x4f6b4a, 0xe0ac38, 0x8a5d74, 0x2f6f86, 0xe0703c], SKIN = [0xd99a6c, 0x8a5637, 0xe0ab80, 0xb97a52, 0x7a4a30, 0xc98d63], HAIR = [0x2a1d1a, 0x17120f, 0x5b3522, 0x6b3b22];
@@ -72,6 +73,8 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   notes.frustumCulled = false;
   scene.add(notes);
 
+  const speak = views(scene, lamps, people);
+
   // Birds: a body and two wings each. Pigeons peck about until you walk up; gulls circle the pier.
   const FLOCKS: Vec[] = [{ x: 60, z: -65.6 }, { x: 41.6, z: 1.6 }, { x: -30.6, z: 26.6 }, { x: 5.4, z: -36.4 }, { x: 62, z: 54.6 }, { x: 41, z: -105.4 }], EACH = 7, GULLS = 16;
   const COUNT = FLOCKS.length * EACH + GULLS, mat = painted({ vertexColors: true });
@@ -89,6 +92,7 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   const root = new THREE.Object3D(), wing = [1, -1].map((s) => { const w = new THREE.Object3D(); w.position.set(s * 0.07, 0.05, 0); root.add(w); return w; });
 
   return (t: number, dt: number, visitor: Vec, eye: Vec) => {
+    speak(t);
     for (const c of chats) {
       const who = Math.floor((t + c.beat) / 3.4) % c.list.length;
       c.list.forEach((p, i) => { const s = Math.sin(t * 4.2 + c.beat); p.arms = i === who ? [[-0.55 + s * 0.2, 0.2, 1.2 + s * 0.3], [-0.5 - Math.sin(t * 3.1 + c.beat) * 0.25, 0.22, 1.1]] : null; });

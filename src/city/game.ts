@@ -971,8 +971,8 @@ export class CityGame {
       this.look.x += (THREE.MathUtils.lerp(x, ax, awe) - this.look.x) * slow;
       this.look.z += (THREE.MathUtils.lerp(z, az, awe) - this.look.z) * slow;
       // Some places are taller than the overhead view, so lift the camera to fit them in.
-      const rise = !this.view.low && this.view.forward.z < -0.1 ? this.near?.rise ?? 0 : 0;
-      if (rise) this.view.least = this.near?.wide ?? 21;
+      const at = this.near, rise = at && !this.view.low && this.view.forward.z < -0.1 && Math.hypot(at.spot.x - this.pos.x, at.spot.z - this.pos.z) < at.r ? at.rise ?? 0 : 0;
+      if (rise) this.view.least = at?.wide ?? 21;
       this.look.y += ((down ? floorAt(this.pos) : stepHeight(this.pos)) + (rise || 0.9) - this.look.y) * ease(5, dt);
     }
     this.present(dt);

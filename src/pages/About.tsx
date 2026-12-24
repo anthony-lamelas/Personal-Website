@@ -21,14 +21,16 @@ const Timeline = ({ entries }: { entries: TimelineEntry[] }) => (
           <h3 className="text-2xl font-semibold leading-tight text-cream">{entry.title}</h3>
           <p className="mb-2 text-sm text-copper-300">{entry.subtitle}</p>
           {entry.note && <p className="mb-3 text-sand-300">{entry.note}</p>}
-          <ul className="space-y-1.5 text-sand-300">
-            {entry.bullets.map((bullet, b) => (
-              <li key={b} className="flex gap-2">
-                <span className="mt-2 h-2 w-2 flex-shrink-0 bg-[#ffb45c]" />
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ul>
+          {entry.bullets.length > 0 && (
+            <ul className="space-y-1.5 text-sand-300">
+              {entry.bullets.map((bullet, b) => (
+                <li key={b} className="flex gap-2">
+                  <span className="mt-2 h-2 w-2 flex-shrink-0 bg-[#ffb45c]" />
+                  <span>{bullet}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </Reveal>
     ))}
