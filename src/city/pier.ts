@@ -3,11 +3,12 @@ import { letters, sided } from "./letters";
 import { slab } from "./blocks";
 import { BIG_TOP, BOARDING, BOULEVARD, DROP_TOWER, GATE, PIER_SHOPS, PIER_TABLES, QUAYS, RESTAURANT, RIDES, TELESCOPES, WHEEL, bigTopPosts } from "./layout";
 import type { Rect } from "./movement";
-import { AMBER, CYAN, DARK, PALE, box, floor, pieces } from "./parts";
+import { AMBER, CYAN, DARK, PALE, TRIM, box, floor, pieces } from "./parts";
 import { coasterMotion, towerMotion, wheelMotion, type Motion, type Ridable, type RideId } from "./rides";
 import { Kit, canvasTexture, glow } from "./toon";
 
-// The pier, after Del Perro Pier in GTA V: neon gate, fairground on one side, and a wide clear way down to the restaurant.
+// The pier, after Del Perro Pier in GTA V: neon gate, fairground on one side, and a wide clear way down to
+// the restaurant. It hangs out over the city instead of the sea.
 type Lamps = { value: number };
 type P3 = [number, number, number];
 type Update = (t: number, dt: number) => void;
@@ -20,19 +21,31 @@ function rideable(motion: Motion, at: P3) {
 }
 
 const WHITE = 0xf1ebe2, STEEL = 0xd5d8da, INK = 0x2a1826, PINK = 0xff4f9e, NEON = 0xfff2ea, GOLD = 0xffc23d, RAIL = 0xe9e4ea, BLUE = 0x2b5fa3, NAVY = 0x27324f;
-const SEA = -1.1, WOOD = 0x5c5668, POST = 0x4d4858, TAU = Math.PI * 2;
+const WOOD = 0x5c5668, TAU = Math.PI * 2;
 
-/** A deck on posts. */
-function planks(scene: THREE.Scene, k: Kit, p: Rect, rnd: () => number, y = 0) {
+/** How far down the great columns go before the haze swallows them. */
+const DEEP = -64;
+
+/** A deck hanging over the city: planks, a lit edge all the way round, and columns climbing out of the depths to hold it up. */
+export function overhang(scene: THREE.Scene, k: Kit, lit: Kit, p: Rect, columns: [number, number][]) {
   const w = p.x1 - p.x0, d = p.z1 - p.z0, x = (p.x0 + p.x1) / 2, z = (p.z0 + p.z1) / 2;
   scene.add(floor(new THREE.PlaneGeometry(w, d), canvasTexture(w * 24, d * 24, (c) => {
     for (let j = 0; j * 0.4 < w; j++) { c.fillStyle = ["#857d8c", "#7d7585", "#8b8391"][(j * 7 + (j >> 2)) % 3]; c.fillRect(j * 9.6, 0, 9.6, d * 24); c.fillStyle = "#625b6d"; c.fillRect(j * 9.6, 0, 1.2, d * 24); }
-  }), x, y + 0.01, z));
-  k.box(w, 0.4, d, WOOD, { at: [x, y - 0.21, z] });
-  for (let a = p.x0 + 0.6; a < p.x1; a += 3.4) for (const c of [p.z0 + 0.3, p.z1 - 0.3]) k.bar([a, SEA - 0.8, c], [a, y - 0.3, c], 0.24, 0.22, POST, 7);
+  }), x, 0.01, z));
+  k.box(w + 0.5, 0.4, d + 0.5, PALE, { at: [x, -0.21, z] }).box(w, 1.7, d, DARK, { at: [x, -1.25, z] }).box(w + 0.5, 0.35, d + 0.5, TRIM, { at: [x, -2.25, z] });
+  for (const s of [-1, 1]) {
+    for (let a = p.x0 + 1.3; a < p.x1 - 0.7; a += 2.08) lit.box(1.3, 0.9, 0.1, 0xf09a3e, { at: [a, -1.25, z + s * (d / 2 + 0.02)] });
+    for (let a = p.z0 + 1.3; a < p.z1 - 0.7; a += 2.08) lit.box(0.1, 0.9, 1.3, 0xf09a3e, { at: [x + s * (w / 2 + 0.02), -1.25, a] });
+  }
+  for (const [a, b] of columns) {
+    k.bar([a, DEEP, b], [a, -6, b], 2, 1.3, 0x5f4c55, 12).add(new THREE.CylinderGeometry(3.2, 1.3, 3.8, 12), 0x75606a, { at: [a, -4.2, b] });
+    for (const y of [-7, -17, -27, -37]) { k.add(new THREE.CylinderGeometry(1.75, 1.75, 0.7, 12), TRIM, { at: [a, y, b] }); lit.add(new THREE.CylinderGeometry(1.8, 1.8, 0.2, 12, 1, true), CYAN, { at: [a, y, b] }); }
+    // Windows of the lifts inside.
+    for (let y = -10; y > -46; y -= 2.6) for (const [ox, oz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) lit.box(ox ? 0.1 : 0.5, 1.3, oz ? 0.1 : 0.5, 0xffbe6a, { at: [a + ox * 1.62, y, b + oz * 1.62] });
+  }
 }
 
-/** Railings round every edge that has water beyond it. */
+/** Railings round every edge that has a drop beyond it. */
 function rails(k: Kit, lit: Kit, decks: Rect[], land: number) {
   const dry = (x: number, z: number) => x > land || decks.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
   for (const r of decks) for (const [ax, az, bx, bz, ox, oz] of [[r.x0, r.z0, r.x1, r.z0, 0, -1], [r.x0, r.z1, r.x1, r.z1, 0, 1], [r.x0, r.z0, r.x0, r.z1, -1, 0], [r.x1, r.z0, r.x1, r.z1, 1, 0]]) {
@@ -127,7 +140,7 @@ function wheel(scene: THREE.Scene, lamps: Lamps, k: Kit, lit: Kit, x: number, z:
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** The coaster: smooth white track with lights along it, standing in the water beside the pier so the deck stays clear. */
+/** The coaster: smooth white track with lights along it, running out over the drop beside the pier so the deck stays clear. Its legs go all the way down. */
 function coaster(scene: THREE.Scene, k: Kit, lit: Kit, pts: P3[], station: { x: number; z: number; long: number }): { ride: Ridable; update: Update } {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), true, "centripetal"), long = curve.getLength(), N = Math.round(long * 1.5);
   const at = (i: number, s: number, dy = 0): P3 => { const u = (((i % N) + N) % N) / N, p = curve.getPointAt(u), side = curve.getTangentAt(u).cross(UP).normalize(); return [p.x + side.x * s, p.y + dy, p.z + side.z * s]; };
@@ -135,12 +148,12 @@ function coaster(scene: THREE.Scene, k: Kit, lit: Kit, pts: P3[], station: { x: 
     for (const s of [-0.5, 0.5]) k.bar(at(i, s), at(i + 1, s), 0.12, 0.12, RAIL, 6);
     k.bar(at(i, 0, -0.34), at(i + 1, 0, -0.34), 0.16, 0.16, 0x6d7086, 6);
     if (i % 2 === 0) { k.bar(at(i, -0.5), at(i, 0, -0.34), 0.06, 0.06, 0x6d7086, 4).bar(at(i, 0.5), at(i, 0, -0.34), 0.06, 0.06, 0x6d7086, 4); lit.box(0.17, 0.17, 0.17, i % 4 ? PINK : CYAN, { at: at(i, 0.7, -0.05) }); }
-    if (i % 8) continue;
+    if (i % 12) continue;
     const [x, y, z] = at(i, 0, -0.4);
     const split = Math.min(y, 3);
-    k.bar([x, SEA - 0.8, z], [x, split, z], 0.3, 0.24, 0x6d7086, 8);
+    k.bar([x, DEEP, z], [x, split, z], 0.62, 0.26, 0x6d7086, 8);
     if (y > split) k.bar([x, split, z], [x, y, z], 0.22, 0.2, WHITE, 8);
-    k.add(new THREE.CylinderGeometry(0.5, 0.6, 0.7, 8), 0x7d6a6a, { at: [x, SEA + 0.1, z] });
+    k.add(new THREE.CylinderGeometry(0.62, 0.62, 0.5, 8), TRIM, { at: [x, -3, z] }); lit.add(new THREE.CylinderGeometry(0.65, 0.65, 0.14, 8, 1, true), CYAN, { at: [x, -3, z] });
   }
   // Boarding platform with its sloping blue roof.
   const { x, z, long: l } = station;
@@ -238,7 +251,7 @@ function restaurant(k: Kit, lit: Kit, { x0, x1, z0, z1 }: Rect) {
   });
 }
 
-/** Coin telescopes, pointed out to sea. */
+/** Coin telescopes, pointed at the skyline. */
 function telescope(k: Kit, x: number, z: number) {
   k.add(new THREE.CylinderGeometry(0.24, 0.3, 0.12, 10), DARK, { at: [x, 0.06, z] }).bar([x, 0, z], [x, 1.15, z], 0.08, 0.07, STEEL, 8).add(box(0.28, 0.34, 0.3, 0.05), 0x2f7a8a, { at: [x, 1.25, z] }).bar([x + 0.38, 1.4, z], [x - 0.5, 1.52, z], 0.11, 0.17, STEEL, 10);
 }
@@ -248,10 +261,10 @@ const TRACK: P3[] = [
   [-77.4, 4.9, 5.4], [-84, 5.2, 4.8], [-88.6, 5.6, 1.4], [-85.6, 5, -1.7], [-79.6, 3.7, -1.2], [-75, 2.6, 1.4], [-71.4, 1.9, 5], [-69.6, 1.6, 8.4],
 ];
 
-/** Builds the pier into the harbour's model and returns what moves on it. */
+/** Builds the pier into the beach's model and returns what moves on it. */
 export function pier(scene: THREE.Scene, k: Kit, lit: Kit, lamps: Lamps, rnd: () => number): { rides: Record<RideId, Ridable>; update: Update } {
   const decks = QUAYS.slice(2), [fair, , end] = decks, way = BOULEVARD;
-  for (const d of decks) planks(scene, k, d, rnd);
+  overhang(scene, k, lit, fair, [[-56, 13.2], [-56, 33.4], [-75, 13.2], [-75, 33.4]]); overhang(scene, k, lit, decks[1], []); overhang(scene, k, lit, end, [[-95, 25.4], [-95, 38]]);
   rails(k, lit, decks, QUAYS[0].x0 - 0.5);
   // Red plates down the middle of the way, from the gate to the restaurant.
   const long = way.x1 - way.x0, wide = way.z1 - way.z0 - 1.4;
@@ -260,7 +273,7 @@ export function pier(scene: THREE.Scene, k: Kit, lit: Kit, lamps: Lamps, rnd: ()
     for (let x = 0; x < long * 8; x += 24) for (let y = 0; y < wide * 12; y += 24) { c.fillStyle = ["#9a5d5c", "#935655", "#a16463"][Math.floor(rnd() * 3)]; c.fillRect(x, y, 23, 23); }
   }), (way.x0 + way.x1) / 2, 0.03, (way.z0 + way.z1) / 2));
   gate(scene, lamps, k, GATE.x, GATE.z, GATE.half);
-  // Slim lights along the seaward rail.
+  // Slim lights along the outer rail.
   for (let x = fair.x1 - 1; x > end.x1 - 1; x -= 6) { const z = fair.z1 - 0.12; k.bar([x, 0, z], [x, 2.6, z], 0.1, 0.06, STEEL, 6); lit.bar([x, 1.5, z], [x, 2.5, z], 0.09, 0.09, [PINK, CYAN][Math.round((fair.x1 - x) / 6) % 2], 6); }
   PIER_SHOPS.forEach((s, i) => shop(k, lit, s.x0, s.x1, s.z0, s.z1, 3.8, i ? 0x8a5144 : 0x3f6f7c, s.name, i ? GOLD : 0xd6f6ff));
   bigTop(k, lit, BIG_TOP.x, BIG_TOP.z, BIG_TOP.r);

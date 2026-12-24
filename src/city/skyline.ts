@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { SIDES, facing } from "./facing";
-import { DOME, GARDEN, HARBOUR, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, STREET, atSea } from "./layout";
+import { DOME, GARDEN, HARBOUR, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, QUAYS, STREET } from "./layout";
 import { LOOP } from "./rail";
 import { Kit, canvasTexture, glow, seeded, toon } from "./toon";
 
@@ -77,7 +77,11 @@ function inTheWay(x: number, z: number, [sx, sz]: [number, number]) {
   const reach = 20, rects = [PARK, QUARTER, STATION, PIER, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET, LOOP, ...[GARDEN, MARKET, SIGNAL, { ...DOME, r: 9 }].map((c) => ({ x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r }))];
   return rects.some((r) => x > r.x0 - (sx < 0 ? reach : 6) && x < r.x1 + (sx > 0 ? reach : 6) && z > r.z0 - (sz < 0 ? reach : 6) && z < r.z1 + (sz > 0 ? reach : 6));
 }
-const hidden = (x: number, z: number) => [PARK, QUARTER, STATION, HARBOUR, MEADOW, PLAZA, SKYPORT, STREET].some((r) => x > r.x0 + 1 && x < r.x1 - 1 && z > r.z0 + 1 && z < r.z1 - 1);
+const hidden = (x: number, z: number) => [PARK, QUARTER, STATION, QUAYS[0], MEADOW, PLAZA, SKYPORT, STREET].some((r) => x > r.x0 + 1 && x < r.x1 - 1 && z > r.z0 + 1 && z < r.z1 - 1);
+/** The gap the pier hangs over, where rooftops and masts have to stay well below its deck. */
+const underPier = (x: number, z: number) => x > HARBOUR.x0 - 6 && x < QUAYS[0].x0 && z > -16 && z < HARBOUR.z1 + 4;
+/** The side of the city beyond the pier and the sports park, kept low for the view. */
+const vista = (x: number) => x < PARK.x0 - 2 && x > -190;
 const PAINT = [0x766f7c, 0x5a5c72, 0x86705f, 0x494b63, 0x6e544e, 0x928985, 0x3f3c54];
 
 /** Splits a list up, so the parts out of view needn't be drawn. */
@@ -94,8 +98,9 @@ export function skyline(lamps: Lamps) {
   const near = facade(lamps, skin, true), spots: { x: number; z: number; w: number; top: number; rise: number[]; kind: number; c: number }[] = [];
   for (let gx = -22; gx <= 26; gx++) for (let gz = -28; gz <= 14; gz++) {
     const x = gx * 8 + (rnd() - 0.5) * 3, z = gz * 8 + (rnd() - 0.5) * 3, w = 4 + rnd() * 3.4, tall = rnd() > 0.45, roll = rnd();
-    if (rnd() < 0.08 || Math.hypot(x - SPIRE.x, z - SPIRE.z) < 9 || hidden(x, z) || atSea({ x, z })) continue;
-    const tops = SIDES.map((s) => (tall && !inTheWay(x, z, s) ? 4 + roll * 26 : -8 - roll * 20));
+    if (rnd() < 0.08 || Math.hypot(x - SPIRE.x, z - SPIRE.z) < 9 || hidden(x, z)) continue;
+    // Rooftops stay low all along this side, which leaves the sky open and the Senate in sight.
+    const low = underPier(x, z) ? -20 - roll * 20 : null, open = vista(x), tops = SIDES.map((s) => low ?? (tall && !inTheWay(x, z, s) ? (open ? roll * 9 - 5 : 4 + roll * 26) : -8 - roll * 20));
     spots.push({ x, z, w, top: tops[0], rise: tops.map((t) => t - tops[0]), kind: Math.floor(rnd() * 6), c: PAINT[Math.floor(rnd() * 7)] });
   }
   SHAPES.forEach((shape, kind) => {
@@ -109,8 +114,8 @@ export function skyline(lamps: Lamps) {
   const far = new THREE.Group(), mat = facade(lamps, skin), outer: { x: number; z: number; w: number; top: number; kind: number; c: number }[] = [];
   for (let x = -460; x <= 490; x += 18) for (let z = -490; z <= 390; z += 18) {
     const beside = x > -118 && x < 178 && z > -172 && z < 108, up = rnd(), w = 11 + rnd() * 10, at = { x: x + (rnd() - 0.5) * 9, z: z + (rnd() - 0.5) * 9 }, kind = Math.floor(rnd() * 6), c = PAINT[Math.floor(rnd() * 7)], away = Math.hypot(at.x - 40, at.z + 30);
-    if (beside || (atSea(at) && at.x > -190) || MARKS.some((k) => Math.hypot(k.x - at.x, k.z - at.z) < k.r)) continue;
-    const top = up > 0.95 ? 62 + rnd() * 30 : up > 0.7 ? 30 + rnd() * 26 : 2 + up * 30;
+    if (beside || MARKS.some((k) => Math.hypot(k.x - at.x, k.z - at.z) < k.r)) continue;
+    const top = vista(at.x) ? up * 12 - 8 : up > 0.95 ? 62 + rnd() * 30 : up > 0.7 ? 30 + rnd() * 26 : 2 + up * 30;
     const shade = MARKS.slice(0, 2).some((k) => { const dx = 20 - k.x, dz = 10 - k.z, l = Math.hypot(dx, dz), t = ((at.x - k.x) * dx + (at.z - k.z) * dz) / l, side = Math.abs((at.x - k.x) * dz - (at.z - k.z) * dx) / l; return t > 0 && side < k.r * 0.8; });
     if (shade && top > 6) continue;
     outer.push({ ...at, w: up > 0.965 ? w * 1.5 : w, top: top * Math.min(1, 0.25 + away / 330), kind, c });
@@ -149,7 +154,7 @@ const SKY: Lane[] = [
   { x: -22.5, z: -60, y: 17, a: N, n: 32, gap: 12.6, v: 8 }, { x: -122, z: -120, y: 26, a: N + 0.12, n: 42, gap: 13.6, v: 10 }, { x: -130, z: -120, y: 30, a: S + 0.12, n: 42, gap: 13.6, v: 9 }, { x: 96, z: -80, y: 18, a: N, n: 32, gap: 12.6, v: 9 }, { x: -60, z: -150, y: 38, a: 0.7, n: 46, gap: 16, v: 12 },
 ];
 /** More of it in the gaps between the districts, below the walkways. */
-const DEEP: Lane[] = ([[E, 17, -6], [W, 20, -10], [W, -13, -11], [E, -95, -6], [W, -92.4, -10], [S, 14.9, -7], [N, -18.6, -5], [S, 24, -11], [N, -21.4, -10], [N, 99.6, -6]] as const)
+const DEEP: Lane[] = ([[E, 17, -6], [W, 20, -10], [W, -13, -11], [E, -95, -6], [W, -92.4, -10], [S, 14.9, -7], [N, -18.6, -5], [S, 24, -11], [N, -21.4, -10], [N, 99.6, -6], [S, -68, -8], [N, -84, -12], [S, -109, -6]] as const)
   .map(([a, at, y], i) => ({ x: a === E || a === W ? 25 : at, z: a === E || a === W ? at : -10, y, a, n: 14, gap: 28, v: 7 + (i % 5) * 1.6 }));
 
 const clock = { value: 0 };

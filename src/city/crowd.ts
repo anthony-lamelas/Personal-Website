@@ -50,7 +50,7 @@ export const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: numb
   { outfit: coat(0x3a4a55, 0x17120f, 0xe0ab80, { hat: 0xe8dcc8 }), route: [{ x: 48.4, z: 61 }, { x: 48.4, z: 37 }], pace: 1.2, height: 1 },
   { outfit: coat(0xc24d33, 0x17120f, 0x9a6240, { pack: 0x3a3340 }), route: [{ x: 112, z: -14 }, { x: 112, z: 38 }], pace: 1.5, height: 1.02 },
   { outfit: coat(0xb98246, 0x3a2418, 0xc98d63, { bun: true }), route: [{ x: 17, z: 33 }, { x: 29.4, z: 33 }], pace: 1.2, height: 0.96 },
-  // Harbour.
+  // Pier and beach.
   { outfit: { top: 0x3f9a8a, legs: 0xe8dcc8, shoes: 0xb98a5a, hair: 0x2a1d1a, skin: 0xd99a6c, hat: 0xf0e2c8 }, route: [{ x: -32, z: 4 }, { x: -32, z: 68 }], pace: 1.1, height: 1 },
   { outfit: { top: 0xf0e2c8, legs: 0x3f7f96, shoes: 0xb98a5a, hair: 0x5b3522, skin: 0xe0ab80, bun: true }, route: [{ x: -36.2, z: 31 }, { x: -84, z: 31 }], pace: 1.2, height: 0.97 },
   { outfit: coat(0x2f6f86, 0x17120f, 0x8a5637, { hat: 0x2f3a44 }), route: [{ x: -80, z: 33.4 }, { x: -90, z: 33.4 }, { x: -100, z: 40 }, { x: -90, z: 40 }, { x: -90, z: 33.4 }], pace: 1, height: 1.02 },
@@ -58,7 +58,7 @@ export const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: numb
   { outfit: coat(0xc9693a, 0x241a18, 0xb97a52), route: [{ x: -48, z: 3 }, { x: -63, z: 3 }], pace: 1.1, height: 1 },
   { outfit: coat(0x5b5872, 0x2a1d1a, 0xd99a6c, { pack: 0xe0703c }), route: [{ x: -55, z: 1 }, { x: -55, z: -21 }], pace: 1.3, height: 1 },
   { outfit: coat(0xd9cdb8, 0x6b3b22, 0xe0ab80, { scarf: 0x3f7f96 }), route: [{ x: -24, z: 7.6 }, { x: -9.5, z: 7.6 }], pace: 1.3, height: 0.98 },
-  { outfit: { top: 0xe0ac38, legs: 0xd99a6c, shoes: 0xd99a6c, hair: 0x2a1d1a, skin: 0xd99a6c }, route: [{ x: -47.6, z: 39 }, { x: -47.6, z: 69 }], pace: 2.7, height: 1.02 },
+  { outfit: { top: 0xe0ac38, legs: 0xd99a6c, shoes: 0xd99a6c, hair: 0x2a1d1a, skin: 0xd99a6c }, route: [{ x: -45.1, z: 40 }, { x: -45.1, z: 69 }], pace: 2.7, height: 1.02 },
   // Meadow.
   { outfit: { top: 0xe06a45, legs: 0x3a4a55, shoes: 0xf4efe6, hair: 0x17120f, skin: 0x7a4a30 }, route: [{ x: 104, z: -30 }, { x: 112, z: -29 }, { x: 121, z: -28.4 }, { x: 129, z: -33 }, { x: 128.7, z: -43 }, { x: 129, z: -33 }, { x: 121, z: -28.4 }, { x: 112, z: -29 }], pace: 2.6, height: 1.03 },
   { outfit: coat(0x3f9a8a, 0x5b3522, 0xe0ab80, { bun: true }), route: [{ x: 146.4, z: -53 }, { x: 146.8, z: -42 }], pace: 1, height: 0.96 },

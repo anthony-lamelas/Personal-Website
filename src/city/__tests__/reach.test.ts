@@ -29,7 +29,7 @@ describe("getting around the city", () => {
     }
     const reached = (x: number, z: number) => queue.some(([a, b]) => { const p = at(a, b); return Math.hypot(p.x - x, p.z - z) < 0.6; });
     const goals: [string, number, number][] = [...PLACES, ...DISTRICTS].map(({ id, spot }) => [id, spot.x, spot.z]);
-    goals.push(["volleyball", VOLLEY.x + 3, VOLLEY.z], ["basketball", HOOPS.x, HOOPS.z], ["field", FIELD.x, FIELD.z], ["garden", GARDEN.x, GARDEN.z + 8], ["pier end", 74, -4], ["far pier", -100, 40], ["fairground", -71, 26], ["under the big top", -53.4, 22], ["coaster boarding", -75, 14.4], ["water's edge", -50, 50], ["boat dock", -62, 2], ["pond path", 146, -48], ["terminal", 10, -131], ["street end", 110, 56]);
+    goals.push(["volleyball", VOLLEY.x + 3, VOLLEY.z], ["basketball", HOOPS.x, HOOPS.z], ["field", FIELD.x, FIELD.z], ["garden", GARDEN.x, GARDEN.z + 8], ["pier end", 74, -4], ["far pier", -100, 40], ["fairground", -71, 26], ["under the big top", -53.4, 22], ["coaster boarding", -75, 14.4], ["far side of the pool", -52, 50], ["skiff dock", -62, 2], ["pond path", 146, -48], ["terminal", 10, -131], ["street end", 110, 56]);
     expect(goals.filter(([, x, z]) => !reached(x, z)).map(([name]) => name)).toEqual([]);
   }, 30_000);
 

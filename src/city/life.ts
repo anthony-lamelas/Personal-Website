@@ -38,10 +38,9 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
     const a = s.s && (s.alongX ? s.spot.x : s.spot.z) + d, across = (s.alongX ? s.spot.z : s.spot.x) + s.side * 0.5;
     put(s.alongX ? a : across, s.alongX ? across : a, s.alongX ? (s.side > 0 ? Math.PI : 0) : (-s.side * Math.PI) / 2, {}, DECK_Y);
   }
-  // Kite flyers, one arm up with the string, and somebody fishing off the pier.
+  // Kite flyers, one arm up with the string, and somebody leaning on the rail at the end of the pier.
   for (const { x, z } of KITES) put(x + 0.15, z, -2.4, { coat: false }).arms = [[-0.4, 0.1, 0.8], [-2.3, 0.1, 0.4]];
-  const angler = put(QUAYS[4].x0 + 1, 36.6, -1.5, { hat: 0xe0ac38 });
-  angler.arms = [[-0.9, 0, 0.6], [-1, 0, 0.5]];
+  put(QUAYS[4].x0 + 0.62, 36.6, -1.57, { hat: 0xe0ac38 }).arms = [[-0.9, 0, 0.6], [-1, 0, 0.5]];
 
   // The band, with instruments they stand behind.
   const k = new Kit(), lit = new Kit(), { x: bx, z: bz } = BANDSTAND, wood = 0xb5653f, band: { p: Person; play: (t: number) => [Arm, Arm] }[] = [];
@@ -62,7 +61,6 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   player(sx, sz, 0, strum(7), { top: 0x3f7f96, hat: 0xc98a3c }); guitar(sx, sz, 0);
   k.add(box(0.5, 0.7, 0.4, 0.05), 0x2a2429, { at: [sx - 0.9, 0.35, sz - 0.3] }).add(new THREE.CylinderGeometry(0.2, 0.15, 0.14, 10), COPPER, { at: [sx + 0.3, 0.07, sz + 1] });
   lit.box(0.3, 0.05, 0.03, 0xffb35a, { at: [sx - 0.9, 0.5, sz - 0.09] });
-  k.bar([angler.x - 0.3, 1, angler.z], [angler.x - 2.6, 2.6, angler.z], 0.03, 0.015, 0x6b4a34, 4).bar([angler.x - 2.6, 2.6, angler.z], [angler.x - 2.7, -1, angler.z], 0.008, 0.008, 0xf0e2c8, 3);
   scene.add(pieces(k, lit, lamps));
   const dancers = [[bx - 1.6, bz + 5], [bx - 0.6, bz + 5.7], [bx + 1.2, bz + 5.1], [bx + 2.3, bz + 5.8], [sx + 1.5, sz + 2.6], [sx - 1.1, sz + 2.9]].map(([x, z]) => put(x, z, Math.PI, { coat: false, pack: undefined }));
   for (const [x, z] of [[bx - 3.2, bz + 4.4], [bx + 3.8, bz + 4.2], [sx + 2.6, sz + 1.6], [sx + 0.3, sz + 3.4]]) put(x, z, Math.atan2((x < 80 ? sx : bx) - x, (x < 80 ? sz : bz) - z));
@@ -74,7 +72,7 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   notes.frustumCulled = false;
   scene.add(notes);
 
-  // Birds: a body and two wings each. Pigeons peck about until you walk up; gulls circle the harbour.
+  // Birds: a body and two wings each. Pigeons peck about until you walk up; gulls circle the pier.
   const FLOCKS: Vec[] = [{ x: 60, z: -65.6 }, { x: 41.6, z: 1.6 }, { x: -30.6, z: 26.6 }, { x: 5.4, z: -36.4 }, { x: 62, z: 54.6 }, { x: 41, z: -105.4 }], EACH = 7, GULLS = 16;
   const COUNT = FLOCKS.length * EACH + GULLS, mat = painted({ vertexColors: true });
   const body = new THREE.InstancedMesh(new Kit().add(new THREE.SphereGeometry(0.13, 8, 6), 0xffffff, { scale: [0.8, 0.8, 1.45] }).add(new THREE.SphereGeometry(0.075, 7, 5), 0xd8d8e0, { at: [0, 0.13, 0.17] }).box(0.03, 0.03, 0.08, 0xe8a035, { at: [0, 0.13, 0.26] }).box(0.1, 0.02, 0.16, 0xc8c8d0, { at: [0, 0.02, -0.24] }).geometry(), mat, COUNT);

@@ -6,7 +6,7 @@ import { pickShip } from "./arrivals";
 import { STANDING, WALKERS } from "./crowd";
 import { AWAY, COME, HOP, airTime, arc } from "./flight";
 import { games } from "./games";
-import { DISTRICTS, OBSTACLES, PLACES, QUARTER, RIDES, SHIP, SHIP_OBSTACLES, SHORE, SPAWN, WALKABLE, heightAt, placeNear, type Place } from "./layout";
+import { DISTRICTS, LIDO, OBSTACLES, PLACES, QUARTER, RIDES, SHIP, SHIP_OBSTACLES, SPAWN, WALKABLE, heightAt, placeNear, type Place } from "./layout";
 import { life } from "./life";
 import { CityLights, hourNow, hoursTo, wrapHour } from "./lighting";
 import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED, ease, resolve, steer, turn, type Obstacles, type Vec } from "./movement";
@@ -275,7 +275,7 @@ export class CityGame {
         r.zoom = this.view.zoom;
         r.low = this.view.low;
         this.view.zoom = zoom;
-        // The lower view is the one with the ocean and the skyline in it.
+        // The lower view is the one with the skyline in it.
         if (!r.low) this.switchView();
         this.hud.ride(null);
       } else if (f === 1) { r.phase = "back"; r.next = steps.length - 2; r.ride.free(); this.hud.aboard(false); }
@@ -658,7 +658,7 @@ export class CityGame {
       if (d > 0.01) {
         w.x += (x / d) * w.speed * dt;
         w.z += (z / d) * w.speed * dt;
-        if (w.x < SHORE.x1) w.y = heightAt(w);
+        if (w.x < LIDO.x1) w.y = heightAt(w);
         w.face = turn(w.face, blocked ? Math.atan2(px, pz) : Math.atan2(x, z), ease(6, dt));
       }
     }
