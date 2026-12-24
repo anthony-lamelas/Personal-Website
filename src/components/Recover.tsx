@@ -10,6 +10,8 @@ export default class Recover extends Component<{ children: ReactNode }, { broken
   static getDerivedStateFromError() { return { broken: true }; }
   componentDidCatch(e: unknown) {
     console.error(e);
+    // Caught here, it would never reach the watcher that reports errors, so pass it on.
+    dispatchEvent(new ErrorEvent("error", { error: e, message: String((e as Error)?.message ?? e) }));
     // An out-of-date tab mends itself, once. The mark stops it going round in circles if that doesn't help.
     try {
       if (stale(e) && !sessionStorage.getItem(TRIED)) { sessionStorage.setItem(TRIED, "yes"); location.reload(); }
