@@ -6,7 +6,7 @@ import { pickShip } from "./arrivals";
 import { STANDING, WALKERS } from "./crowd";
 import { AWAY, COME, HOP, airTime, arc } from "./flight";
 import { games } from "./games";
-import { DISTRICTS, DOORS, LIDO, LIFT, OBSTACLES, PLACES, QUARTER, RAMP_SLOPE, RIDES, SHIP, SHIP_OBSTACLES, SPAWN, WALKABLE, heightAt, placeNear, rampFoot, type Place } from "./layout";
+import { DISTRICTS, DOORS, LIDO, LIFT, MONUMENT, OBSTACLES, PLACES, QUARTER, RAMP_SLOPE, RIDES, SHIP, SHIP_OBSTACLES, SPAWN, WALKABLE, heightAt, onTerrace, placeNear, rampFoot, upSteps, type Place } from "./layout";
 import { life } from "./life";
 import { CityLights, hourNow, hoursTo, wrapHour } from "./lighting";
 import { PLAYER_RADIUS, RUN_SPEED, WALK_SPEED, ease, resolve, steer, turn, type Obstacles, type Vec } from "./movement";
@@ -681,7 +681,7 @@ export class CityGame {
     const sign = Math.min(EGG_SIGN.width, W * EGG_SIGN.share) + EGG_SIGN.gap, top = 76;
     const w = side ? W - sign : W, h = side ? H : H * (shot.above ?? EGG_SIGN.below) - top;
     // The lower view takes in more at the same zoom, so it moves closer.
-    this.view.shot.zoom = Math.min(32, shot.w * Math.max(H / w, (0.7 * H) / h)) * (this.view.low ? 0.78 : 1);
+    this.view.shot.zoom = Math.min(shot.far ?? 32, shot.w * Math.max(H / w, (0.7 * H) / h)) * (this.view.low ? 0.78 : 1);
     this.view.shot.aside = side ? sign / W / 2 : 0;
     this.view.shot.raise = side ? 0 : 0.5 - (top + h / 2) / H;
   }
@@ -887,7 +887,7 @@ export class CityGame {
     this.stuck = 0;
     if (this.below) { const up = this.view.ground(e.clientX, e.clientY, BALCONY.y), q = floorAt(up) > BALCONY.y / 2 ? up : this.view.ground(e.clientX, e.clientY); this.goal = { x: q.x, z: q.z }; return; }
     // Platforms are above the ground, so a click on one means that height.
-    const high = this.view.ground(e.clientX, e.clientY, DECK_Y), p = stepHeight(high) === DECK_Y ? high : this.view.ground(e.clientX, e.clientY, stepHeight(this.pos) === DECK_Y ? DECK_Y : 0);
+    const high = this.view.ground(e.clientX, e.clientY, DECK_Y), step = this.view.ground(e.clientX, e.clientY, MONUMENT.h), p = stepHeight(high) === DECK_Y ? high : onTerrace(step) === MONUMENT.h ? step : this.view.ground(e.clientX, e.clientY, stepHeight(this.pos) === DECK_Y ? DECK_Y : 0);
     this.goal = { x: p.x, z: p.z };
   }
 
@@ -1021,7 +1021,7 @@ export class CityGame {
       // Some places are taller than the overhead view, so lift the camera to fit them in.
       const at = this.near, rise = at && !this.view.low && this.view.forward.z < -0.1 && Math.hypot(at.spot.x - this.pos.x, at.spot.z - this.pos.z) < at.r ? at.rise ?? 0 : 0;
       if (rise) this.view.least = at?.wide ?? 21;
-      this.look.y += ((down ? floorAt(this.pos) : stepHeight(this.pos)) + (rise || 0.9) - this.look.y) * ease(5, dt);
+      this.look.y += ((down ? floorAt(this.pos) : upSteps(this.pos)) + (rise || 0.9) - this.look.y) * ease(5, dt);
     }
     this.present(dt);
     // The lower view sees much further ahead than behind, so its shadows sit further forward.

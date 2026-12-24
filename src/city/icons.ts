@@ -20,6 +20,7 @@ const KINDS: Partial<Record<Place["kind"], Draw>> = {
   ride(c) { c.beginPath(); c.moveTo(13, 22); c.lineTo(51, 22); c.lineTo(51, 28); c.arc(51, 32, 4, -Math.PI / 2, Math.PI / 2, true); c.lineTo(51, 42); c.lineTo(13, 42); c.lineTo(13, 36); c.arc(13, 32, 4, Math.PI / 2, -Math.PI / 2, true); c.closePath(); c.stroke(); c.setLineDash([3, 3]); line(c, [[39, 23], [39, 41]]); c.setLineDash([]); c.fillRect(20, 28, 13, 3); c.fillRect(20, 34, 9, 3); },
   lift(c) { c.strokeRect(17, 14, 30, 36); line(c, [[32, 14], [32, 50]]); for (const x of [24.5, 39.5]) line(c, [[x, 24], [x, 39]]); line(c, [[20.5, 35], [24.5, 40], [28.5, 35]]); line(c, [[35.5, 35], [39.5, 40], [43.5, 35]]); },
   arcade(c) { c.beginPath(); c.arc(25, 22, 7, 0, 7); c.fill(); line(c, [[25, 26], [25, 42]]); c.fillRect(13, 41, 38, 8); c.beginPath(); c.arc(42, 35, 4.5, 0, 7); c.fill(); },
+  monument(c) { c.fillRect(20, 46, 24, 5); c.fillRect(25, 41, 14, 4); c.fillRect(28, 22, 8, 18); c.fillRect(25, 18, 14, 3); c.beginPath(); c.moveTo(27, 10); c.lineTo(37, 10); c.lineTo(34, 16); c.lineTo(30, 16); c.closePath(); c.fill(); },
   sundial(c) { ring(c, 32, 38, 19, 10); c.beginPath(); c.moveTo(28, 38); c.lineTo(36, 38); c.lineTo(32, 11); c.closePath(); c.fill(); line(c, [[33, 38], [44, 41]]); },
   talk(c) { c.strokeRect(14, 17, 36, 23); line(c, [[22, 41], [22, 49], [31, 41]]); for (const x of [23, 32, 41]) c.fillRect(x - 2, 27, 4, 4); },
   menu(c) { c.strokeRect(19, 13, 26, 38); for (const y of [22, 29, 36, 43]) c.fillRect(25, y - 1, 14, 3); },

@@ -171,6 +171,11 @@ const Words = ({ place, shared, onTravel, onRethink, onBack }: { place: Place } 
       </Sign>
     );
     case "box": case "egg": return <Sign title={LINES[place.id].title}><p className="sign-line">{LINES[place.id].line}</p></Sign>;
+    case "monument": return (
+      <Sign title="Prison Ship Martyrs" actions={<a href="https://en.wikipedia.org/wiki/Prison_Ship_Martyrs%27_Monument" target="_blank" rel="noopener noreferrer" className="sign-button">Read more</a>}>
+        <p>About 11,500 Americans are thought to have died on British prison ships off Brooklyn during the Revolution. The remains of some of them rest under the real monument in Fort Greene Park, a 149-foot column dedicated in 1908.</p>
+      </Sign>
+    );
     case "sundial": return (
       <Sign title="The sundial" actions={<a href="https://peteroravec.com/" target="_blank" rel="noopener noreferrer" className="sign-button main">Visit Peter's town</a>}>
         <p className="sign-line sign-long">This city started with a walk around someone else's. Thank you, Peter Oravec.</p>
