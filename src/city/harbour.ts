@@ -40,7 +40,7 @@ function pool(lamps: Lamps, time: Time) {
 /** A rooftop beach with lifeguard towers, tall palms and a pool off the edge, and the pier, all high over the city. */
 export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
   const k = new Kit(), lit = new Kit(), rnd = seeded(161), [q, dock, fair] = QUAYS, b = HARBOUR, long = LIDO.z1 - LIDO.z0, mid = (LIDO.z0 + LIDO.z1) / 2;
-  deck(scene, k, lit, q, [...openings(q), { side: "x0", at: (dock.z0 + dock.z1) / 2, half: (dock.z1 - dock.z0) / 2 }, { side: "x0", at: mid, half: long / 2 }], paving(q.x1 - q.x0, q.z1 - q.z0, 81, (c, s) => {
+  deck(scene, k, lit, q, [...openings(q), { side: "x0", at: (dock.z0 + dock.z1) / 2, half: (dock.z1 - dock.z0) / 2 }, { side: "x0", at: (fair.z0 + fair.z1) / 2, half: (fair.z1 - fair.z0) / 2 }, { side: "x0", at: mid, half: long / 2 }], paving(q.x1 - q.x0, q.z1 - q.z0, 81, (c, s) => {
     const X = (x: number) => (x - q.x0) * s, Z = (z: number) => (z - q.z0) * s;
     // Sand with a ragged edge, dimpled by feet.
     c.fillStyle = "#e6c48e";
@@ -55,6 +55,9 @@ export function harbour(scene: THREE.Scene, lamps: Lamps, time: Time) {
     c.fillStyle = "#f0c860"; for (let z = q.z0; z < q.z1; z += 2.2) c.fillRect(X(-32.17), Z(z), 0.13 * s, 1.2 * s);
     c.fillStyle = "#f0e2c8"; c.fillRect(X(-33.1), 0, 0.1 * s, (q.z1 - q.z0) * s); c.fillRect(X(-31.2), 0, 0.1 * s, (q.z1 - q.z0) * s);
   }, 36), rnd);
+
+  // The last plank of the pier covers the join, so no light shows between the two floors.
+  k.box(0.2, 0.04, fair.z1 - fair.z0, 0x625b6d, { at: [q.x0, 0, (fair.z0 + fair.z1) / 2] });
 
   // The pool: sand running down into the water, a stone rim, and glass sides you can see from the city below.
   {
