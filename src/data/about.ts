@@ -1,0 +1,7 @@
+/** The About me text, one entry per paragraph. Shown on the About page and on the city's About sign. */
+export const aboutMe = [
+  "My interest in technology stems from loving Star Wars as a kid. I grew up watching The Clone Wars, Rebels, and the new movies. I always found the futuristic yet dystopian world of Coruscant fascinating, which is why this site looks the way it does.",
+  "As I grew older I began playing video games and eventually built my own computer. When I was unsure what to study in college, I defaulted to electrical and computer engineering, as it felt most naturally aligned with my interests. However, as I began to learn on my own and build basic projects, I quickly realized that I liked software a lot more, so I switched to computer science.",
+  "In the early days I was lost, balancing college courses, online tutorials, YouTube videos, and vibe coding even when AI sucked at it. I became obsessed with learning, building new things, and trying out the newest tools. AI doesn't suck anymore and I've gotten better too.",
+  "I was torn between big tech and startups, and after trying both this year, I've realized that the most important thing for me is to be solving difficult problems with people I enjoy being around and can learn from. I'm always working on side projects and would love to chat with anyone else who builds cool stuff. If you're still reading this, explore the world I've built on this website. If you spend enough time in it, you will learn a lot about my interests, hobbies, and beliefs.",
+];
