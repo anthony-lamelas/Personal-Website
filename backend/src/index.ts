@@ -5,7 +5,7 @@ type Env = { DB: D1Database };
 const SITES = /^(https:\/\/(www\.)?anthonylamelas\.com|http:\/\/localhost:\d+)$/;
 const ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 /** How often one network can do something in a day. High enough for an office or a campus, low enough to stop a script. */
-const LIMITS = { visit: 20, mark: 10, change: 60 };
+const LIMITS = { visit: 20, mark: 10, change: 60, error: 30 };
 
 class Refused extends Error {
   constructor(public status: number, public code: string) { super(code); }
@@ -94,9 +94,19 @@ async function remove(env: Env, body: Record<string, unknown>) {
   return wall(env, id);
 }
 
-async function readBody(req: Request) {
+/** Writes an error from a visitor's browser into the logs, beside the backend's own, where it counts as a failure. Nothing is stored. */
+async function browserError(env: Env, req: Request, body: Record<string, unknown>) {
+  const text = (said: unknown, most: number) => (typeof said === "string" ? said.slice(0, most) : "");
+  const message = text(body.message, 300);
+  if (!message) throw new Refused(400, "bad-error");
+  if (!(await (await network(env, req, "error")).take())) throw new Refused(429, "busy");
+  console.error({ from: "browser", message, stack: text(body.stack, 2500), page: text(body.page, 200) });
+  return {};
+}
+
+async function readBody(req: Request, most = 500) {
   const text = await req.text();
-  if (text.length > 500) throw new Refused(413, "too-long");
+  if (text.length > most) throw new Refused(413, "too-long");
   try {
     const body: unknown = JSON.parse(text);
     if (typeof body === "object" && body) return body as Record<string, unknown>;
@@ -111,6 +121,7 @@ async function answer(env: Env, req: Request) {
     case "POST /wall": return wall(env, readId(await readBody(req)));
     case "POST /marks": return paint(env, req, await readBody(req));
     case "POST /marks/remove": return remove(env, await readBody(req));
+    case "POST /errors": return browserError(env, req, await readBody(req, 4000));
   }
   throw new Refused(404, "nothing-here");
 }
