@@ -3,7 +3,7 @@ import { glyph, sign, slab, type R4 } from "../blocks";
 import { dotsTall, dotsWide, letters } from "../letters";
 import { LEAF, box, puff } from "../parts";
 import type { Kits } from "../stores";
-import { Kit, canvasTexture, seeded } from "../toon";
+import { Kit, canvasTexture, drawnOnce, seeded } from "../toon";
 import { BOARD, CABINETS, DELI_BAR, GREEN_BAR, PIT, PIZZA, BIG, ROOMS, SHELVES, STREET, TABLES, TAPS, WRECK, type Room } from "./plan";
 
 export const PINK = 0xff5aa8, GREEN = 0x5af08a, AMBER = 0xffa83c, CYAN = 0x62e6f2, RED = 0xff5a3c, VIOLET = 0xb46aff, WARM = 0xffd9a0;
@@ -15,7 +15,7 @@ const H = 3.5;
 
 /** A floor drawn at 24 dots a metre. */
 export function ground(scene: THREE.Scene, { x0, x1, z0, z1 }: { x0: number; x1: number; z0: number; z1: number }, y: number, material: (map: THREE.Texture) => THREE.Material, draw: (c: CanvasRenderingContext2D, w: number, d: number, s: number) => void) {
-  const s = 24, w = (x1 - x0) * s, d = (z1 - z0) * s, m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), material(canvasTexture(w, d, (c) => draw(c, w, d, s))));
+  const s = 24, w = (x1 - x0) * s, d = (z1 - z0) * s, m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), material(drawnOnce(canvasTexture(w, d, (c) => draw(c, w, d, s)))));
   m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
   m.receiveShadow = true;
   scene.add(m);

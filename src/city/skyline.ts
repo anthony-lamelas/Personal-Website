@@ -88,15 +88,31 @@ const beforeWall = (x: number, z: number) => z > QUARTER.z1 - 2 && z < QUARTER.z
 const vista = (x: number) => x < PARK.x0 - 2 && x > -190;
 const PAINT = [0x766f7c, 0x5a5c72, 0x86705f, 0x494b63, 0x6e544e, 0x928985, 0x3f3c54];
 
-/** Splits a list up, so the parts out of view needn't be drawn. */
-function tiles<T>(all: T[], key: (t: T) => string, build: (list: T[]) => void) {
-  const by = new Map<string, T[]>();
-  for (const t of all) by.set(key(t), [...(by.get(key(t)) ?? []), t]);
-  by.forEach(build);
+/**
+ * Towers stand close together and run deep, so the usual round test of what's in view lets nearly all of them
+ * through. Each one is checked on its own instead, and only those in view are handed over to be drawn.
+ */
+function sifted(mesh: THREE.InstancedMesh) {
+  const m = new THREE.Matrix4(), at = mesh.instanceMatrix, tint = mesh.instanceColor!, from = at.array.slice(), paint = tint.array.slice(), total = mesh.count;
+  mesh.geometry.computeBoundingBox();
+  const boxes = Array.from({ length: total }, (_, i) => mesh.geometry.boundingBox!.clone().applyMatrix4(m.fromArray(from, i * 16)));
+  let now = new Uint16Array(total), shown = new Uint16Array(total), had = -1;
+  at.setUsage(THREE.DynamicDrawUsage); tint.setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  return (view: THREE.Frustum) => {
+    let n = 0, same = true;
+    for (let i = 0; i < total; i++) if (view.intersectsBox(boxes[i])) { same &&= shown[n] === i; now[n++] = i; }
+    if (same && n === had) return;
+    for (let j = 0; j < n; j++) { const i = now[j]; at.array.set(from.subarray(i * 16, i * 16 + 16), j * 16); tint.array.set(paint.subarray(i * 3, i * 3 + 3), j * 3); }
+    [now, shown] = [shown, now]; had = mesh.count = n;
+    at.clearUpdateRanges(); at.addUpdateRange(0, n * 16); tint.clearUpdateRanges(); tint.addUpdateRange(0, n * 3);
+    at.needsUpdate = tint.needsUpdate = true;
+  };
 }
 
 export function skyline(lamps: Lamps) {
   const into = new THREE.Group(), rnd = seeded(77), skin = skins(5);
+  const close: ((view: THREE.Frustum) => void)[] = [], distant: typeof close = [];
   const m = new THREE.Matrix4(), col = new THREE.Color();
   // Close by: towers that climb out of the depths between the districts, tall only where they don't block the view from any of the four sides, so none has to move as it turns.
   const near = facade(lamps, skin), spots: { x: number; z: number; w: number; top: number; kind: number; c: number }[] = [];
@@ -109,9 +125,9 @@ export function skyline(lamps: Lamps) {
   }
   SHAPES.forEach((shape, kind) => {
     const list = spots.filter((s) => s.kind === kind), body = tower(shape, 5.6, 9);
-    const mesh = new THREE.InstancedMesh(body, near, list.length); mesh.frustumCulled = false;
+    const mesh = new THREE.InstancedMesh(body, near, list.length);
     list.forEach((s, i) => { mesh.setMatrixAt(i, m.makeScale(s.w, SQUASH, s.w).setPosition(s.x, s.top, s.z)); mesh.setColorAt(i, col.set(s.c)); });
-    into.add(mesh);
+    into.add(mesh); close.push(sifted(mesh));
   });
   // Further out, wall to wall, with giants standing over the rest.
   const far = new THREE.Group(), mat = facade(lamps, skin), outer: { x: number; z: number; w: number; top: number; kind: number; c: number }[] = [];
@@ -123,22 +139,28 @@ export function skyline(lamps: Lamps) {
     if (shade && top > 6) continue;
     outer.push({ ...at, w: up > 0.965 ? w * 1.5 : w, top: top * Math.min(1, 0.25 + away / 330), kind, c });
   }
-  SHAPES.forEach((shape, kind) => tiles(outer.filter((s) => s.kind === kind), (s) => `${Math.floor(((Math.atan2(s.z + 30, s.x - 40) / Math.PI + 1) / 2) * 6) % 6}`, (list) => {
-    const mesh = new THREE.InstancedMesh(tower(shape, 16, 20), mat, list.length);
+  SHAPES.forEach((shape, kind) => {
+    const list = outer.filter((s) => s.kind === kind), mesh = new THREE.InstancedMesh(tower(shape, 16, 20), mat, list.length);
     list.forEach((s, i) => { mesh.setMatrixAt(i, m.makeScale(s.w, 1, s.w).setPosition(s.x, s.top, s.z)); mesh.setColorAt(i, col.set(s.c)); });
-    far.add(mesh);
-  }));
+    far.add(mesh); distant.push(sifted(mesh));
+  });
   landmarks(far, mat, lamps);
   far.visible = false;
   into.add(far);
   far.add(...stream(lamps, SKY, 12)); searchlights(far, lamps);
-  return { group: into, far };
+  const view = new THREE.Frustum(), seen = new THREE.Matrix4();
+  /** Picks out the towers this camera can see. Call it just before drawing. */
+  const sift = (camera: THREE.Camera) => {
+    view.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const pick of far.visible ? [...close, ...distant] : close) pick(view);
+  };
+  return { group: into, far, sift };
 }
 
 const MARKS = [{ x: -176, z: -186, r: 62 }, { x: -62, z: -262, r: 52 }, { x: -214, z: -52, r: 24 }];
 /** The Senate, the Jedi Temple and one enormous apartment tower. */
 function landmarks(into: THREE.Object3D, mat: THREE.Material, lamps: Lamps) {
-  const add = (tiers: Tier[], w: number, x: number, y: number, z: number, c: number, grain = 16) => { const mesh = new THREE.InstancedMesh(tower(tiers, w, grain), mat, 1); mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(w, 1, w).setPosition(x, y, z)); mesh.setColorAt(0, new THREE.Color(c)); mesh.frustumCulled = false; into.add(mesh); };
+  const add = (tiers: Tier[], w: number, x: number, y: number, z: number, c: number, grain = 16) => { const mesh = new THREE.InstancedMesh(tower(tiers, w, grain), mat, 1); mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(w, 1, w).setPosition(x, y, z)); mesh.setColorAt(0, new THREE.Color(c)); into.add(mesh); };
   const lit = new Kit(), [senate, temple, block] = MARKS;
   add([{ w: 0.05, from: 15, to: 9, taper: 0.2, sides: 8 }, { w: 0.3, from: 9.4, to: 7.6, taper: 0.4, sides: 28 }, { w: 0.62, from: 7.6, to: 3.6, taper: 0.5, sides: 28 }, { w: 0.86, from: 3.6, to: -2, taper: 0.72, sides: 28 }, { w: 1, from: -2, to: -9, taper: 0.86, sides: 28 }, { w: 1.02, from: -9, to: -12, sides: 28 }, { w: 0.98, from: -12, to: -18, taper: 1.03, sides: 28 }, { w: 0.62, from: -17, to: -40, taper: 1.05, sides: 28 }, { w: 1.12, from: -40, to: -44, taper: 0.9, sides: 28 }, { w: 1.2, from: -44, to: FOOT, taper: 0.96, sides: 28 }], 74, senate.x, 22, senate.z, 0xc9c6c6);
   add([{ w: 0.7, from: 0, to: -10, taper: 0.92 }, { w: 0.86, from: -10, to: -22, taper: 0.93 }, { w: 1, from: -22, to: FOOT, taper: 0.96 }], 60, temple.x, 26, temple.z, 0xc9a98c);

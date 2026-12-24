@@ -166,7 +166,32 @@ export class CityGame {
     this.resizer = new ResizeObserver(() => this.view.resize());
     this.resizer.observe(box);
     this.listen();
-    this.raf = requestAnimationFrame(this.frame);
+    this.warm(this.scene).catch(console.error).then(() => { if (!this.stop.signal.aborted) this.raf = requestAnimationFrame(this.frame); });
+  }
+
+  /**
+   * Gets a scene's shaders built and its pictures onto the graphics card before it's shown, so that nothing
+   * hitches the first time it comes into view. Done when it's ready, or after a wait nobody should sit through.
+   */
+  private async warm(scene: THREE.Scene) {
+    const maps = new Set<THREE.Texture>(), plain: number[] = [THREE.NearestFilter, THREE.LinearFilter];
+    const keep = (t: unknown) => { if (t instanceof THREE.Texture && !t.isRenderTargetTexture && t.image) maps.add(t); };
+    scene.traverse((o) => {
+      for (const m of [(o as THREE.Mesh).material ?? []].flat() as (THREE.MeshToonMaterial & Partial<THREE.ShaderMaterial>)[]) {
+        keep(m.map); keep(m.emissiveMap); keep(m.alphaMap);
+        for (const u of Object.values(m.uniforms ?? {})) keep(u.value);
+      }
+    });
+    const built = Promise.race([this.view.compile(scene), new Promise((done) => setTimeout(done, 8000))]);
+    let since = performance.now();
+    for (const t of maps) {
+      if (this.stop.signal.aborted || this.lost) return;
+      // Smaller copies are only any use to pictures that blend between them.
+      if (plain.includes(t.minFilter)) t.generateMipmaps = false;
+      this.renderer.initTexture(t);
+      if (performance.now() - since > 12) { await new Promise((next) => setTimeout(next)); since = performance.now(); }
+    }
+    await built;
   }
 
   zoom(by: number) {
@@ -443,6 +468,7 @@ export class CityGame {
 
   /** Straight back to the city, for someone who has picked a place from the menu. */
   private comeUp() {
+    if (this.drop) this.lookAsBefore(this.drop);
     this.drop = this.tunnel = null;
     this.awe = REVEAL;
     this.under?.swap(false);
@@ -459,8 +485,22 @@ export class CityGame {
   private skipLift() {
     const d = this.drop!;
     if (d.t < 0.3 && d.phase === "in") return;
-    if (d.phase === "in" || d.phase === "shut" || d.phase === "ride") { if (!this.under && !this.make) return; this.under ??= this.make!(); this.arriveBy(d); d.t = 9; }
+    if (d.phase === "in" || d.phase === "shut" || d.phase === "ride") { if (!this.under && !this.make) return; this.dig(); this.lookAsBefore(d); this.arriveBy(d); d.t = 9; }
     this.leaveLift();
+  }
+
+  /** The ride is watched from overhead and close in. Leaving it early puts the view back the way the visitor had it. */
+  private lookAsBefore(d: Drop) {
+    if (d.phase !== "ride") return;
+    this.view.zoom = d.zoom;
+    if (d.low && !this.view.low) this.switchView();
+  }
+
+  /** Builds the underworld the first time it's needed, and starts getting it ready to be seen. */
+  private dig() {
+    if (this.under) return;
+    this.under = this.make!();
+    this.warm(this.under.scene).catch(console.error);
   }
 
   private arriveBy(d: Drop) {
@@ -498,7 +538,7 @@ export class CityGame {
       if (d.t > 0.9 && !d.dark) this.dim(true);
       // Building the place takes a moment, so it's done in the dark.
       if (d.t > 1.25 && (this.under || this.make)) {
-        this.under ??= this.make!();
+        this.dig();
         if (this.calm) { this.arriveBy(d); this.leaveLift(); return; }
         this.enter(true);
         d.phase = "ride";
@@ -681,6 +721,9 @@ export class CityGame {
     this.player.root.position.set(at.x, heightAt(at), at.z);
   }
 
+  /** On the train, or stepping onto it. */
+  private get riding() { return !!this.ride && this.ride.phase !== "wait"; }
+
   private endRide() {
     if (!this.ride) return;
     // The ride is seen from the lower view, for the skyline. Afterwards it goes back to how it was.
@@ -784,6 +827,10 @@ export class CityGame {
 
   private listen() {
     const o = { signal: this.stop.signal }, release = () => { this.keys.clear(); this.mouseDown = false; this.setStick(null); };
+    // The graphics card can be taken away, on a phone that's short of memory or a laptop that swaps cards. Nothing is
+    // drawn until it's back, and what was on it is gone by then, so the city is fetched and built afresh.
+    this.renderer.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lost = true; }, o);
+    this.renderer.domElement.addEventListener("webglcontextrestored", () => window.location.reload(), o);
     window.addEventListener("keydown", (e) => {
       if (this.landing !== null && !e.metaKey && !e.repeat) this.touchDown();
       if (this.paused || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -815,7 +862,7 @@ export class CityGame {
       if (this.landing !== null) this.touchDown();
       if (this.flying) { this.skip(); return; }
       if (this.drop) { this.skipLift(); return; }
-      if (this.trip || this.tunnel) return;
+      if (this.trip || this.tunnel || this.riding) return;
       this.box.setPointerCapture(e.pointerId);
       if (e.pointerType === "touch") this.setStick({ id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 });
       else { this.mouseDown = true; this.aim(e); }
@@ -824,7 +871,7 @@ export class CityGame {
       if (this.stick?.id === e.pointerId) {
         const dx = e.clientX - this.stick.x, dy = e.clientY - this.stick.y, k = Math.min(1, 56 / (Math.hypot(dx, dy) || 1));
         this.setStick({ ...this.stick, dx: dx * k, dy: dy * k });
-      } else if (this.mouseDown) this.aim(e);
+      } else if (this.mouseDown && !this.riding) this.aim(e);
     }, o);
     const up = (e: PointerEvent) => { if (this.stick?.id === e.pointerId) this.setStick(null); this.mouseDown = false; };
     this.box.addEventListener("pointerup", up, o);
@@ -927,10 +974,11 @@ export class CityGame {
 
   private pace = new Pace();
   private ticks = 0;
+  private lost = false;
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    if (this.resting) { this.last = 0; return; }
+    if (this.resting || this.lost) { this.last = 0; return; }
     const real = this.last ? (now - this.last) / 1000 : 1 / 60;
     if (this.last) this.pace.tick(real);
     this.last = now;
@@ -942,7 +990,7 @@ export class CityGame {
     if (this.ride) this.moveRide(dt);
     if (this.hop) this.fly(dt);
     // Also true for the whole of a speeder trip: the visitor isn't the one steering.
-    const aboard = this.flying || !!this.trip || !!this.drop || !!this.tunnel || (!!this.ride && this.ride.phase !== "wait");
+    const aboard = this.flying || !!this.trip || !!this.drop || !!this.tunnel || this.riding;
     this.view.least = this.hop?.phase === "go" ? 24 : 0;
     if (this.landing !== null) this.land(dt);
     else if (!aboard) this.movePlayer(dt);
@@ -1012,6 +1060,8 @@ export class CityGame {
     });
     this.lights.sun.dispose();
     this.under?.lights.sun.dispose();
+    // Browsers only allow a few of these at once, and can be slow to notice that one is finished with.
+    this.renderer.forceContextLoss();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
