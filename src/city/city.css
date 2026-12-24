@@ -72,6 +72,31 @@
 .sign-row:hover, .sign-row:focus-visible { background: var(--lamp); }
 .sign-row:is(:hover, :focus-visible) :is(b, small) { color: #21130c; }
 
+/* The painted wall and the cinema. */
+.wall-scroll { flex: none; overflow-x: auto; scrollbar-color: var(--stone) var(--plum); }
+.wall { position: relative; min-width: 420px; box-shadow: inset 0 0 0 4px var(--ink); }
+.wall-paint { display: block; width: 100%; height: 100%; }
+.wall-spots { position: absolute; inset: 0; display: grid; }
+.wall-spots button:hover:not(:disabled) { background: rgb(255 243 228 / 0.22); }
+.wall-spots button[aria-checked="true"] { outline: 3px dashed var(--cream); outline-offset: -3px; }
+.city-ui .wall-spots button:focus-visible { outline: 4px solid #8df3ff; outline-offset: -4px; }
+.wall-spots button:disabled { cursor: not-allowed; }
+.wall-set { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.wall-set legend { margin-bottom: 6px; color: var(--peach); }
+.wall-pick { position: relative; display: grid; place-content: center; width: 48px; height: 48px; background: #402b39; cursor: pointer; }
+.wall-pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.wall-pick i { width: 28px; height: 28px; clip-path: var(--step); }
+.wall-pick:hover { background: var(--plum); }
+.wall-pick:has(:checked) { box-shadow: inset 0 0 0 4px var(--lamp); }
+.wall-pick:has(:focus-visible) { box-shadow: inset 0 0 0 4px #8df3ff; }
+.wall-name { display: flex; align-items: center; gap: 14px; color: var(--peach); }
+.wall-name input { width: 120px; min-height: 48px; padding: 0 14px 4px; font: inherit; font-size: 30px; letter-spacing: 0.12em; background: var(--ink); color: var(--cream); border: 4px solid var(--plum); border-radius: 0; outline: none; }
+.wall-name input::placeholder { color: #8d7482; }
+.wall-name input:focus { border-color: #8df3ff; }
+.wall-name input[aria-invalid="true"] { border-color: #e2472f; }
+.film-stars { font-family: system-ui, sans-serif; font-size: 18px; line-height: 22px; letter-spacing: 1px; color: var(--lamp); }
+.film:is(:hover, :focus-visible) .film-stars { color: #21130c; }
+
 /* The board along the top. It stays within reach while a sign is up. */
 .bar { position: fixed; z-index: 45; left: 16px; top: 12px; display: flex; align-items: stretch; height: 56px; padding: 4px; background: var(--ink); clip-path: var(--step-2); pointer-events: auto; box-shadow: inset 0 0 0 8px var(--stone); }
 .bar > * { margin: 8px 0; }
@@ -109,7 +134,7 @@
 }
 @media not all and (min-aspect-ratio: 6/5) and (min-width: 700px) {
   .sign.sign-egg { right: 0; left: 0; margin: 0 auto; width: min(656px, 100vw - 16px); }
-  .sign-egg .sign-lamps { padding-top: 46vh; }
+  .sign-egg .sign-lamps { padding-top: var(--above, 46vh); }
   .sign-egg .sign-plate h2 { font-size: 36px; line-height: 34px; }
 }
 

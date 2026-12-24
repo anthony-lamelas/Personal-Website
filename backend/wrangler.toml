@@ -1,0 +1,10 @@
+name = "city-backend"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "city"
+# Printed by `npx wrangler d1 create city`.
+database_id = "5defeba9-3085-45b0-ab49-e0780d4df390"
+migrations_dir = "migrations"

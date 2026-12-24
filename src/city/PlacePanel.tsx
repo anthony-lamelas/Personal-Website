@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { contactLinks } from "@/data/contact";
@@ -7,65 +7,13 @@ import { projects, type Project } from "@/data/projects";
 import { imageFit, isPaper } from "@/lib/projectMedia";
 import { EGGS, type Place } from "./layout";
 import { STOPS, type StopId } from "./rail";
+import { PixelPicture, Sign } from "./Sign";
+import { CinemaSign, VisitorsSign, WallSign } from "./VisitorSigns";
+import type { Mark } from "./marks";
+import type { Visitors, Wall } from "@/lib/backend";
 import "./city.css";
 
-/** A picture redrawn at the city's pixel size. `w` and `h` count big pixels; `dot` is how large each one is. */
-const PixelPicture = ({ src, w, h, dot = 3, whole = false, paper = false, alt = "", fluid = false }: { src: string; w: number; h: number; dot?: number; whole?: boolean; paper?: boolean; alt?: string; fluid?: boolean }) => {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const image = new Image();
-    let live = true;
-    image.onload = () => {
-      const c = ref.current?.getContext("2d");
-      if (!live || !c) return;
-      c.fillStyle = paper ? "#fff" : "#241820";
-      c.fillRect(0, 0, w, h);
-      c.imageSmoothingQuality = "high";
-      const k = (whole ? Math.min : Math.max)(w / image.naturalWidth, h / image.naturalHeight);
-      const iw = image.naturalWidth * k, ih = image.naturalHeight * k;
-      c.drawImage(image, (w - iw) / 2, (h - ih) / 2, iw, ih);
-    };
-    image.src = src;
-    return () => { live = false; };
-  }, [src, w, h, whole, paper]);
-  return (
-    <canvas ref={ref} width={w} height={h} className="sign-picture shrink-0" style={fluid ? { width: "calc(100% - 8px)" } : { width: w * dot, height: h * dot }}
-      {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })} />
-  );
-};
 const fit = (p: Project) => ({ whole: imageFit(p).includes("contain"), paper: imageFit(p).includes("white") });
-
-/** The lamp-lit signboard every place opens onto. */
-const Sign = ({ title, about, onBack, actions, children }: { title: string; about?: string; onBack?: () => void; actions?: ReactNode; children?: ReactNode }) => {
-  // The words take the keyboard, so the arrow keys scroll them straight away.
-  const words = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!words.current?.contains(document.activeElement)) words.current?.focus({ preventScroll: true });
-  }, []);
-  return (
-  <div className="sign-board">
-    <div className="sign-stone">
-      <div className="sign-face">
-        <div className="sign-plate">
-          <Dialog.Title className={title.length > 24 ? "sign-long" : undefined}>{title}</Dialog.Title>
-          <div className="flex shrink-0 gap-2">
-            {onBack && <button type="button" className="key" onClick={onBack}>Back</button>}
-            <Dialog.Close className="key" aria-label="Close">
-              <span className="[@media(pointer:coarse)]:hidden">Esc</span><span className="hidden [@media(pointer:coarse)]:inline">Close</span>
-            </Dialog.Close>
-          </div>
-        </div>
-        <div className="sign-tiles" />
-        <div className="sign-body" ref={words} tabIndex={0} role="group" aria-label={title}>
-          <Dialog.Description className={about ? "sign-lead" : "sr-only"}>{about ?? title}</Dialog.Description>
-          {children}
-        </div>
-        {actions && <div className="sign-actions">{actions}</div>}
-      </div>
-    </div>
-  </div>
-  );
-};
 
 const Bullets = ({ list }: { list: string[] }) => <ul className="sign-list">{list.map((x) => <li key={x}>{x}</li>)}</ul>;
 
@@ -163,13 +111,19 @@ const LINES: Record<string, { title: string; line: string }> = {
   dragon: { title: "The dragon", line: "Dracarys." },
 };
 
-const Words = ({ place, onTravel }: { place: Place; onTravel: (id: StopId) => void }) => {
+/** What the backend has said so far, and what to do when the visitor paints. Null is for things that haven't arrived. */
+export type Shared = { visitors: Visitors | null; wall: Wall | null; onDraft: (m: Mark | null) => void; onPainted: (wall: Wall) => void };
+
+const Words = ({ place, onTravel, shared }: { place: Place; onTravel: (id: StopId) => void; shared: Shared }) => {
   switch (place.kind) {
     case "board": return <Board />;
     case "experience": return <Sign title="Experience"><Entries list={experience} /></Sign>;
     case "about": return <About />;
     case "education": return <Sign title="Education"><Entries list={education} /></Sign>;
     case "contact": return <Contact />;
+    case "visitors": return <VisitorsSign visitors={shared.visitors} />;
+    case "wall": return <WallSign wall={shared.wall} onDraft={shared.onDraft} onPainted={shared.onPainted} />;
+    case "cinema": return <CinemaSign />;
     case "belen": return (
       <Sign title="Belen volleyball court" about="Navy and gold, for my high school. The ball is there to be kicked around.">
         <Entries list={education.filter((e) => e.title.startsWith("Belen"))} />
@@ -181,7 +135,7 @@ const Words = ({ place, onTravel }: { place: Place; onTravel: (id: StopId) => vo
 };
 
 /** Raises a signboard with the real content for whichever place the visitor opened. */
-const PlacePanel = ({ place, found, onClose, onTravel }: { place: Place | null; found: number; onClose: () => void; onTravel: (id: StopId) => void }) => {
+const PlacePanel = ({ place, found, shared, onClose, onTravel }: { place: Place | null; found: number; shared: Shared; onClose: () => void; onTravel: (id: StopId) => void }) => {
   // The words stay up while the sign sinks away.
   const [shown, setShown] = useState(place);
   if (place && place !== shown) setShown(place);
@@ -189,10 +143,11 @@ const PlacePanel = ({ place, found, onClose, onTravel }: { place: Place | null; 
     <Dialog.Root open={!!place} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40" />
-        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" ? "sign-short" : ""} ${shown?.egg ? "sign-egg" : ""}`}>
+        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" ? "sign-short" : ""} ${shown?.shot ? "sign-egg" : ""}`}
+          style={shown?.shot?.above ? { "--above": `${shown.shot.above * 100}vh` } as CSSProperties : undefined}>
           <div className="sign-lamps" aria-hidden="true"><i /><i /></div>
           {shown?.egg && <p className="sign-found"><i aria-hidden="true" />Easter egg found: {found} of {EGGS.length}</p>}
-          {shown && <Words key={shown.id} place={shown} onTravel={onTravel} />}
+          {shown && <Words key={shown.id} place={shown} onTravel={onTravel} shared={shared} />}
           <div className="sign-posts" aria-hidden="true"><i /><i /></div>
         </Dialog.Content>
       </Dialog.Portal>

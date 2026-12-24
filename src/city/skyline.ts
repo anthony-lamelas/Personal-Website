@@ -80,6 +80,8 @@ function inTheWay(x: number, z: number, [sx, sz]: [number, number]) {
 const hidden = (x: number, z: number) => [PARK, QUARTER, STATION, QUAYS[0], MEADOW, PLAZA, SKYPORT, STREET].some((r) => x > r.x0 + 1 && x < r.x1 - 1 && z > r.z0 + 1 && z < r.z1 - 1);
 /** The gap the pier hangs over, where rooftops and masts have to stay well below its deck. */
 const underPier = (x: number, z: number) => x > HARBOUR.x0 - 6 && x < QUAYS[0].x0 && z > -16 && z < HARBOUR.z1 + 4;
+/** The strip of city between the painted wall and the camera, where a mast would stand in front of it. */
+const beforeWall = (x: number, z: number) => z > QUARTER.z1 - 2 && z < QUARTER.z1 + 60 && z - x > 46 && z - x < 63;
 /** The side of the city beyond the pier and the sports park, kept low for the view. */
 const vista = (x: number) => x < PARK.x0 - 2 && x > -190;
 const PAINT = [0x766f7c, 0x5a5c72, 0x86705f, 0x494b63, 0x6e544e, 0x928985, 0x3f3c54];
@@ -100,7 +102,7 @@ export function skyline(lamps: Lamps) {
     const x = gx * 8 + (rnd() - 0.5) * 3, z = gz * 8 + (rnd() - 0.5) * 3, w = 4 + rnd() * 3.4, tall = rnd() > 0.45, roll = rnd();
     if (rnd() < 0.08 || Math.hypot(x - SPIRE.x, z - SPIRE.z) < 9 || hidden(x, z)) continue;
     // Rooftops stay low all along this side, which leaves the sky open and the Senate in sight.
-    const low = underPier(x, z) ? -20 - roll * 20 : null, open = vista(x), tops = SIDES.map((s) => low ?? (tall && !inTheWay(x, z, s) ? (open ? roll * 9 - 5 : 4 + roll * 26) : -8 - roll * 20));
+    const low = underPier(x, z) || beforeWall(x, z) ? -20 - roll * 20 : null, open = vista(x), tops = SIDES.map((s) => low ?? (tall && !inTheWay(x, z, s) ? (open ? roll * 9 - 5 : 4 + roll * 26) : -8 - roll * 20));
     spots.push({ x, z, w, top: tops[0], rise: tops.map((t) => t - tops[0]), kind: Math.floor(rnd() * 6), c: PAINT[Math.floor(rnd() * 7)] });
   }
   SHAPES.forEach((shape, kind) => {

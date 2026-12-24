@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CityGame } from "@/city/game";
 import { savedFinds, saveFinds } from "@/city/finds";
@@ -9,6 +9,8 @@ import TimeDial, { SkyIcon, timeText, useNow } from "@/city/TimeDial";
 import TopBar from "@/city/TopBar";
 import { HAZE, SITE, skyNow } from "@/components/start/visit";
 import { projects } from "@/data/projects";
+import type { Mark } from "@/city/marks";
+import { loadWall, visitors as countMe, type Visitors, type Wall } from "@/lib/backend";
 
 type Stick = { x: number; y: number; dx: number; dy: number };
 const FONTS = "https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+20&display=swap";
@@ -49,6 +51,29 @@ const City = () => {
   const [ready, setReady] = useState(false);
   const [landed, setLanded] = useState(false);
   const [haze] = useState(() => HAZE[skyNow()]);
+
+  // Everything from the backend turns up when it's ready, and the city does without whatever doesn't.
+  const [visitors, setVisitors] = useState<Visitors | null>(null);
+  const [wall, setWall] = useState<Wall | null>(null);
+  const [draft, setDraft] = useState<Mark | null>(null);
+  const [hello, setHello] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const none = () => { /* The signs say so. */ };
+    countMe().then((v) => live && setVisitors(v));
+    loadWall().then((w) => live && setWall(w), none);
+    return () => { live = false; };
+  }, []);
+  useEffect(() => { if (ready && wall) game.current?.marks(draft ? wall.marks.filter((m) => m.spot !== wall.mine) : wall.marks, draft); }, [ready, wall, draft]);
+  useEffect(() => {
+    if (!landed || !visitors) return;
+    game.current?.visitors(visitors.count);
+    if (!visitors.number) return;
+    setHello(visitors.fresh ? `You're visitor ${visitors.number.toLocaleString("en")}. The fountain in the market just rose a little for you.` : `Welcome back, visitor ${visitors.number.toLocaleString("en")}`);
+    const t = window.setTimeout(() => setHello(null), visitors.fresh ? 8000 : 4500);
+    return () => clearTimeout(t);
+  }, [landed, visitors]);
+  const shared = useMemo(() => ({ visitors, wall, onDraft: setDraft, onPainted: setWall }), [visitors, wall]);
 
   useEffect(() => game.current?.pause(open, !!open || dial), [open, dial]);
 
@@ -139,8 +164,8 @@ const City = () => {
         </button>
       )}
       {!sprint && <p className="chip pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2">Sprint off</p>}
-      <p role="status" className={`chip pointer-events-none absolute left-1/2 top-20 w-max max-[600px]:top-32 max-w-[90vw] -translate-x-1/2 text-center transition-opacity duration-300 ${ride ? "" : "opacity-0"}`}>{ride}</p>
-      <PlacePanel place={open} found={found.length} onClose={() => setOpen(null)} onTravel={(id) => { setOpen(null); game.current?.travel(id); }} />
+      <p role="status" className={`chip pointer-events-none absolute left-1/2 top-20 w-max max-[600px]:top-32 max-w-[90vw] -translate-x-1/2 text-center transition-opacity duration-300 ${ride || (hello && !open && !dial) ? "" : "opacity-0"}`}>{ride ?? hello}</p>
+      <PlacePanel place={open} found={found.length} shared={shared} onClose={() => setOpen(null)} onTravel={(id) => { setOpen(null); game.current?.travel(id); }} />
       {stick && (
         <div className="pointer-events-none fixed h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/60 bg-white/10" style={{ left: stick.x, top: stick.y }}>
           <div className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full bg-white/70" style={{ transform: `translate(calc(-50% + ${stick.dx}px), calc(-50% + ${stick.dy}px))` }} />

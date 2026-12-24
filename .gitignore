@@ -21,3 +21,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare's local copy of the backend and its database
+.wrangler

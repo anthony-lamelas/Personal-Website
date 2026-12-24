@@ -16,6 +16,8 @@ import Ledge from "./components/pixel/Ledge";
 import StartScreen from "./components/start/StartScreen";
 import { HAZE, StartOpen, loadCity, setVisit, skyNow, visit } from "./components/start/visit";
 
+import { visitors } from "./lib/backend";
+
 // Three.js is large, so it stays out of the regular site.
 const City = lazy(loadCity);
 
@@ -49,7 +51,10 @@ export const SiteLayout = () => {
 
 const queryClient = new QueryClient();
 
-const App = () => (
+const App = () => {
+  // Everyone counts, whichever part of the site they came for.
+  useEffect(() => { visitors(); }, []);
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -69,6 +74,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

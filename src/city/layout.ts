@@ -91,7 +91,7 @@ export const BENCHES: Vec[] = [{ x: 31.5, z: -4.4 }, { x: 44.5, z: -4.4 }, { x: 
 export const KIOSKS: Vec[] = [{ x: 30, z: -8.6 }, { x: 46, z: -8.6 }];
 export const PIER_CARGO = [{ x: 58.6, z: -6, s: 1 }, { x: 77.8, z: -5.6, s: 1.4 }, { x: 76.2, z: -6, s: 0.9 }];
 export const QUARTER_CLUTTER = [
-  { x: 12.6, z: 36.4, s: 2.6 }, { x: 12.6, z: 41.4, s: 2.6 }, { x: 13.4, z: 45.6, s: 1.2 }, { x: -3, z: 33, s: 1 }, { x: -3.4, z: 36.6, s: 0.9 }, { x: -10.2, z: 45.6, s: 1.2 }, { x: 3, z: 48.4, s: 1.3 }, { x: 6.6, z: 33.4, s: 1 },
+  { x: 12.6, z: 36.4, s: 2.6 }, { x: 12.6, z: 41.4, s: 2.6 }, { x: 13.4, z: 45.6, s: 1.2 }, { x: -3, z: 33, s: 1 }, { x: -3.4, z: 36.6, s: 0.9 }, { x: -5.2, z: 48.8, s: 1.2 }, { x: 3, z: 48.4, s: 1.3 }, { x: 6.6, z: 33.4, s: 1 },
 ];
 
 /** Project hall: one building with every project on its front. */
@@ -111,6 +111,8 @@ export const STREET: Rect = { x0: 28, x1: 116, z0: 19.2, z1: 70 };
 export const ROAD = { z0: 41.5, z1: 49 };
 /** City blocks along the high street: three tall ones by the lane, two low ones behind. */
 export const BLOCKS: Rect[] = [{ x0: 32, x1: 44.8, z0: 22, z1: 35 }, { x0: 52, x1: 72, z0: 22, z1: 35 }, { x0: 78.6, x1: 105.2, z0: 22, z1: 35 }, { x0: 52, x1: 72, z0: 53, z1: 60.6 }, { x0: 78.6, x1: 97.6, z0: 53, z1: 60.6 }];
+/** The middle of the board over the cinema doors. */
+export const CINEMA = { x: 83.1, y: 5.72, z: 35.5 };
 export const BAR = { x: 39.4, z: 57.4, r: 4.6 };
 export const DINER = { x: 106.4, z: 58.6 };
 export const CART = { x: 47.4, z: 65.6, r: 1.7 };
@@ -193,7 +195,7 @@ export const HALT: Rect = { x0: -19.6, x1: -16.7, z0: -16.2, z1: 5.3 };
 export const DISTRICTS: { id: string; name: string; about: string; spot: Vec }[] = [
   { id: "pad", name: "Landing pad", about: "Where you arrived", spot: { x: 6, z: 1 } },
   { id: "projects", name: "Project hall", about: "Every project on one board", spot: { x: 57.5, z: -73.4 } },
-  { id: "market", name: "Market", about: "Stalls and the fountain", spot: { x: 38, z: -32.6 } },
+  { id: "market", name: "Market", about: "Stalls, and a fountain that counts visitors", spot: { x: 38, z: -32.6 } },
   { id: "hall", name: "Domed hall", about: "Experience", spot: { x: 2, z: -36 } },
   { id: "garden", name: "Glass garden", about: "About me and education", spot: { x: 78, z: -31.6 } },
   { id: "signal", name: "Signal tower", about: "Contact", spot: { x: 36, z: -64.4 } },
@@ -204,7 +206,7 @@ export const DISTRICTS: { id: string; name: string; about: string; spot: Vec }[]
   { id: "meadow", name: "Meadow", about: "Pond, kites and live music", spot: { x: 121, z: -29.6 } },
   { id: "skyport", name: "Skyport", about: "Ships coming and going", spot: { x: 24, z: -106 } },
   { id: "dock", name: "Sky dock", about: "A yacht that sails on air", spot: { x: 64, z: -4.4 } },
-  { id: "quarter", name: "Old quarter", about: "Neon signs, showers and a box", spot: { x: 2, z: 34 } },
+  { id: "quarter", name: "Old quarter", about: "Neon signs and a wall to paint", spot: { x: 2, z: 34 } },
 ];
 
 /** The rides you can go on. `steps` lead from the spot to where you climb in, and `zoom` is how much the camera takes in on the way round. */
@@ -216,7 +218,7 @@ export const RIDES: Record<RideId, { name: string; news: string; spot: Vec; icon
 };
 
 /** Spots where you can stop and open something. */
-export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "belen" | "box" | "egg" | "train" | "ride"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
+export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
   /** Hidden things worth finding. Their icon only shows up once you're close. */
   egg?: true;
   /** Where the speeder sets you down, when it can't fly to the spot itself. */
@@ -224,13 +226,15 @@ export type Place = { id: string; kind: "board" | "experience" | "about" | "educ
   /** How far the overhead camera lifts here, and how far back it pulls (21 if not given), to fit something tall into view. */
   rise?: number; wide?: number;
   /** What the camera glides over to when the sign opens, and how many metres across it is. */
-  shot?: Vec & { y: number; w: number } };
+  shot?: Vec & { y: number; w: number; /** The part of a tall screen left clear above the sign. */ above?: number } };
 export const PLACES: Place[] = [
   { id: "board", kind: "board", name: "Projects", spot: { x: 57.5, z: -76 }, r: 3.4, icon: { x: 57.5, y: 12.4, z: -78.4 }, rise: 4.6 },
   { id: "experience", kind: "experience", spot: { x: 0, z: -38.4 }, r: 2.6, icon: { x: 0, y: 3.6, z: -41.4 } },
   { id: "about", kind: "about", name: "About me", spot: { x: DOME.x, z: DOME.z + 2.6 }, r: 1.8, icon: { x: DOME.x, y: 4.4, z: DOME.z + 0.4 }, drop: { x: DOME.x, z: DOME.z + 9.4 } },
   { id: "education", kind: "education", name: "Education", spot: { x: TORCH_HALL.x, z: TORCH_HALL.z + 4.9 }, r: 1.7, icon: { x: TORCH_HALL.x, y: 5, z: TORCH_HALL.z + 4.4 }, rise: 4.6 },
   { id: "contact", kind: "contact", name: "Contact", spot: { x: 34, z: -66.2 }, r: 1.8, icon: { x: 34, y: 2.9, z: -67.8 } },
+  { id: "visitors", kind: "visitors", name: "Visitors", spot: { x: FOUNTAIN.x, z: FOUNTAIN.z + 4.4 }, r: 1.9, icon: { x: FOUNTAIN.x, y: 1.9, z: FOUNTAIN.z + 3.4 }, rise: 2.6, wide: 16, shot: { x: FOUNTAIN.x, y: 3.2, z: FOUNTAIN.z, w: 11 } },
+  { id: "wall", kind: "wall", name: "The painted wall", spot: { x: -9.5, z: 39.7 }, r: 1.6, icon: { x: -10.9, y: 4.5, z: 39.7 }, shot: { x: -11.4, y: 1.7, z: 42.5, w: 9.6, above: 0.33 } },
   { id: "belen", kind: "belen", name: "Belen volleyball court", spot: { x: STATUE.x - 0.2, z: STATUE.z - 2 }, r: 1.5, icon: { x: STATUE.x, y: 4, z: STATUE.z }, egg: true, shot: { x: -34.5, y: 0.8, z: -27.6, w: 17 } },
   { id: "box", kind: "box", name: "A cardboard box", spot: { x: MYSTERY.x + 1.5, z: MYSTERY.z + 0.4 }, r: 1.5, icon: { x: MYSTERY.x, y: 2, z: MYSTERY.z }, egg: true, shot: { x: MYSTERY.x + 0.3, y: 1, z: MYSTERY.z, w: 5 } },
   { id: "yoda", kind: "egg", name: "Someone small and green", spot: { x: DOME.x - 3.3, z: DOME.z + 1.5 }, r: 1.6, icon: { x: HERMIT.x, y: 2.3, z: HERMIT.z }, egg: true, shot: { x: HERMIT.x + 0.2, y: 0.9, z: HERMIT.z, w: 5.2 } },
@@ -238,6 +242,7 @@ export const PLACES: Place[] = [
   { id: "heat", kind: "egg", name: "A hoop on fire", spot: { x: HOOPS.x, z: HOOPS.z - 3.2 }, r: 2, icon: { x: HOOPS.x, y: 5.4, z: HOOPS.z - 6 }, egg: true, shot: { x: HOOPS.x, y: 1.6, z: HOOPS.z - 2.4, w: 13 } },
   { id: "merry", kind: "egg", name: "A yacht with a pirate flag", spot: { x: GALLEON.x + 1, z: -3.9 }, r: 2, icon: { x: GALLEON.x + 1, y: 3.3, z: -3.9 }, egg: true, shot: { x: GALLEON.x, y: 2, z: GALLEON.z - 1.4, w: 13 } },
   { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
+  { id: "cinema", kind: "cinema", name: "What's on tonight?", spot: { x: 82.2, z: 37.4 }, r: 1.8, icon: { x: 85, y: 3.1, z: 36.4 }, egg: true, shot: { x: CINEMA.x, y: 3.9, z: 35.4, w: 9 } },
   ...STOPS.map((s): Place => ({ id: s.id, kind: "train", name: `Train: ${s.name}`, spot: s.spot, r: 4.4, icon: { ...s.spot, y: 7.4 } })),
   ...Object.entries(RIDES).map(([id, { name, spot, icon }]): Place => ({ id, kind: "ride", name, spot, r: 1.7, icon: { ...spot, y: icon } })),
 ];

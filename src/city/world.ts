@@ -2,9 +2,11 @@ import * as THREE from "three";
 import { ARCH, BRIDGE, BRIDGES, HALT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
 import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TILES, TRIM, box, bridge, floor, joint, lamp, paving, pieces, planter, platform, tree, water } from "./parts";
 import { market } from "./market";
+import { marquee } from "./marquee";
 import { buildShip } from "./arrivals";
 import { expo } from "./expo";
 import { garden } from "./garden";
+import { graffiti } from "./graffiti";
 import { harbour } from "./harbour";
 import { icons } from "./icons";
 import { clocks } from "./clocks";
@@ -15,6 +17,7 @@ import { quarter } from "./quarter";
 import { signal } from "./signal";
 import { skyport } from "./skyport";
 import { street } from "./street";
+import { tally } from "./tally";
 import { skyline, traffic } from "./skyline";
 import { spire } from "./spire";
 import { sports } from "./sports";
@@ -312,9 +315,10 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   parked.add(fuelHose());
   scene.add(ship, parked);
 
-  const plaza = market(scene, lamps, time);
+  const plaza = market(scene, lamps, time), counted = tally(scene, lamps);
   const glade = garden(scene, lamps, time), mast = signal(scene, lamps), park = sports(scene, lamps, air, time);
   const alley = quarter(scene, lamps, air, time);
+  const spray = graffiti(scene), cinema = marquee(scene, lamps, calm);
   station(scene, lamps);
   expo(scene, lamps);
   const port = skyport(scene, lamps, arrival, calm), road = street(scene, lamps), lake = harbour(scene, lamps, time), fields = meadow(scene, lamps, time);
@@ -353,7 +357,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   scene.add(cars.group);
   letThrough(scene);
   return {
-    trains, park, signs, rides: lake.rides, dragon: dragon.at, vans: road.vans, staff: road.staff, rain: alley.falling,
+    trains, park, signs, counted, spray, rides: lake.rides, dragon: dragon.at, vans: road.vans, staff: road.staff, rain: alley.falling,
     /** The distant part of the city, needed only when the horizon is in view. */
     far: towers.far,
     /** Sets the clocks around town. */
@@ -367,13 +371,15 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
       ship.position.y += SHIP.z * Math.sin(lean);
       parked.visible = height === 0;
     },
-    update(dt: number, player: Vec, going: Vec, people: Vec[]) {
+    update(dt: number, player: Vec, going: Vec, people: Vec[], eye: Vec) {
       time.value += dt;
       const t = time.value;
       glade(t, dt, player); mast(t); park.update(t, dt, player, going); sails(t); dragon.update(t); port(dt); road.update(t, dt, people); lake.update(t); fields(t); alley.update(dt); trains.update(dt); signs.update(t, dt, player);
       cars.update(dt);
       cloth.update(time.value);
       plaza.update(dt);
+      counted.update(t, eye);
+      cinema(dt);
     },
   };
 }
