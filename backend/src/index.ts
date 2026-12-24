@@ -11,23 +11,30 @@ class Refused extends Error {
   constructor(public status: number, public code: string) { super(code); }
 }
 
+/** The part of an address that one home or office shares: all of the short kind, the first half of the long kind however it's written. */
+function block(ip: string) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.split("::").map((part) => (part ? part.split(":") : []));
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  return groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(":");
+}
+
 /** One network today, as a hash that means nothing once the day's salt is gone. Addresses are never stored. */
 async function network(env: Env, req: Request, what: keyof typeof LIMITS) {
   const day = new Date().toISOString().slice(0, 10), ip = req.headers.get("cf-connecting-ip") ?? "";
-  // One home gets a whole block of the longer kind of address.
-  const block = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
   await env.DB.prepare("INSERT OR IGNORE INTO salts VALUES (?, ?)").bind(day, crypto.randomUUID()).run();
   const salt = await env.DB.prepare("SELECT salt FROM salts WHERE day = ?").bind(day).first<string>("salt");
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt} ${block}`));
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt} ${block(ip)}`));
   const who = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const times = await env.DB.prepare("SELECT times FROM networks WHERE day = ? AND who = ? AND what = ?").bind(day, who, what).first<number>("times");
   return {
-    full: (times ?? 0) >= LIMITS[what],
-    count: () => env.DB.batch([
-      env.DB.prepare("INSERT INTO networks VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1").bind(day, who, what),
+    /** Takes one of today's turns, if there's one left. Checked and counted in one step, so a burst can't slip past the limit. */
+    take: async () => (await env.DB.batch([
+      env.DB.prepare("INSERT INTO networks VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1 WHERE times < ?").bind(day, who, what, LIMITS[what]),
       env.DB.prepare("DELETE FROM networks WHERE day < ?").bind(day),
       env.DB.prepare("DELETE FROM salts WHERE day < ?").bind(day),
-    ]),
+    ]))[0].meta.changes > 0,
+    /** Hands a turn back when nothing came of it. */
+    giveBack: () => env.DB.prepare("UPDATE networks SET times = times - 1 WHERE day = ? AND who = ? AND what = ? AND times > 0").bind(day, who, what).run(),
   };
 }
 
@@ -45,9 +52,10 @@ async function visit(env: Env, req: Request, body: Record<string, unknown>) {
   let number = await find(), fresh = false;
   if (number === null) {
     const net = await network(env, req, "visit");
-    if (!net.full) {
-      fresh = (await env.DB.prepare("INSERT OR IGNORE INTO visitors (id, at) VALUES (?, ?)").bind(id, Date.now()).run()).meta.changes > 0;
-      if (fresh) await net.count();
+    if (await net.take()) {
+      // Written so that a browser already counted doesn't use up a number.
+      fresh = (await env.DB.prepare("INSERT INTO visitors (id, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM visitors WHERE id = ?1)").bind(id, Date.now()).run()).meta.changes > 0;
+      if (!fresh) await net.giveBack();
       number = await find();
     }
   }
@@ -64,7 +72,7 @@ async function paint(env: Env, req: Request, body: Record<string, unknown>) {
   if (!mark) throw new Refused(400, "bad-mark");
   const { spot, stamp, paint, blend, fill, back, initials } = mark, again = (await markOf(env, id)) !== null;
   const net = await network(env, req, again ? "change" : "mark");
-  if (net.full) throw new Refused(429, "busy");
+  if (!(await net.take())) throw new Refused(429, "busy");
   // A changed mark can only move to an empty spot, so nobody can work their way along a full wall wiping it.
   const done = again
     ? await env.DB.prepare("UPDATE OR IGNORE marks SET spot = ?, stamp = ?, paint = ?, blend = ?, fill = ?, back = ?, initials = ?, at = ? WHERE visitor = ?").bind(spot, stamp, paint, blend, fill, back, initials, Date.now(), id).run()
@@ -72,8 +80,10 @@ async function paint(env: Env, req: Request, body: Record<string, unknown>) {
       INSERT INTO marks (spot, stamp, paint, blend, fill, back, initials, visitor, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (spot) DO UPDATE SET stamp = excluded.stamp, paint = excluded.paint, blend = excluded.blend, fill = excluded.fill, back = excluded.back, initials = excluded.initials, visitor = excluded.visitor, at = excluded.at
       WHERE (SELECT COUNT(*) FROM marks) >= ?`).bind(spot, stamp, paint, blend, fill, back, initials, id, Date.now(), SPOTS).run();
-  if (!done.meta.changes) throw new Refused(409, "taken");
-  await net.count();
+  if (!done.meta.changes) {
+    await net.giveBack();
+    throw new Refused(409, "taken");
+  }
   return wall(env, id);
 }
 
@@ -108,7 +118,7 @@ async function answer(env: Env, req: Request) {
 export default {
   async fetch(req, env) {
     const origin = req.headers.get("origin") ?? "", ours = SITES.test(origin);
-    const headers: Record<string, string> = { vary: "origin", "cache-control": "no-store", ...(ours && { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type" }) };
+    const headers: Record<string, string> = { vary: "origin", "cache-control": "no-store", ...(ours && { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type", "access-control-max-age": "86400" }) };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (req.method === "POST" && !ours) return Response.json({ error: "not-from-here" }, { status: 403, headers });
     try {

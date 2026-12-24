@@ -56,4 +56,18 @@ describe("counting visitors", () => {
     expect(fetch.mock.calls[1][0]).toBe("http://backend.test/marks/remove");
     expect(sent()[1]).toBe(sent()[0]);
   });
+
+  it("doesn't count a browser that can't keep its name, as it would be somebody new on every page", async () => {
+    const refuse = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("refused"); });
+    await (await open()).visitors();
+    await (await open()).visitors();
+    refuse.mockRestore();
+    expect(sent()).toEqual([undefined, undefined]);
+  });
+
+  it("leaves out marks it can't draw", async () => {
+    const mine = { spot: 1, stamp: "cat", paint: "mint", blend: "pink", fill: "fade", back: "glow", initials: "AL" };
+    fetch.mockResolvedValue(reply({ marks: [mine, { ...mine, spot: 2, stamp: "from-a-newer-site" }, null], mine: 1 }));
+    expect(await (await open()).loadWall()).toEqual({ marks: [mine], mine: 1 });
+  });
 });

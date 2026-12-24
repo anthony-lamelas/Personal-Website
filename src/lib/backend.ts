@@ -23,6 +23,8 @@ async function call<T>(path: string, body?: object): Promise<T> {
 
 const WHO = "visitor-id", SKIP = "visitor-uncounted";
 let spare: string | undefined;
+/** Whether this browser can remember its name. One that can't would look like somebody new on every page. */
+let remembers = true;
 /** A random name for this browser, so coming back doesn't count twice. */
 function browserId() {
   try {
@@ -32,11 +34,12 @@ function browserId() {
     localStorage.setItem(WHO, id);
     return id;
   } catch {
+    remembers = false;
     return (spare ??= crypto.randomUUID());
   }
 }
 
-/** Browsers that aren't counted: robots, and any that has opened the site once with ?uncounted on the end. */
+/** Browsers that aren't counted: robots, any that can't keep a name, and any that has opened the site once with ?uncounted on the end. */
 function uncounted() {
   if (navigator.webdriver) return true;
   try {
@@ -49,14 +52,17 @@ function uncounted() {
 
 let asked: Promise<Visitors | null> | undefined;
 /** Counts this visit once, however often it's called. Null if the backend can't be reached. */
-export const visitors = () => (asked ??= (uncounted() ? call<Visitors>("/visits") : call<Visitors>("/visits", { id: browserId() })).catch(() => null));
+export const visitors = () => (asked ??= (async () => {
+  const id = browserId();
+  return uncounted() || !remembers ? call<Visitors>("/visits") : call<Visitors>("/visits", { id });
+})().catch(() => null));
 
 /** Every mark on the painted wall, and the spot this visitor's own is in, if they've painted. */
 export type Wall = { marks: Mark[]; mine: number | null };
-/** Anything on the wall that this version of the site can't draw is left out. */
+/** Only marks this version of the site knows how to draw, so a wall painted by a newer one can't break it. */
 const ask = async (path: string, body?: object): Promise<Wall> => {
   const { marks, mine } = await call<Wall>(path, { ...body, id: browserId() });
-  return { marks: marks.map(readMark).filter((m) => m !== null), mine };
+  return { marks: (Array.isArray(marks) ? marks : []).flatMap((m) => readMark(m) ?? []), mine: typeof mine === "number" ? mine : null };
 };
 export const loadWall = () => ask("/wall");
 /** Paints this visitor's mark, or swaps the one they have for this. */
