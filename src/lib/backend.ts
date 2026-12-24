@@ -1,4 +1,4 @@
-import type { Mark } from "@/city/marks";
+import { readMark, type Mark } from "@/city/marks";
 
 // Everything that needs the backend: counting visitors and the painted wall. The code for it is in /backend.
 // The site works without it; the city then leaves these things out.
@@ -53,6 +53,13 @@ export const visitors = () => (asked ??= (uncounted() ? call<Visitors>("/visits"
 
 /** Every mark on the painted wall, and the spot this visitor's own is in, if they've painted. */
 export type Wall = { marks: Mark[]; mine: number | null };
-export const loadWall = () => call<Wall>("/wall", { id: browserId() });
+/** Anything on the wall that this version of the site can't draw is left out. */
+const ask = async (path: string, body?: object): Promise<Wall> => {
+  const { marks, mine } = await call<Wall>(path, { ...body, id: browserId() });
+  return { marks: marks.map(readMark).filter((m) => m !== null), mine };
+};
+export const loadWall = () => ask("/wall");
 /** Paints this visitor's mark, or swaps the one they have for this. */
-export const paintMark = (mark: Mark) => call<Wall>("/marks", { ...mark, id: browserId() });
+export const paintMark = (mark: Mark) => ask("/marks", mark);
+/** Takes this visitor's mark off the wall for good. */
+export const removeMark = () => ask("/marks/remove");

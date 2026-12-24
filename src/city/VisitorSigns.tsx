@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { FILMS, LETTERBOXD } from "@/data/letterboxd";
-import { Refused, loadWall, paintMark, type Visitors, type Wall } from "@/lib/backend";
-import { SPOT, drawMark, drawWall } from "./graffiti";
-import { PAINTS, SPOTS, STAMPS, WALL, rude, tidy, type Mark, type Paint, type Stamp } from "./marks";
+import { Refused, loadWall, paintMark, removeMark, type Visitors, type Wall } from "@/lib/backend";
+import { SPOT, drawWall, markPicture } from "./graffiti";
+import { BACKS, FILLS, PAINTS, SPOTS, STAMPS, WALL, rude, tidy, type Mark, type Paint, type Stamp } from "./marks";
 import { PixelPicture, Sign } from "./Sign";
 
 // Signs whose words come from the backend: how many have visited and the painted wall. The cinema is here too.
@@ -52,45 +52,63 @@ const Canvas = ({ w, h, draw, className }: { w: number; h: number; draw: (c: Can
   useEffect(() => { const c = ref.current?.getContext("2d"); if (c) { c.clearRect(0, 0, w, h); draw(c); } }, [w, h, draw]);
   return <canvas ref={ref} width={w} height={h} className={className} aria-hidden="true" />;
 };
-const StampPicture = ({ stamp, color }: { stamp: Stamp; color: string }) => (
-  <svg width="33" height="33" viewBox="0 0 11 11" fill={color} shapeRendering="crispEdges" aria-hidden="true">
-    {STAMPS[stamp].flatMap((row, y) => [...row].map((v, x) => v === "x" && <rect key={`${x} ${y}`} x={x} y={y} width="1" height="1" />))}
-  </svg>
+type Look = Omit<Mark, "spot">;
+const STAMP_NAMES = Object.keys(STAMPS) as Stamp[], PAINT_NAMES = Object.keys(PAINTS) as Paint[];
+/** A mark on its own, on a bit of the wall. */
+const MarkPicture = ({ look, className }: { look: Look; className?: string }) => {
+  const { stamp, paint, blend, fill, back, initials } = look;
+  const draw = useCallback((c: CanvasRenderingContext2D) => c.drawImage(markPicture({ stamp, paint, blend, fill, back, initials }), 0, 0), [stamp, paint, blend, fill, back, initials]);
+  return <Canvas w={SPOT} h={SPOT} draw={draw} className={`wall-mark ${className ?? ""}`} />;
+};
+/** A row of things to choose one of. */
+const Picks = <T extends string>({ title, list, value, onPick, children }: { title: string; list: readonly T[]; value: T; onPick: (v: T) => void; children: (v: T) => ReactNode }) => (
+  <fieldset className="wall-set">
+    <legend>{title}</legend>
+    {list.map((v) => <label key={v} className="wall-pick"><input type="radio" name={title} checked={v === value} onChange={() => onPick(v)} aria-label={v} />{children(v)}</label>)}
+  </fieldset>
 );
-const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
+const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+/** Everything about a mark but its initials, at random. */
+const surprise = () => {
+  const paint = pick(PAINT_NAMES);
+  return { stamp: pick(STAMP_NAMES), paint, blend: pick(PAINT_NAMES.filter((p) => p !== paint)), fill: pick(FILLS.slice(1)), back: pick(BACKS) };
+};
 /** Where this visitor's mark can go: anywhere empty or where it is already. A new one can also cover an old one once the wall is full. */
 const freeSpots = ({ marks, mine }: Wall) => {
   const all = Array.from({ length: SPOTS }, (_, i) => i);
   return mine === null && marks.length >= SPOTS ? all : all.filter((s) => s === mine || !marks.some((m) => m.spot === s));
 };
+/** The bottom left corner, which the freight lift stands in front of. Only suggested once everywhere else is taken. */
+const behindLift = (s: number) => s % WALL.cols < 2 && s >= SPOTS - 2 * WALL.cols;
 
 type Painting = { onDraft: (m: Mark | null) => void; onPainted: (wall: Wall) => void };
 /** The painted wall. */
 export const WallSign = ({ wall, ...rest }: { wall: Wall | null } & Painting) =>
   wall ? <Painter wall={wall} {...rest} /> : <Sign title="The painted wall" about="Visitors leave their mark here, but the paint is locked away just now. Check back later." />;
 
-/** Picks a spot, a stamp, a colour and initials, or changes the ones picked before. The real wall beside it shows the mark as it's made. */
+/** Picks a spot and a look for this visitor's one mark, or changes or removes the one they have. The real wall beside it shows the mark as it's made. */
 const Painter = ({ wall, onDraft, onPainted }: { wall: Wall } & Painting) => {
   const { marks, mine } = wall, own = marks.find((m) => m.spot === mine);
-  const [stamp, setStamp] = useState<Stamp>(() => own?.stamp ?? pick(Object.keys(STAMPS) as Stamp[]));
-  const [paint, setPaint] = useState<Paint>(() => own?.paint ?? pick(Object.keys(PAINTS) as Paint[]));
-  const [initials, setInitials] = useState(own?.initials ?? "");
+  const [look, setLook] = useState<Look>(() => { if (!own) return { ...surprise(), initials: "" }; const { spot: _, ...rest } = own; return rest; });
   const [picked, setPicked] = useState<number | null>(mine);
-  const [state, setState] = useState<"choosing" | "painting" | "done">("choosing");
+  const [state, setState] = useState<"choosing" | "busy" | "done" | "gone">("choosing");
   const [problem, setProblem] = useState("");
   const grid = useRef<HTMLDivElement>(null);
-  const free = freeSpots(wall), bad = rude(initials);
+  const change = (part: Partial<Look>) => setLook((l) => ({ ...l, ...part }));
+  const free = freeSpots(wall), bad = rude(look.initials), clear = free.filter((s) => !behindLift(s)), offer = clear.length ? clear : free;
   // Starts on any free spot, and moves off one that somebody else has just taken.
-  const firstFree = useRef(Math.random()), spot = picked !== null && free.includes(picked) ? picked : free[Math.floor(firstFree.current * free.length)] ?? 0;
-  const choosing = state !== "done", same = !!own && own.spot === spot && own.stamp === stamp && own.paint === paint && own.initials === initials;
+  const start = useRef(Math.random()), spot = picked !== null && free.includes(picked) ? picked : offer[Math.floor(start.current * offer.length)] ?? 0;
+  const { stamp, paint, blend, fill, back } = look, initials = bad ? "" : look.initials;
+  const choosing = state === "choosing" || state === "busy", busy = state === "busy";
+  const same = !!own && own.spot === spot && (Object.keys(look) as (keyof Look)[]).every((k) => own[k] === look[k]);
 
-  useEffect(() => { onDraft(choosing ? { spot, stamp, paint, initials: bad ? "" : initials } : null); }, [choosing, spot, stamp, paint, initials, bad, onDraft]);
+  useEffect(() => { onDraft(choosing ? { spot, stamp, paint, blend, fill, back, initials } : null); }, [choosing, spot, stamp, paint, blend, fill, back, initials, onDraft]);
   useEffect(() => () => onDraft(null), [onDraft]);
 
   const draw = useCallback((c: CanvasRenderingContext2D) => {
-    drawWall(c, choosing ? marks.filter((m) => m.spot !== spot && m.spot !== mine) : marks, 3);
-    if (choosing) drawMark(c, { spot, stamp, paint, initials: bad ? "" : initials }, (spot % WALL.cols) * SPOT.w * 3, Math.floor(spot / WALL.cols) * SPOT.h * 3, 3);
-  }, [marks, mine, choosing, spot, stamp, paint, initials, bad]);
+    drawWall(c, choosing ? [...marks.filter((m) => m.spot !== spot && m.spot !== mine), { spot, stamp, paint, blend, fill, back, initials }] : marks, 3);
+  }, [marks, mine, choosing, spot, stamp, paint, blend, fill, back, initials]);
 
   const move = (e: KeyboardEvent) => {
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -WALL.cols, ArrowDown: WALL.cols }[e.key];
@@ -102,31 +120,35 @@ const Painter = ({ wall, onDraft, onPainted }: { wall: Wall } & Painting) => {
       return;
     }
   };
-  const go = async () => {
-    setState("painting");
+  const send = async (job: () => Promise<Wall>, after: "done" | "gone", fault: string) => {
+    setState("busy");
     setProblem("");
     try {
-      onPainted(await paintMark({ spot, stamp, paint, initials }));
+      onPainted(await job());
       setPicked(spot);
-      setState("done");
+      setState(after);
     } catch (e) {
       const code = e instanceof Refused ? e.message : "";
-      setProblem(WHY[code] ?? "The paint wouldn't stick. Try again in a moment.");
+      setProblem(WHY[code] ?? fault);
       setState("choosing");
       if (code === "taken") loadWall().then(onPainted, () => { /* The old picture will do. */ });
     }
   };
+  const remove = own && <button type="button" className="sign-button" disabled={busy} onClick={() => send(removeMark, "gone", "It wouldn't scrub off. Try again in a moment.")}>Remove it</button>;
 
-  const about = !choosing ? "That's you on the wall. Come back and change it whenever you like."
-    : own ? "This one's yours. Change it however you like." : marks.length >= SPOTS ? "The wall is full, so yours goes over an old one." : "Leave your mark for everyone who comes after you. You get one, and you can change it later.";
+  const about = state === "gone" ? "Your mark is gone. The spot is free for somebody else, or for you if you change your mind."
+    : state === "done" ? "That's you on the wall. Come back to change it or remove it whenever you like."
+    : own ? "This one's yours. Change it however you like, or remove it." : marks.length >= SPOTS ? "The wall is full, so yours goes over an old one." : "Leave your mark for everyone who comes after you. You get one, and you can change or remove it later.";
   return (
-    <Sign title="The painted wall" about={about} actions={!choosing ? <button type="button" className="sign-button" onClick={() => setState("choosing")}>Change it</button> : <>
-      <button type="button" className="sign-button main" disabled={!initials || bad || same || state === "painting"} onClick={go}>{state === "painting" ? "Painting…" : own ? "Paint over it" : "Paint it"}</button>
+    <Sign title="The painted wall" about={about} actions={!choosing ? <>
+      <button type="button" className="sign-button main" onClick={() => setState("choosing")}>{state === "gone" ? "Paint a new one" : "Change it"}</button>{remove}
+    </> : <>
+      <button type="button" className="sign-button main" disabled={bad || same || busy} onClick={() => send(() => paintMark({ spot, ...look }), "done", "The paint wouldn't stick. Try again in a moment.")}>{busy ? "One moment…" : own ? "Paint over it" : "Paint it"}</button>{remove}
       <p role="alert" className="sign-note self-center">{problem || (bad ? WHY["bad-mark"] : "")}</p>
     </>}>
       <div className="wall-scroll">
-        <div className="wall" style={{ aspectRatio: `${WALL.cols * SPOT.w} / ${WALL.rows * SPOT.h}` }}>
-          <Canvas w={WALL.cols * SPOT.w * 3} h={WALL.rows * SPOT.h * 3} draw={draw} className="wall-paint" />
+        <div className="wall" style={{ aspectRatio: `${WALL.cols} / ${WALL.rows}` }}>
+          <Canvas w={WALL.cols * SPOT * 3} h={WALL.rows * SPOT * 3} draw={draw} className="wall-paint" />
           {choosing && (
             <div ref={grid} role="radiogroup" aria-label="Spot on the wall" className="wall-spots" style={{ gridTemplateColumns: `repeat(${WALL.cols}, 1fr)` }} onKeyDown={move}>
               {Array.from({ length: SPOTS }, (_, s) => (
@@ -139,21 +161,20 @@ const Painter = ({ wall, onDraft, onPainted }: { wall: Wall } & Painting) => {
       </div>
       {!choosing && <p className="sign-note">{marks.length} {marks.length === 1 ? "mark" : "marks"} on the wall.</p>}
       {choosing && <>
-        <fieldset className="wall-set">
-          <legend>Stamp</legend>
-          {(Object.keys(STAMPS) as Stamp[]).map((s) => (
-            <label key={s} className="wall-pick"><input type="radio" name="stamp" checked={s === stamp} onChange={() => setStamp(s)} aria-label={s} /><StampPicture stamp={s} color={PAINTS[paint]} /></label>
-          ))}
-        </fieldset>
-        <fieldset className="wall-set">
-          <legend>Paint</legend>
-          {(Object.keys(PAINTS) as Paint[]).map((p) => (
-            <label key={p} className="wall-pick"><input type="radio" name="paint" checked={p === paint} onChange={() => setPaint(p)} aria-label={p} /><i style={{ background: PAINTS[p] }} /></label>
-          ))}
-        </fieldset>
-        <label className="wall-name">Initials
-          <input type="text" value={initials} onChange={(e) => setInitials(tidy(e.target.value))} placeholder="ABC" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={bad} />
-        </label>
+        <div className="wall-now">
+          <MarkPicture look={{ ...look, initials }} className="wall-big" />
+          <div className="wall-side">
+            <button type="button" className="sign-button teal" onClick={() => change(surprise())}>Surprise me</button>
+            <label className="wall-name">Initials
+              <input type="text" value={look.initials} onChange={(e) => change({ initials: tidy(e.target.value) })} placeholder="None" autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={bad} />
+            </label>
+          </div>
+        </div>
+        <Picks title="Stamp" list={STAMP_NAMES} value={stamp} onPick={(v) => change({ stamp: v })}>{(v) => <MarkPicture look={{ stamp: v, paint, blend: paint, fill: "plain", back: "none", initials: "" }} />}</Picks>
+        <Picks title="First colour" list={PAINT_NAMES} value={paint} onPick={(v) => change({ paint: v })}>{(v) => <i style={{ background: PAINTS[v] }} />}</Picks>
+        <Picks title="Second colour" list={PAINT_NAMES} value={blend} onPick={(v) => change({ blend: v })}>{(v) => <i style={{ background: PAINTS[v] }} />}</Picks>
+        <Picks title="Paint style" list={FILLS} value={fill} onPick={(v) => change({ fill: v })}>{(v) => <MarkPicture look={{ stamp, paint, blend, fill: v, back: "none", initials: "" }} />}</Picks>
+        <Picks title="Behind it" list={BACKS} value={back} onPick={(v) => change({ back: v })}>{(v) => <MarkPicture look={{ stamp, paint, blend, fill, back: v, initials: "" }} />}</Picks>
       </>}
     </Sign>
   );

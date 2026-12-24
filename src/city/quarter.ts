@@ -53,22 +53,22 @@ export function quarter(scene: THREE.Scene, lamps: { value: number }, air: { val
     else k.add(box(s * 0.95, s * 0.8, s * 0.95, 0.12), 0x5b5e70, { at: [x, s * 0.4, z], turn: [0, 0.2, 0] });
   });
   // Two ribs of light over the alley.
-  for (const [z, x0, x1, y] of [[32, -4.4, 7.6, 4.4], [40.4, -11.4, 11.6, 4]]) {
+  for (const [z, x0, x1, y] of [[32, -4.4, 7.6, 4.4], [40.4, -11.4, 11.6, 5.3]]) {
     const n = 12, p = (i: number): [number, number, number] => [x0 + ((x1 - x0) * i) / n, y + Math.sin((i / n) * Math.PI) * 0.9, z];
     k.bar([x1, 0, z], [x1, y, z], 0.12, 0.08, DARK, 6);
     for (let i = 0; i < n; i++) { const [ax, ay] = p(i), [bx, by] = p(i + 1); k.bar([ax, ay, z], [bx, by, z], 0.1, 0.1, DARK, 6); lit.bar([ax, ay - 0.12, z], [bx, by - 0.12, z], 0.045, 0.045, 0xffa860, 4); }
   }
-  // The box, alone under one warm lamp.
+  // The box, alone under one warm lamp on a bent pole.
   const { x, z } = MYSTERY;
   k.add(box(0.75, 0.62, 0.75, 0.05), 0xb98a58, { at: [x, 0.42, z], turn: [0, 0.3, 0] }).box(0.16, 0.02, 0.76, 0xe0c890, { at: [x, 0.74, z], turn: [0, 0.3, 0] }).add(new THREE.CylinderGeometry(0.62, 0.7, 0.07, 16), DARK, { at: [x, 0.04, z] });
   lit.add(new THREE.CylinderGeometry(0.64, 0.64, 0.04, 16, 1, true), 0xffc070, { at: [x, 0.09, z] });
-  k.bar([-11.4, 3.4, z], [x, 3.6, z], 0.05, 0.05, DARK, 6).add(new THREE.ConeGeometry(0.42, 0.34, 12, 1), DARK, { at: [x, 3.45, z] });
+  k.bar([x - 0.8, 0, z - 0.8], [x - 0.8, 3.4, z - 0.8], 0.07, 0.05, DARK, 6).bar([x - 0.8, 3.4, z - 0.8], [x, 3.6, z], 0.05, 0.05, DARK, 6).add(new THREE.ConeGeometry(0.42, 0.34, 12, 1), DARK, { at: [x, 3.45, z] });
   lit.add(new THREE.SphereGeometry(0.17, 8, 6), 0xffcf80, { at: [x, 3.24, z] });
   scene.add(pieces(k, lit, lamps));
 
   // Puddles catching the light.
   const shine = canvasTexture(64, 64, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(0.7, "rgba(255,255,255,.3)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
-  const spots = [[0.5, 28.4, 2.4, 0xff8a50], [3.6, 34, 3, 0xffa550], [-1, 40.4, 3.4, 0xff9a55], [6.6, 39.4, 2.6, 0x62c8d8], [-5.4, 42.6, 2.4, 0xffb866], [4.6, 45, 2.8, 0xffa550], [-9.2, 42.2, 4.6, 0xffb050], [10, 32.6, 3.4, 0xffa550]];
+  const spots = [[0.5, 28.4, 2.4, 0xff8a50], [3.6, 34, 3, 0xffa550], [-1, 40.4, 3.4, 0xff9a55], [6.6, 39.4, 2.6, 0x62c8d8], [-5.4, 42.6, 2.4, 0xffb866], [4.6, 45, 2.8, 0xffa550], [x, z + 0.2, 4.6, 0xffb050], [10, 32.6, 3.4, 0xffa550]];
   const puddles = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(lamps, 0xffffff, { map: shine, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), spots.length), m = new THREE.Matrix4(), c = new THREE.Color();
   spots.forEach(([px, pz, s, color], i) => { puddles.setMatrixAt(i, m.makeScale(s, 1, s * 0.6).setPosition(px, 0.03, pz)); puddles.setColorAt(i, c.set(color)); });
   const wet = { value: 0 }, falling = { value: 0 }, rain = weather(time, air, QUARTER, "rain", 520, 7, falling);

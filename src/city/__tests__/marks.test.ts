@@ -1,22 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { FILMS } from "@/data/letterboxd";
-import { dotsWide } from "../letters";
-import { SPOT } from "../graffiti";
+import { SPOT, piece } from "../graffiti";
 import { spell } from "../marquee";
-import { PAINTS, SPOTS, STAMPS, readMark, rude, tidy } from "../marks";
+import { BACKS, FILLS, PAINTS, SPOTS, STAMPS, readMark, rude, tidy, type Stamp } from "../marks";
 import { jetHeight } from "../tally";
 
 describe("the painted wall", () => {
-  const good = { spot: 4, stamp: "cat", paint: "mint", initials: "AL" };
+  const good = { spot: 4, stamp: "cat", paint: "mint", blend: "violet", fill: "fade", back: "cloud", initials: "AL" } as const;
 
   it("takes a mark as it is and drops anything extra", () => {
     expect(readMark({ ...good, visitor: "someone" })).toEqual(good);
   });
 
+  it("takes a mark with no initials, and one from before there were patterns", () => {
+    expect(readMark({ ...good, initials: "" })).toEqual({ ...good, initials: "" });
+    expect(readMark({ spot: 4, stamp: "cat", paint: "mint", initials: "AL" })).toEqual({ ...good, blend: "mint", fill: "plain", back: "none" });
+  });
+
   it.each([
     ["no mark", null], ["a spot off the wall", { ...good, spot: SPOTS }], ["part of a spot", { ...good, spot: 1.5 }], ["a spot before the first", { ...good, spot: -1 }],
     ["a stamp there isn't", { ...good, stamp: "toString" }], ["a colour there isn't", { ...good, paint: "#fff" }],
-    ["no initials", { ...good, initials: "" }], ["too many initials", { ...good, initials: "ABCD" }], ["small letters", { ...good, initials: "al" }], ["rude initials", { ...good, initials: "KKK" }],
+    ["a second colour there isn't", { ...good, blend: "black" }], ["a pattern there isn't", { ...good, fill: "tartan" }], ["a backdrop there isn't", { ...good, back: 3 }],
+    ["initials that aren't text", { ...good, initials: null }], ["too many initials", { ...good, initials: "ABCD" }], ["small letters", { ...good, initials: "al" }], ["rude initials", { ...good, initials: "KKK" }],
   ])("turns down %s", (_, mark) => expect(readMark(mark)).toBeNull());
 
   it("tidies initials as they're typed", () => {
@@ -24,10 +29,23 @@ describe("the painted wall", () => {
     expect(rude("ANT")).toBe(false);
   });
 
-  it("draws every stamp on the same grid, with room for the widest initials", () => {
+  it("draws every stamp on the same grid", () => {
     for (const rows of Object.values(STAMPS)) expect(rows.map((r) => r.length)).toEqual(Array(11).fill(11));
     expect(Object.values(PAINTS).every((p) => /^#[\da-f]{6}$/.test(p))).toBe(true);
-    expect(dotsWide("MWM")).toBeLessThanOrEqual(SPOT.w);
+  });
+
+  it("keeps the widest initials and every stamp, with their outlines, inside the spot", () => {
+    for (const stamp of Object.keys(STAMPS) as Stamp[]) for (const initials of ["", "MWM"]) {
+      const dots = piece({ ...good, stamp, back: "none", initials }), solid = (x: number, y: number) => dots[(y * SPOT + x) * 4 + 3] > 0;
+      const light = (x: number, y: number) => solid(x, y) && dots[(y * SPOT + x) * 4] + dots[(y * SPOT + x) * 4 + 1] > 80;
+      for (let i = 0; i < SPOT; i++) expect([light(0, i), light(SPOT - 1, i), light(i, 0)]).toEqual([false, false, false]);
+    }
+  });
+
+  it("makes every pattern and backdrop look different, and the same each time", () => {
+    const seen = new Set([...FILLS.map((fill) => ({ ...good, fill })), ...BACKS.map((back) => ({ ...good, back }))].map((m) => piece(m).join()));
+    expect(seen.size).toBe(FILLS.length + BACKS.length - 1);
+    expect(piece(good)).toEqual(piece(good));
   });
 });
 
