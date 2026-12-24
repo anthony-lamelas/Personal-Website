@@ -109,6 +109,8 @@ export const CONTROL = { x: 53, z: -136, r: 2.6 };
 export const MEADOW: Rect = { x0: 102.4, x1: 156, z0: -66, z1: -16 };
 export const POND = { x: 137, z: -47, r: 7.5 };
 export const BANDSTAND = { x: 121, z: -36, r: 3 };
+/** On the open grass, clear of anything that would throw a shadow of its own across it. */
+export const SUNDIAL = { x: 128.4, z: -22.6, r: 3 };
 export const STREET: Rect = { x0: 28, x1: 116, z0: 19.2, z1: 70 };
 export const ROAD = { z0: 41.5, z1: 49 };
 /** City blocks along Jay Street: three tall ones by the lane, two low ones behind. */
@@ -232,7 +234,7 @@ export const RIDES: Record<RideId, { name: string; news: string; spot: Vec; icon
 };
 
 /** Spots where you can stop and open something. */
-export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride" | "lift" | "arcade" | "talk" | "menu" | "bounty" | "pit"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
+export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride" | "lift" | "arcade" | "sundial" | "talk" | "menu" | "bounty" | "pit"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
   /** Hidden things worth finding. Their icon only shows up once you're close. */
   egg?: true;
   /** Not an easter egg, but its icon keeps out of sight in the same way. */
@@ -260,6 +262,7 @@ export const PLACES: Place[] = [
   { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
   { id: "cinema", kind: "cinema", name: "What's on tonight?", spot: { x: 82.2, z: 37.4 }, r: 1.8, icon: { x: 85, y: 3.1, z: 36.4 }, egg: true, shot: { x: CINEMA.x, y: 3.9, z: 35.4, w: 9 } },
   { id: "lift", kind: "lift", name: "Freight lift, level 718", spot: { x: LIFT.x + 2.7, z: LIFT.z }, r: 1.7, icon: { x: LIFT.x + 1.5, y: 6, z: LIFT.z }, shy: true },
+  { id: "sundial", kind: "sundial", name: "The sundial", spot: { x: SUNDIAL.x + 0.9, z: SUNDIAL.z + 0.9 }, r: 1.9, icon: { x: SUNDIAL.x, y: 4.1, z: SUNDIAL.z }, shot: { x: SUNDIAL.x, y: 0.7, z: SUNDIAL.z, w: 9, above: 0.3 } },
   says("ticket", "An officer writing a ticket", TICKET), says("looker", "Someone watching the pond", LOOKER), says("traveller", "Someone with one small bag", TRAVELLER),
   says("believer", "Someone in an old robe", BELIEVER), says("sleeper", "Someone having second thoughts", SLEEPER), says("gardener", "Someone planting a tree", GARDENER),
   ...STOPS.map((s): Place => ({ id: s.id, kind: "train", name: `Train: ${s.name}`, spot: s.spot, r: 4.4, icon: { ...s.spot, y: 7.4 } })),
@@ -325,7 +328,7 @@ export const OBSTACLES: Obstacles = {
     ...CONES.map((c) => ({ ...c, r: 0.16 })),
     ...OUTER_LAMPS.map((l) => ({ ...l, r: 0.28 })), ...PALMS.map((p) => ({ ...p, r: 0.8 })), ...FAR_LAMPS.map((l) => ({ ...l, r: 0.28 })), ...FAR_PALMS.map((p) => ({ ...p, r: 0.8 })),
     ...TREES.map(({ x, z }) => ({ x, z, r: 0.5 })), ...PARASOLS.map((p) => ({ ...p, r: 0.9 })), ...TABLES.map((p) => ({ ...p, r: 0.9 })),
-    ...BERTHS.map(({ x, z, r }) => ({ x, z, r: r + 0.3 })), { ...CONTROL, r: CONTROL.r + 0.4 }, { ...POND, r: POND.r + 0.5 }, { ...BANDSTAND, r: BANDSTAND.r + 0.3 }, BAR, CART,
+    ...BERTHS.map(({ x, z, r }) => ({ x, z, r: r + 0.3 })), { ...CONTROL, r: CONTROL.r + 0.4 }, { ...POND, r: POND.r + 0.5 }, { ...BANDSTAND, r: BANDSTAND.r + 0.3 }, { ...SUNDIAL, r: 0.5 }, BAR, CART,
     // The dome's glass wall, open at the gate facing the camera, and the pond inside.
     ...Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2).filter((a) => !(Math.sin(a) > 0 && Math.abs(Math.cos(a) * DOME.r) < DOME.gate + 0.35))
       .map((a) => ({ x: DOME.x + Math.cos(a) * DOME.r, z: DOME.z + Math.sin(a) * DOME.r, r: 0.4 })),

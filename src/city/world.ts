@@ -1,11 +1,12 @@
 import * as THREE from "three";
-import { ARCH, BRIDGE, BRIDGES, HALT, LIFT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, TORCH_HALL, WAY, type ShipId } from "./layout";
+import { ARCH, BRIDGE, BRIDGES, HALT, LIFT, CONES, COURT, CRATES, DROID, HALL, LAMPS, MARKET, MYSTERY, FAR_LAMPS, OUTER_LAMPS, OUTER_PLANTERS, PAD_R, PLANTERS, POOL, PUMP, SHIP, SIGNAL, STALLS, SUNDIAL, TORCH_HALL, WAY, type ShipId } from "./layout";
 import { AMBER, CORAL, COPPER, CYAN, DARK, LEAF, PALE, STONE, TEAL, TILES, TRIM, box, bridge, floor, joint, lamp, paving, pieces, planter, platform, tree, water } from "./parts";
 import { market } from "./market";
 import { marquee } from "./marquee";
 import { dressedShip } from "./arrivals";
 import { expo } from "./expo";
 import { garden } from "./garden";
+import { sundial } from "./sundial";
 import { graffiti } from "./graffiti";
 import { harbour } from "./harbour";
 import { icons } from "./icons";
@@ -322,7 +323,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   scene.add(floor(new THREE.PlaneGeometry(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1), paving(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1, 87), (HALT.x0 + HALT.x1) / 2, 0.008, (HALT.z0 + HALT.z1 + 1) / 2));
   k.box(3.6, 1.4, HALT.z1 - HALT.z0 + 0.6, DARK, { at: [(HALT.x0 + HALT.x1) / 2, -0.72, (HALT.z0 + HALT.z1) / 2] }).bar([-18.1, -46, -6], [-18.1, -1, -6], 1.6, 0.9, 0x5f4c55, 9);
   const sails = galleon(scene, lamps), dragon = spire(scene, lamps);
-  const tell = clocks(scene, [{ x: 38, y: 4.8, z: 7, out: 0.66, size: 0.95 }]);
+  const hands = clocks(scene, [{ x: 38, y: 4.8, z: 7, out: 0.66, size: 0.95 }]), dial = sundial(scene, lamps);
 
   scene.add(pieces(k, lit, lamps));
 
@@ -337,7 +338,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
     ...LAMPS.map((l) => ({ ...l, s: 6, c: 0xffa550 })), { x: SHIP.x + 5.6, z: SHIP.z + 1.1, s: 5, c: 0xffa550 },
     { x: SHIP.x, z: SHIP.z + 5.6, s: 7, c: 0x5fb8ff }, { x: HALL.x, z: HALL.z + HALL.steps + 0.5, s: 14, c: 0xff9a45 }, { x: PUMP.x, z: PUMP.z + 1, s: 2.4, c: 0x6fe3ee },
     { x: MARKET.x, z: MARKET.z, s: 11, c: 0x55d8e8 }, ...STALLS.map((t) => ({ x: t.spot.x, z: t.spot.z, s: 5, c: 0xffa550 })),
-    ...[...OUTER_LAMPS, ...FAR_LAMPS].map((l) => ({ ...l, s: 6, c: 0xffa550 })), { x: 57.5, z: -76, s: 13, c: 0xffc070 }, { x: 21, z: -130, s: 12, c: 0xffa550 }, { ...MYSTERY, s: 5, c: 0xffb050 }, { x: SIGNAL.x, z: -66.6, s: 6, c: 0x55d8e8 }, { x: TORCH_HALL.x, z: TORCH_HALL.z + 5, s: 6, c: 0xffa550 },
+    ...[...OUTER_LAMPS, ...FAR_LAMPS].map((l) => ({ ...l, s: 6, c: 0xffa550 })), { x: 57.5, z: -76, s: 13, c: 0xffc070 }, { x: 21, z: -130, s: 12, c: 0xffa550 }, { ...MYSTERY, s: 5, c: 0xffb050 }, { x: SUNDIAL.x, z: SUNDIAL.z, s: 9, c: 0xffb050 }, { x: SIGNAL.x, z: -66.6, s: 6, c: 0x55d8e8 }, { x: TORCH_HALL.x, z: TORCH_HALL.z + 5, s: 6, c: 0xffa550 },
   ];
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glow(lamps, 0xffffff, { map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), spots.length);
   spots.forEach((s, i) => {
@@ -360,7 +361,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
     /** The distant part of the city, needed only when the horizon is in view. */
     far: towers.far,
     /** Sets the clocks around town. */
-    tell,
+    tell(hour: number) { hands(hour); dial(hour); },
     /** Holds the ship above the pad while it lands, and some way back from it; 0 is parked. */
     fly(height: number, back = 0) {
       ship.position.set(0, height, back);

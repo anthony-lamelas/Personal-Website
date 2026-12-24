@@ -105,6 +105,12 @@ function around(hour: number) {
   return { a, b, f: (h - a.hour) / (b.hour - a.hour) };
 }
 
+/** Which way the sun is at a time, or the moon at night. */
+export function sunAt(hour: number, to = new THREE.Vector3()) {
+  const { a, b, f } = around(hour);
+  return to.lerpVectors(a.from, b.from, f).normalize();
+}
+
 /** The colour of the sky at a time, for drawing the dial. */
 export function skyColor(hour: number) {
   const { a, b, f } = around(hour), sky = (s: typeof a) => s.tint.skyLow.clone().lerp(s.tint.skyHigh, 0.35);

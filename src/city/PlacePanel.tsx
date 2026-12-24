@@ -171,6 +171,11 @@ const Words = ({ place, shared, onTravel, onRethink, onBack }: { place: Place } 
       </Sign>
     );
     case "box": case "egg": return <Sign title={LINES[place.id].title}><p className="sign-line">{LINES[place.id].line}</p></Sign>;
+    case "sundial": return (
+      <Sign title="The sundial" actions={<a href="https://peteroravec.com/" target="_blank" rel="noopener noreferrer" className="sign-button main">Visit Peter's town</a>}>
+        <p className="sign-line sign-long">This city started with a walk around someone else's. Thank you, Peter Oravec.</p>
+      </Sign>
+    );
     case "menu": return <Menu id={place.id} />;
     case "bounty": return <Jobs />;
     case "pit": return <Pit onBack={onBack} />;
@@ -189,7 +194,7 @@ const PlacePanel = ({ place, found, onClose, ...deals }: { place: Place | null; 
     <Dialog.Root open={!!place} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40" />
-        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" || shown?.kind === "talk" ? "sign-short" : ""} ${shown?.shot ? "sign-egg" : ""}`}
+        <Dialog.Content className={`city-ui sign ${shown?.kind === "box" || shown?.kind === "egg" || shown?.kind === "talk" || shown?.kind === "sundial" ? "sign-short" : ""} ${shown?.shot ? "sign-egg" : ""}`}
           style={shown?.shot?.above ? { "--above": `${shown.shot.above * 100}vh` } as CSSProperties : undefined}>
           <div className="sign-lamps" aria-hidden="true"><i /><i /></div>
           {shown?.egg && <p className="sign-found"><i aria-hidden="true" />Easter egg found: {found} of {EGGS.length}</p>}
