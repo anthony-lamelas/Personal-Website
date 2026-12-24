@@ -7,7 +7,7 @@ import { Kit, canvasTexture, painted, seeded } from "./toon";
 /** The way through the park: from the garden bridge past the bandstand, and round the pond. */
 const PATHS: [number, number][][] = [
   [[102, -30], [112, -29], [121, -28.4], [129, -33], [128, -43], [130, -53], [137, -57.4], [146, -52], [147, -43], [139, -36.4], [129, -33]],
-  [[112, -16], [112, -29], [108, -38], [107, -44]], [[121, -28.4], [121, -33]],
+  [[112, -16], [112, -29], [108, -38], [107, -44]], [[121, -28.4], [121, -33]], [[108, -38], [112.4, -42.6], [117, -44.8], [122.4, -44.6], [128, -43]], [[117, -44.8], [117, -47]],
 ];
 function grass(w: number, d: number) {
   const s = 32, rnd = seeded(171), X = (v: number) => (v - MEADOW.x0) * s, Z = (v: number) => (v - MEADOW.z0) * s;
@@ -82,6 +82,6 @@ export function meadow(scene: THREE.Scene, lamps: { value: number }, time: { val
     });
   };
 }
-export const BLANKETS = [{ x: 114, z: -46 }, { x: 122, z: -57 }, { x: 143, z: -27 }];
+export const BLANKETS = [{ x: 151, z: -37 }, { x: 150.4, z: -56.6 }, { x: 143, z: -27 }];
 /** Where the people holding the kites stand. */
 export const KITES = [{ x: 134, z: -26 }, { x: 142, z: -31.4 }, { x: 117, z: -21.6 }];

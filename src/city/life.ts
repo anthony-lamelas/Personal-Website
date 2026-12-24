@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Outfit } from "./character";
 import { CHATS } from "./crowd";
 import { galactic } from "./folk";
-import { BANDSTAND, BENCHES, FAR_BENCHES, PARASOLS, PIER_TABLES, QUAYS, TABLES } from "./layout";
+import { BANDSTAND, BENCHES, FAR_BENCHES, MONUMENT, PARASOLS, PIER_TABLES, QUAYS, TABLES } from "./layout";
 import { BLANKETS, KITES } from "./meadow";
 import type { Vec } from "./movement";
 import { COPPER, DARK, box, pieces } from "./parts";
@@ -42,6 +42,9 @@ export function life(scene: THREE.Scene, lamps: Lamps, people: People) {
   // Kite flyers, one arm up with the string, and somebody leaning on the rail at the end of the pier.
   for (const { x, z } of KITES) put(x + 0.15, z, -2.4, { coat: false }).arms = [[-0.4, 0.1, 0.8], [-2.3, 0.1, 0.4]];
   put(QUAYS[4].x0 + 0.62, 36.6, -1.57, { hat: 0xe0ac38 }).arms = [[-0.9, 0, 0.6], [-1, 0, 0.5]];
+
+  // Two people looking up at the monument.
+  for (const [a, b, f] of [[-3.8, 4.9, 2.5], [-2.6, 4.2, 2.7]]) put(MONUMENT.x + a, MONUMENT.z + b, f, { hat: undefined }, MONUMENT.h).bow = -0.35;
 
   // The band, with instruments they stand behind.
   const k = new Kit(), lit = new Kit(), { x: bx, z: bz } = BANDSTAND, wood = 0xb5653f, band: { p: Person; play: (t: number) => [Arm, Arm] }[] = [];

@@ -6,6 +6,7 @@ import { marquee } from "./marquee";
 import { dressedShip } from "./arrivals";
 import { expo } from "./expo";
 import { garden } from "./garden";
+import { monument } from "./monument";
 import { sundial } from "./sundial";
 import { graffiti } from "./graffiti";
 import { harbour } from "./harbour";
@@ -323,6 +324,7 @@ export function buildWorld(scene: THREE.Scene, { lamps, air }: CityLights, arriv
   scene.add(floor(new THREE.PlaneGeometry(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1), paving(HALT.x1 - HALT.x0, HALT.z1 - HALT.z0 + 1, 87), (HALT.x0 + HALT.x1) / 2, 0.008, (HALT.z0 + HALT.z1 + 1) / 2));
   k.box(3.6, 1.4, HALT.z1 - HALT.z0 + 0.6, DARK, { at: [(HALT.x0 + HALT.x1) / 2, -0.72, (HALT.z0 + HALT.z1) / 2] }).bar([-18.1, -46, -6], [-18.1, -1, -6], 1.6, 0.9, 0x5f4c55, 9);
   const sails = galleon(scene, lamps), dragon = spire(scene, lamps);
+  monument(scene, lamps);
   const hands = clocks(scene, [{ x: 38, y: 4.8, z: 7, out: 0.66, size: 0.95 }]), dial = sundial(scene, lamps);
 
   scene.add(pieces(k, lit, lamps));

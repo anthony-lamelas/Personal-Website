@@ -109,6 +109,8 @@ export const CONTROL = { x: 53, z: -136, r: 2.6 };
 export const MEADOW: Rect = { x0: 102.4, x1: 156, z0: -66, z1: -16 };
 export const POND = { x: 137, z: -47, r: 7.5 };
 export const BANDSTAND = { x: 121, z: -36, r: 3 };
+/** The column in the park: its middle, the terrace it stands on, and the steps up, which come down towards +z. */
+export const MONUMENT = { x: 117, z: -57.4, w: 13, z0: -63, z1: -51, h: 1.6, stair: 9, foot: -46.4, guns: [{ x: 112.4, z: -56.2 }, { x: 121.6, z: -56.2 }] };
 /** On the open grass, clear of anything that would throw a shadow of its own across it. */
 export const SUNDIAL = { x: 128.4, z: -22.6, r: 3 };
 export const STREET: Rect = { x0: 28, x1: 116, z0: 19.2, z1: 70 };
@@ -160,7 +162,7 @@ export const BEACH_NET = { x: -40, z0: 49, z1: 54 };
 export const FAR_LAMPS: Vec[] = [
   { x: 47.6, z: -73 }, { x: 68.4, z: -78 }, { x: 82.4, z: -64 }, { x: 58, z: -63.6 }, { x: 82.4, z: -86 },
   { x: 33, z: -97.4 }, { x: 13.6, z: -107 }, { x: 35, z: -107 }, { x: 57.6, z: -104 }, { x: -8.4, z: -104 }, { x: 13.6, z: -129 }, { x: 35, z: -129 },
-  { x: 106.6, z: -33.6 }, { x: 116, z: -24 }, { x: 125.4, z: -32.8 }, { x: 128, z: -56 }, { x: 113, z: -58 }, { x: 146, z: -36 },
+  { x: 106.6, z: -33.6 }, { x: 116, z: -24 }, { x: 125.4, z: -32.8 }, { x: 128, z: -56 }, { x: 110, z: -46.6 }, { x: 146, z: -36 },
   ...[31, 44, 52.4, 66, 85, 99, 108].map((x) => ({ x, z: 40.4 })), ...[44, 60, 86, 102].map((x) => ({ x, z: 50.2 })), ...[54, 74.8, 100].map((x) => ({ x, z: 67.4 })),
   ...[14, 32, 48, 64].map((z) => ({ x: -26, z })), ...[9.4, 23, 46, 61].map((z) => ({ x: -34.2, z })), { x: -62, z: 4.6 },
   ...[-52, -64, -76, -85.4].map((x) => ({ x, z: 36.3 })), { x: -87, z: 42.2 }, { x: -103.2, z: 42.2 },
@@ -172,8 +174,8 @@ export const FAR_PLANTERS = [
   { x: -28, z: 23, s: 2 }, { x: -28, z: 40, s: 2 },
 ];
 export const TREES = [
-  { x: 107, z: -62, s: 4.4 }, { x: 113, z: -63, s: 5 }, { x: 120, z: -61.5, s: 4.6 }, { x: 128, z: -63, s: 5.2 }, { x: 136, z: -62.4, s: 4.6 }, { x: 144, z: -63, s: 5 }, { x: 151, z: -61, s: 4.8 },
-  { x: 109, z: -53, s: 4 }, { x: 118, z: -52, s: 4.4 }, { x: 152, z: -52, s: 4.6 }, { x: 149, z: -43, s: 4 }, { x: 108.6, z: -40, s: 3.8 }, { x: 153, z: -31, s: 3.8 }, { x: 126, z: -42, s: 3.6 }, { x: 106.4, z: -22, s: 3.4 }, { x: 122, z: -20, s: 3 }, { x: 137, z: -19.6, s: 3 }, { x: 150, z: -20, s: 3 },
+  { x: 107, z: -62.6, s: 4.4 }, { x: 131.6, z: -60.4, s: 4.2 }, { x: 125.7, z: -54, s: 3.8 }, { x: 127.4, z: -63, s: 5 }, { x: 136, z: -62.4, s: 4.6 }, { x: 144, z: -63, s: 5 }, { x: 151, z: -61, s: 4.8 },
+  { x: 150, z: -26.4, s: 3.6 }, { x: 152, z: -52, s: 4.6 }, { x: 149, z: -43, s: 4 }, { x: 108.6, z: -40, s: 3.8 }, { x: 153, z: -31, s: 3.8 }, { x: 126, z: -42, s: 3.6 }, { x: 106.4, z: -22, s: 3.4 }, { x: 122, z: -20, s: 3 }, { x: 137, z: -19.6, s: 3 }, { x: 150, z: -20, s: 3 },
 ];
 /** `tall` ones are the skinny kind that line a beach road. */
 export const FAR_PALMS: (Vec & { tall?: number })[] = [...[4.6, 13.6, 18.2, 25.4, 39.8, 50.4, 56, 66].map((z, i) => ({ x: -34.2, z, tall: 7.2 + (i % 3) * 0.9 })), { x: -50, z: 0.4 }, { x: -60, z: 0.4 }];
@@ -219,7 +221,7 @@ export const DISTRICTS: { id: string; name: string; about: string; spot: Vec }[]
   { id: "station", name: "Grand Central Station", about: "Ride the loop", spot: { x: 38, z: 3 } },
   { id: "street", name: "Jay Street", about: "Shops, a pub and speeders", spot: { x: 76, z: 39 } },
   { id: "harbour", name: "Del Perro Pier", about: "Rides, a rooftop beach and a pool", spot: { x: -37, z: 32 } },
-  { id: "meadow", name: "Meadow", about: "Pond, kites and live music", spot: { x: 121, z: -29.6 } },
+  { id: "meadow", name: "Fort Greene Park", about: "A monument, a pond and live music", spot: { x: 121, z: -29.6 } },
   { id: "skyport", name: "Skyport", about: "Ships coming and going", spot: { x: 24, z: -106 } },
   { id: "dock", name: "Sky dock", about: "A yacht that sails on air", spot: { x: 64, z: -4.4 } },
   { id: "quarter", name: "Old quarter", about: "Neon signs and a wall to paint", spot: { x: 2, z: 34 } },
@@ -234,7 +236,7 @@ export const RIDES: Record<RideId, { name: string; news: string; spot: Vec; icon
 };
 
 /** Spots where you can stop and open something. */
-export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride" | "lift" | "arcade" | "sundial" | "talk" | "menu" | "bounty" | "pit"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
+export type Place = { id: string; kind: "board" | "experience" | "about" | "education" | "contact" | "visitors" | "wall" | "cinema" | "belen" | "box" | "egg" | "train" | "ride" | "lift" | "arcade" | "sundial" | "monument" | "talk" | "menu" | "bounty" | "pit"; name?: string; spot: Vec; r: number; icon: Vec & { y: number };
   /** Hidden things worth finding. Their icon only shows up once you're close. */
   egg?: true;
   /** Not an easter egg, but its icon keeps out of sight in the same way. */
@@ -244,7 +246,7 @@ export type Place = { id: string; kind: "board" | "experience" | "about" | "educ
   /** How far the overhead camera lifts here, and how far back it pulls (21 if not given), to fit something tall into view. */
   rise?: number; wide?: number;
   /** What the camera glides over to when the sign opens, and how many metres across it is. */
-  shot?: Vec & { y: number; w: number; /** The part of a tall screen left clear above the sign. */ above?: number } };
+  shot?: Vec & { y: number; w: number; /** The part of a tall screen left clear above the sign. */ above?: number; /** How far the camera may pull back to fit it in. */ far?: number } };
 export const PLACES: Place[] = [
   { id: "board", kind: "board", name: "Projects", spot: { x: 57.5, z: -76 }, r: 3.4, icon: { x: 57.5, y: 12.4, z: -78.4 }, rise: 4.6 },
   { id: "experience", kind: "experience", spot: { x: 0, z: -38.4 }, r: 2.6, icon: { x: 0, y: 3.6, z: -41.4 } },
@@ -262,6 +264,7 @@ export const PLACES: Place[] = [
   { id: "dragon", kind: "egg", name: "Look up at the tower", spot: { x: 27.4, z: -6.6 }, r: 2, icon: { x: 27.8, y: 3.6, z: -6.2 }, egg: true, rise: 8, wide: 27, shot: { x: SPIRE.x, y: 4.6, z: SPIRE.z, w: 18 } },
   { id: "cinema", kind: "cinema", name: "What's on tonight?", spot: { x: 82.2, z: 37.4 }, r: 1.8, icon: { x: 85, y: 3.1, z: 36.4 }, egg: true, shot: { x: CINEMA.x, y: 3.9, z: 35.4, w: 9 } },
   { id: "lift", kind: "lift", name: "Freight lift, level 718", spot: { x: LIFT.x + 2.7, z: LIFT.z }, r: 1.7, icon: { x: LIFT.x + 1.5, y: 6, z: LIFT.z }, shy: true },
+  { id: "monument", kind: "monument", name: "The monument", spot: { x: MONUMENT.x, z: MONUMENT.z + 3.4 }, r: 2.4, icon: { x: MONUMENT.x, y: 5.4, z: MONUMENT.z + 2.4 }, rise: 7, wide: 27, shot: { x: MONUMENT.x, y: 9.3, z: MONUMENT.z, w: 21, above: 0.38, far: 54 } },
   { id: "sundial", kind: "sundial", name: "The sundial", spot: { x: SUNDIAL.x + 0.9, z: SUNDIAL.z + 0.9 }, r: 1.9, icon: { x: SUNDIAL.x, y: 4.1, z: SUNDIAL.z }, shot: { x: SUNDIAL.x, y: 0.7, z: SUNDIAL.z, w: 9, above: 0.3 } },
   says("ticket", "An officer writing a ticket", TICKET), says("looker", "Someone watching the pond", LOOKER), says("traveller", "Someone with one small bag", TRAVELLER),
   says("believer", "Someone in an old robe", BELIEVER), says("sleeper", "Someone having second thoughts", SLEEPER), says("gardener", "Someone planting a tree", GARDENER),
@@ -286,11 +289,19 @@ export function placeNear(p: Vec, places = PLACES): Place | null {
   return best;
 }
 
-/** Height of the ground, which is flat apart from the footbridge, the train platforms and the pool. */
+/** Height of the monument's terrace and its steps, or 0 on the grass. */
+export function onTerrace({ x, z }: Vec) {
+  const m = MONUMENT, off = Math.abs(x - m.x);
+  if (off <= m.w / 2 && z >= m.z0 && z <= m.z1) return m.h;
+  return off <= m.stair / 2 && z > m.z1 && z < m.foot ? (m.h * (m.foot - z)) / (m.foot - m.z1) : 0;
+}
+/** Height of anything with steps up to it: the train platforms and the monument. */
+export const upSteps = (p: Vec) => stepHeight(p) || onTerrace(p);
+/** Height of the ground, which is flat apart from the footbridge, the pool and whatever has steps up to it. */
 export function heightAt({ x, z }: Vec) {
   if (x < LIDO.x1 && x > LIDO.x0 && z > LIDO.z0 && z < LIDO.z1) return -Math.min(LIDO.depth, (LIDO.x1 - x) * LIDO.slope);
   const d = x - POOL.x;
-  return Math.abs(z - POOL.z) < ARCH.half && Math.abs(d) < ARCH.len ? ARCH.rise * (1 - (d / ARCH.len) ** 2) : stepHeight({ x, z });
+  return Math.abs(z - POOL.z) < ARCH.half && Math.abs(d) < ARCH.len ? ARCH.rise * (1 - (d / ARCH.len) ** 2) : upSteps({ x, z });
 }
 
 /** Bridges overlap the platforms at both ends so you never catch on a seam. */
@@ -315,6 +326,12 @@ export const WALKABLE: Walkable = {
     }), { ...inset(PIER), x0: PIER.x0 - 1.6 },
   ],
 };
+/** The walls round the monument's terrace and down the sides of its steps, and what stands on it. */
+const monumentWalls = (({ x, z, w, z0, z1, stair, foot }): Rect[] => [
+  { x0: x - w / 2 - 0.2, x1: x - w / 2 + 0.45, z0: z0 - 0.2, z1: z1 + 0.2 }, { x0: x + w / 2 - 0.45, x1: x + w / 2 + 0.2, z0: z0 - 0.2, z1: z1 + 0.2 }, { x0: x - w / 2, x1: x + w / 2, z0: z0 - 0.2, z1: z0 + 0.45 },
+  { x0: x - w / 2, x1: x - stair / 2, z0: z1 - 0.45, z1: z1 + 0.2 }, { x0: x + stair / 2, x1: x + w / 2, z0: z1 - 0.45, z1: z1 + 0.2 },
+  { x0: x - stair / 2 - 0.65, x1: x - stair / 2, z0: z1, z1: foot + 0.5 }, { x0: x + stair / 2, x1: x + stair / 2 + 0.65, z0: z1, z1: foot + 0.5 }, square(x, z, 3.5),
+])(MONUMENT);
 export const OBSTACLES: Obstacles = {
   circles: [
     ...LAMPS.map((l) => ({ ...l, r: 0.28 })),
@@ -328,7 +345,7 @@ export const OBSTACLES: Obstacles = {
     ...CONES.map((c) => ({ ...c, r: 0.16 })),
     ...OUTER_LAMPS.map((l) => ({ ...l, r: 0.28 })), ...PALMS.map((p) => ({ ...p, r: 0.8 })), ...FAR_LAMPS.map((l) => ({ ...l, r: 0.28 })), ...FAR_PALMS.map((p) => ({ ...p, r: 0.8 })),
     ...TREES.map(({ x, z }) => ({ x, z, r: 0.5 })), ...PARASOLS.map((p) => ({ ...p, r: 0.9 })), ...TABLES.map((p) => ({ ...p, r: 0.9 })),
-    ...BERTHS.map(({ x, z, r }) => ({ x, z, r: r + 0.3 })), { ...CONTROL, r: CONTROL.r + 0.4 }, { ...POND, r: POND.r + 0.5 }, { ...BANDSTAND, r: BANDSTAND.r + 0.3 }, { ...SUNDIAL, r: 0.5 }, BAR, CART,
+    ...BERTHS.map(({ x, z, r }) => ({ x, z, r: r + 0.3 })), { ...CONTROL, r: CONTROL.r + 0.4 }, { ...POND, r: POND.r + 0.5 }, { ...BANDSTAND, r: BANDSTAND.r + 0.3 }, { ...SUNDIAL, r: 0.5 }, ...MONUMENT.guns.map((g) => ({ ...g, r: 0.75 })), BAR, CART,
     // The dome's glass wall, open at the gate facing the camera, and the pond inside.
     ...Array.from({ length: 96 }, (_, i) => (i / 96) * Math.PI * 2).filter((a) => !(Math.sin(a) > 0 && Math.abs(Math.cos(a) * DOME.r) < DOME.gate + 0.35))
       .map((a) => ({ x: DOME.x + Math.cos(a) * DOME.r, z: DOME.z + Math.sin(a) * DOME.r, r: 0.4 })),
@@ -342,7 +359,7 @@ export const OBSTACLES: Obstacles = {
     ...[-1, 1].map((s) => ({ x0: POOL.x - 4.6, x1: POOL.x + 4.6, z0: POOL.z + s * (ARCH.half + 0.06) - 0.1, z1: POOL.z + s * (ARCH.half + 0.06) + 0.1 })),
     ...STALLS.map(({ x, z, side }) => side === "x" ? { x0: x - 1.25, x1: x + 1.25, z0: z - 1.9, z1: z + 1.9 } : { x0: x - 1.9, x1: x + 1.9, z0: z - 1.25, z1: z + 1.25 }),
     ...CARTS.map(([x, z]) => ({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.5, z1: z + 0.5 })), ...PLINTHS.map(({ x, z }) => square(x, z, 1.4)),
-    ...STOPS.flatMap((s) => s.rails), EXPO, TERMINAL, ...BLOCKS.map((b) => ({ ...b, z1: b.z1 + 0.4 })), { x0: DINER.x - 5.2, x1: DINER.x + 5.2, z0: DINER.z - 2.5, z1: DINER.z + 2.5 },
+    ...monumentWalls, ...STOPS.flatMap((s) => s.rails), EXPO, TERMINAL, ...BLOCKS.map((b) => ({ ...b, z1: b.z1 + 0.4 })), { x0: DINER.x - 5.2, x1: DINER.x + 5.2, z0: DINER.z - 2.5, z1: DINER.z + 2.5 },
     ...FAR_PLANTERS.map(({ x, z, s }) => square(x, z, s)), ...HUTS.map(({ x, z, s }) => square(x, z, s)), ...PIER_SHOPS, square(DROP_TOWER.x, DROP_TOWER.z, DROP_TOWER.s), BOARDING, { ...RESTAURANT, z0: QUAYS[4].z0 }, ...LIFEGUARDS.map(({ x, z }) => square(x, z, 2.5)), { x0: BEACH_NET.x - 0.08, x1: BEACH_NET.x + 0.08, z0: BEACH_NET.z0, z1: BEACH_NET.z1 },
     ...MARKET_PLANTERS.map(({ x, z, s }) => square(x, z, s)),
     ...CRATES.map(({ x, z, s }) => square(x, z, s)),

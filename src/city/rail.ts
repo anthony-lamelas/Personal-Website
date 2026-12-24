@@ -70,7 +70,7 @@ const stop = (id: string, name: string, about: string, leg: 0 | 2 | 4 | 6, at: n
 export const STOPS = [
   stop("t-central", "Grand Central Station", "Market, sky dock and pad", 0, 33, -1, 1),
   stop("t-street", "Jay Street", "Shops, cinema and cafés", 0, 89, 1, -1),
-  stop("t-meadow", "Meadow", "Pond, bandstand and the glass garden", 2, -55, 1, 1),
+  stop("t-meadow", "Fort Greene Park", "Monument, pond and the glass garden", 2, -55, 1, 1),
   stop("t-projects", "Project hall", "Every project on one board", 4, 67, 1, 1),
   stop("t-skyport", "Skyport", "Ships coming and going", 4, 15, -1, 1),
   stop("t-park", "Sports park", "Stadium, courts and Borough Hall", 6, -51, -1, 1),

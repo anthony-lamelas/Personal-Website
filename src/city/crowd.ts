@@ -59,7 +59,7 @@ export const WALKERS: { outfit: Outfit; route: Vec[]; pace: number; height: numb
   { outfit: coat(0x5b5872, 0x2a1d1a, 0xd99a6c, { pack: 0xe0703c }), route: [{ x: -55, z: 1 }, { x: -55, z: -21 }], pace: 1.3, height: 1 },
   { outfit: coat(0xd9cdb8, 0x6b3b22, 0xe0ab80, { scarf: 0x3f7f96 }), route: [{ x: -24, z: 7.6 }, { x: -9.5, z: 7.6 }], pace: 1.3, height: 0.98 },
   { outfit: { top: 0xe0ac38, legs: 0xd99a6c, shoes: 0xd99a6c, hair: 0x2a1d1a, skin: 0xd99a6c }, route: [{ x: -45.1, z: 40 }, { x: -45.1, z: 69 }], pace: 2.7, height: 1.02 },
-  // Meadow.
+  // Fort Greene Park.
   { outfit: { top: 0xe06a45, legs: 0x3a4a55, shoes: 0xf4efe6, hair: 0x17120f, skin: 0x7a4a30 }, route: [{ x: 104, z: -30 }, { x: 112, z: -29 }, { x: 121, z: -28.4 }, { x: 129, z: -33 }, { x: 128.7, z: -43 }, { x: 129, z: -33 }, { x: 121, z: -28.4 }, { x: 112, z: -29 }], pace: 2.6, height: 1.03 },
   { outfit: coat(0x3f9a8a, 0x5b3522, 0xe0ab80, { bun: true }), route: [{ x: 146.4, z: -53 }, { x: 146.8, z: -42 }], pace: 1, height: 0.96 },
   { outfit: coat(0x8a5d74, 0x241a18, 0xc98d63, { hat: 0xc98a3c }), route: [{ x: 90, z: -29.4 }, { x: 101, z: -30 }], pace: 1.15, height: 1 },
@@ -76,5 +76,5 @@ export const STANDING: { outfit: Outfit; at: Vec; face: number }[] = [
 /** Small groups talking, away from the main paths: where, and how many. */
 export const CHATS: [number, number, number][] = [
   [10.4, -40.6, 2], [44.5, -33.2, 3], [32, 2, 2], [45, -1, 2], [72.4, -31.4, 3], [53, -68.6, 3], [67.6, -72, 2], [30, -103, 3], [48, -104.6, 2], [22, -130, 2],
-  [55.4, 37.4, 2], [81.6, 37.6, 3], [102, 37.6, 2], [70.6, 64.6, 3], [92, 65, 3], [43.4, 63.4, 2], [-29.4, 20, 2], [-36.8, 40.4, 3], [-78.6, 25.4, 2], [-96, 36, 3], [-46.6, 56, 2], [109.4, -26, 3], [134, -30.4, 2], [118.6, -46.6, 2], [6, 36.4, 2], [1.4, 45.6, 2], [-38, -43.8, 3], [-34, -47.6, 2],
+  [55.4, 37.4, 2], [81.6, 37.6, 3], [102, 37.6, 2], [70.6, 64.6, 3], [92, 65, 3], [43.4, 63.4, 2], [-29.4, 20, 2], [-36.8, 40.4, 3], [-78.6, 25.4, 2], [-96, 36, 3], [-46.6, 56, 2], [109.4, -26, 3], [134, -30.4, 2], [122.6, -40.6, 2], [6, 36.4, 2], [1.4, 45.6, 2], [-38, -43.8, 3], [-34, -47.6, 2],
 ];
