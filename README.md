@@ -47,6 +47,7 @@ npm run deploy                # Put the address it prints in LIVE, in src/lib/ba
 
 After that, `npm run deploy` is enough.
 
+- A visitor is counted once they tap, scroll or press a key. Loading a page isn't enough, as that's all most robots do.
 - To keep a browser out of the count, open the site in it once with `?uncounted` on the end, before anything else.
 - To take a mark off the wall, count spots from 0 at the top left, along each row of 10: `npx wrangler d1 execute city --remote --command "DELETE FROM marks WHERE spot = 12"`.
 
