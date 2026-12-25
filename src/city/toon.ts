@@ -71,9 +71,48 @@ export function fixed(g: THREE.BufferGeometry) {
   if (!g.attributes.position) return g;
   g.computeBoundingSphere(); g.computeBoundingBox();
   for (const a of Object.values(g.attributes) as THREE.BufferAttribute[]) a.onUpload(() => { a.array = NONE; });
+  const index = g.index;
+  index?.onUpload(() => { index.array = NO_ORDER; });
   return g;
 }
-const NONE = new Float32Array(0);
+const NONE = new Float32Array(0), NO_ORDER = new Uint16Array(0);
+
+/**
+ * Lets triangles share a corner wherever they agree on everything about it. Shapes are put together a triangle at
+ * a time, three corners each, and the graphics card works out every corner it's handed: that is most of what the
+ * city costs to draw, and a ball or a pillar has four to six times as many as it needs. Nothing looks any different.
+ */
+export function weld<T extends THREE.BufferGeometry>(g: T): T {
+  const names = Object.keys(g.attributes), from = names.map((n) => g.attributes[n] as THREE.BufferAttribute), n = from[0]?.count ?? 0;
+  if (g.index || n < 6 || from.some((a) => !a.isBufferAttribute || !(a.array instanceof Float32Array) || a.count !== n)) return g;
+  // Compared as whole numbers, so two corners match only when they're the same to the last bit.
+  const sizes = from.map((a) => a.itemSize), bits = from.map((a) => new Uint32Array(a.array.buffer, a.array.byteOffset, n * a.itemSize));
+  let room = 64;
+  while (room < n * 2) room *= 2;
+  const seen = new Int32Array(room).fill(-1), first = new Uint32Array(n), index = new Uint32Array(n);
+  let kept = 0;
+  for (let i = 0; i < n; i++) {
+    let h = 0x811c9dc5;
+    for (let a = 0; a < bits.length; a++) { const b = bits[a], s = sizes[a]; for (let j = i * s, end = j + s; j < end; j++) h = Math.imul(h ^ b[j], 0x01000193); }
+    let at = (h ^ (h >>> 15)) & (room - 1);
+    for (;;) {
+      const k = seen[at];
+      if (k < 0) { seen[at] = kept; first[kept] = i; index[i] = kept++; break; }
+      let same = true;
+      for (let a = 0; same && a < bits.length; a++) { const b = bits[a], s = sizes[a], p = first[k] * s, q = i * s; for (let j = 0; j < s; j++) if (b[p + j] !== b[q + j]) { same = false; break; } }
+      if (same) { index[i] = k; break; }
+      at = (at + 1) & (room - 1);
+    }
+  }
+  if (kept > n * 0.9) return g;
+  names.forEach((name, a) => {
+    const s = sizes[a], all = from[a].array, few = new Float32Array(kept * s);
+    for (let k = 0; k < kept; k++) for (let j = 0; j < s; j++) few[k * s + j] = all[first[k] * s + j];
+    g.setAttribute(name, new THREE.BufferAttribute(few, s, from[a].normalized));
+  });
+  g.setIndex(new THREE.BufferAttribute(kept > 65535 ? index : new Uint16Array(index), 1));
+  return g;
+}
 
 /** Repeatable random numbers, so the city looks the same on every visit. */
 export function seeded(seed: number) {
@@ -130,12 +169,13 @@ export class Kit {
     return this;
   }
 
-  geometry() {
+  /** Everything as one shape. `loose` leaves every triangle with corners of its own, for joining to shapes made that way. */
+  geometry(loose = false) {
     if (!this.parts.length) return new THREE.BufferGeometry();
     const g = mergeGeometries(this.parts);
     this.parts.forEach((p) => p.dispose());
     this.parts = [];
-    return g;
+    return loose ? g : weld(g);
   }
 
   /**
@@ -154,7 +194,7 @@ export class Kit {
     const lists = [...by.values()].filter((list) => list.reduce((n, p) => n + p.attributes.position.count, 0) >= SLIGHT || !rest.push(...list));
     if (rest.length) lists.push(rest);
     this.parts = [];
-    return lists.map((list) => { const g = mergeGeometries(list); list.forEach((p) => p.dispose()); return g; });
+    return lists.map((list) => { const g = mergeGeometries(list); list.forEach((p) => p.dispose()); return weld(g); });
   }
 
   mesh(material: THREE.Material = painted({ vertexColors: true })) {

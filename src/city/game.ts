@@ -973,7 +973,6 @@ export class CityGame {
   }
 
   private pace = new Pace();
-  private ticks = 0;
   private lost = false;
 
   private frame = (now: number) => {
@@ -1006,7 +1005,7 @@ export class CityGame {
     if (!down) { this.play(this.time, dt, this.look); this.live(this.time, dt, this.pos, this.look); }
     const draw = LEVELS[this.pace.level];
     const reach = draw.crowd[this.view.low ? 1 : 0];
-    (down ?? this).people.update(dt, this.look, reach, this.view.low ? 30 : reach, this.view.forward);
+    (down ?? this).people.update(dt, this.look, reach, this.view.low ? 30 : reach, this.view.forward, this.view.sees);
 
     // The camera trails slightly and looks a little ahead of where you're going.
     const k = ease(7, dt);
@@ -1027,8 +1026,8 @@ export class CityGame {
     // The lower view sees much further ahead than behind, so its shadows sit further forward.
     const { lights } = down ?? this;
     lights.follow(this.view.low ? this.ahead.set(this.eye.x + this.view.right.z * 20, this.eye.y, this.eye.z - this.view.right.x * 20) : this.eye);
-    this.renderer.shadowMap.needsUpdate = !!draw.shadows && this.ticks++ % draw.shadows === 0;
-    lights.sun.castShadow = !!draw.shadows;
+    lights.detail(draw.shadows);
+    this.renderer.shadowMap.needsUpdate = !!draw.shadows;
     this.renderer.info.autoReset = false;
     this.renderer.info.reset();
     this.world.far.visible = this.view.horizon;
