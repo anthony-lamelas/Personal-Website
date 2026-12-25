@@ -61,12 +61,12 @@ function readId({ id }: Record<string, unknown>) {
   return id;
 }
 
-/** Counts a browser the first time it's seen, and tells it which visitor it is. */
+/** Tells a browser which visitor it is, and counts it the first time somebody does something in it. One that only loads a page isn't counted, as most of those are robots that don't say so. */
 async function visit(env: Env, req: Request, body: Record<string, unknown>) {
   const id = readId(body);
   const find = () => env.DB.prepare("SELECT n FROM visitors WHERE id = ?").bind(id).first<number>("n");
   let number = await find(), fresh = false;
-  if (number === null && !ROBOT.test(req.headers.get("user-agent") ?? "bot")) {
+  if (number === null && body.acted === true && !ROBOT.test(req.headers.get("user-agent") ?? "bot")) {
     const net = await network(env, req, "visit");
     if (await net.take()) {
       // Written so that a browser already counted doesn't use up a number.

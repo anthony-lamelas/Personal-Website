@@ -51,10 +51,29 @@ function uncounted() {
 }
 
 let asked: Promise<Visitors | null> | undefined;
-/** Counts this visit once, however often it's called. Null if the backend can't be reached. */
+/** How many there have been, and which one this is if it has been counted before. Doesn't count anyone. Null if the backend can't be reached. */
 export const visitors = () => (asked ??= (async () => {
   const id = browserId();
   return uncounted() || !remembers ? call<Visitors>("/visits") : call<Visitors>("/visits", { id });
+})().catch(() => null));
+
+/** A tap or click, a key, or scrolling. Pages scroll by themselves too, so that goes by the wheel; a finger that scrolls has already touched down. "click" is for screen readers, which can press things without the rest. */
+const ACTS = ["pointerdown", "keydown", "wheel", "click"];
+const firstAct = () => new Promise<void>((done) => {
+  const heard = new AbortController();
+  for (const act of ACTS) addEventListener(act, () => { heard.abort(); done(); }, { capture: true, passive: true, signal: heard.signal });
+});
+
+let counting: Promise<Visitors | null> | undefined;
+/** Counts this visitor once they do something, however often it's called. Most robots load a page and leave, so they never are. Null if there's nothing new to say, as when they were counted before. */
+export const countVisitor = () => (counting ??= (async () => {
+  const id = browserId();
+  if (!BACKEND || uncounted() || !remembers) return null;
+  // Listened for from the start, in case it comes before the backend has answered.
+  const acted = firstAct();
+  if ((await visitors())?.number) return null;
+  await acted;
+  return call<Visitors>("/visits", { id, acted: true });
 })().catch(() => null));
 
 /** Every mark on the painted wall, the spot this visitor's own is in, if they've painted, and the spots a new mark may go over once the wall is full. Null from a backend that doesn't say, which means any. */

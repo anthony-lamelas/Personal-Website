@@ -10,7 +10,7 @@ import TopBar from "@/city/TopBar";
 import { HAZE, SITE, skyNow } from "@/components/start/visit";
 import { projects } from "@/data/projects";
 import type { Mark } from "@/city/marks";
-import { loadWall, visitors as countMe, type Visitors, type Wall } from "@/lib/backend";
+import { countVisitor, loadWall, visitors as askVisitors, type Visitors, type Wall } from "@/lib/backend";
 
 const ArcadePanel = lazy(() => import("@/arcade/ArcadePanel"));
 
@@ -64,7 +64,9 @@ const City = () => {
   useEffect(() => {
     let live = true;
     const none = () => { /* The signs say so. */ };
-    countMe().then((v) => live && setVisitors(v));
+    askVisitors().then((v) => live && setVisitors(v));
+    // Says so again if they're counted while they're here.
+    countVisitor().then((v) => live && v && setVisitors(v));
     loadWall().then((w) => live && setWall(w), none);
     return () => { live = false; };
   }, []);

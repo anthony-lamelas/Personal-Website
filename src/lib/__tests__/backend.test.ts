@@ -11,8 +11,57 @@ const open = async (backend = "http://backend.test") => {
 describe("counting visitors", () => {
   const fetch = vi.fn();
   beforeEach(() => { localStorage.clear(); fetch.mockReset().mockResolvedValue(reply({ count: 3, number: 3, fresh: true })); vi.stubGlobal("fetch", fetch); });
-  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); history.replaceState(null, "", "/"); });
-  const sent = () => fetch.mock.calls.map(([, init]) => init.body && JSON.parse(init.body).id);
+  // The act lets go of any page still waiting for one, so it can't answer the next test's.
+  afterEach(async () => { await act("click"); vi.unstubAllEnvs(); vi.unstubAllGlobals(); history.replaceState(null, "", "/"); });
+  const bodies = () => fetch.mock.calls.map(([, init]) => init.body && JSON.parse(init.body));
+  const sent = () => bodies().map((body) => body?.id);
+  /** Something a person does, and whatever comes of it. */
+  const act = async (type: string) => { window.dispatchEvent(new Event(type)); await settle(); };
+  const settle = () => new Promise((done) => setTimeout(done));
+  const stranger = () => fetch.mockResolvedValue(reply({ count: 3, number: null, fresh: false }));
+
+  it.each(["pointerdown", "keydown", "wheel", "click"])("counts somebody new once they do something (%s)", async (type) => {
+    stranger();
+    const site = await open(), counted = site.countVisitor();
+    await settle();
+    expect(bodies()).toEqual([{ id: expect.any(String) }]);
+    fetch.mockResolvedValue(reply({ count: 4, number: 4, fresh: true }));
+    await act(type);
+    expect(bodies()[1]).toEqual({ id: sent()[0], acted: true });
+    expect(await counted).toEqual({ count: 4, number: 4, fresh: true });
+    await act(type);
+    await site.countVisitor();
+    expect(sent()).toHaveLength(2);
+  });
+
+  it("doesn't count a page that only loads, even if it scrolls by itself", async () => {
+    stranger();
+    (await open()).countVisitor();
+    await settle();
+    await act("scroll");
+    await act("mousemove");
+    expect(bodies()).toEqual([{ id: expect.any(String) }]);
+  });
+
+  it("counts somebody who did something before the backend answered", async () => {
+    let answer!: (r: Response) => void;
+    fetch.mockReturnValueOnce(new Promise((done) => { answer = done; }));
+    const counted = (await open()).countVisitor();
+    await act("keydown");
+    expect(sent()).toHaveLength(1);
+    answer(reply({ count: 3, number: null, fresh: false }));
+    expect(await counted).toEqual({ count: 3, number: 3, fresh: true });
+    expect(bodies()[1]).toMatchObject({ acted: true });
+  });
+
+  it("knows somebody who was counted before without them doing anything", async () => {
+    fetch.mockResolvedValue(reply({ count: 9, number: 3, fresh: false }));
+    const site = await open();
+    expect(await site.countVisitor()).toBeNull();
+    expect((await site.visitors())?.number).toBe(3);
+    await act("pointerdown");
+    expect(bodies()).toEqual([{ id: expect.any(String) }]);
+  });
 
   it("asks once per page, and is the same visitor next time", async () => {
     const first = await open();
@@ -23,15 +72,21 @@ describe("counting visitors", () => {
   });
 
   it("never counts a browser that has opened the site with ?uncounted", async () => {
-    history.replaceState(null, "", "/?uncounted");
-    await (await open()).visitors();
-    history.replaceState(null, "", "/");
-    await (await open()).visitors();
+    for (const address of ["/?uncounted", "/"]) {
+      history.replaceState(null, "", address);
+      const site = await open();
+      await site.visitors();
+      const counted = site.countVisitor();
+      await act("pointerdown");
+      expect(await counted).toBeNull();
+    }
     expect(sent()).toEqual([undefined, undefined]);
   });
 
   it("carries on without a backend", async () => {
-    expect(await (await open("")).visitors()).toBeNull();
+    const site = await open("");
+    expect(await site.visitors()).toBeNull();
+    expect(await site.countVisitor()).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
     fetch.mockRejectedValue(new TypeError("offline"));
     expect(await (await open()).visitors()).toBeNull();
