@@ -1,12 +1,22 @@
-/** How much to draw. Each step down is one that's hard to notice but saves real work. */
+/**
+ * How much to draw. Each step down is one that's hard to notice but saves real work. `shadows` is how finely they're
+ * drawn, as the width of their picture, or 0 for none: a smaller one makes every frame cheaper, where drawing them
+ * less often would leave every other frame as slow as before.
+ */
 export const LEVELS = [
-  { shadows: 1, crowd: [44, 115] },
-  { shadows: 2, crowd: [40, 70] },
-  { shadows: 3, crowd: [34, 48] },
+  { shadows: 2048, crowd: [44, 115] },
+  { shadows: 1536, crowd: [40, 70] },
+  { shadows: 1024, crowd: [34, 48] },
   { shadows: 0, crowd: [30, 38] },
 ] as const;
 /** Frames slower than SLOW ask for less; only ones quicker than QUICK, for PATIENCE counts in a row, ask for more again. */
 const SLOW = 1 / 42, QUICK = 1 / 55, WINDOW = 45, PATIENCE = 8, LAST = LEVELS.length - 1;
+/**
+ * Which frame of a count stands for the lot, once they're in order: one of the slower ones, not the middle one. A
+ * screen shows each picture on time or a whole beat late, so a computer that only just keeps up has a quick frame
+ * most of the time and still stutters.
+ */
+const JUDGE = Math.floor(WINDOW * 0.75);
 
 /**
  * Watches how long frames take and eases off on slower computers, a step at a time for as long as frames are
@@ -32,7 +42,7 @@ export class Pace {
     if (real > 0.25) return;
     this.times.push(real);
     if (this.times.length < WINDOW) return;
-    const now = this.times.sort((a, b) => a - b)[Math.floor(WINDOW / 2)], trying = this.trying;
+    const now = this.times.sort((a, b) => a - b)[JUDGE], trying = this.trying;
     this.times = [];
     this.trying = false;
     if (now < SLOW) {

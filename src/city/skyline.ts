@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { SIDES } from "./facing";
 import { DOME, GARDEN, HALL, HARBOUR, MARKET, MEADOW, PARK, PIER, PLAZA, QUARTER, SIGNAL, SKYPORT, SPIRE, STATION, QUAYS, STREET, WALKABLE } from "./layout";
 import { LOOP } from "./rail";
-import { Kit, canvasTexture, glow, seeded, toon } from "./toon";
+import { Kit, canvasTexture, glow, seeded, toon, weld } from "./toon";
 
 type Lamps = { value: number };
 /** Widths are parts of the tower's own width, heights are metres measured from its roof. */
@@ -35,14 +35,14 @@ function lidded(top: number, foot: number, h: number, sides: number) {
 }
 
 function tower(tiers: Tier[], width: number, grain: number) {
-  return mergeGeometries(tiers.map(({ w, from, to, taper = 1, sides = 4, x = 0, z = 0, deep = 1 }) => {
+  return weld(mergeGeometries(tiers.map(({ w, from, to, taper = 1, sides = 4, x = 0, z = 0, deep = 1 }) => {
     const four = sides === 4, r = four ? w / Math.SQRT2 : w / 2;
     const n = lidded(r * taper, r, from - to, sides).rotateY(four ? Math.PI / 4 : 0).scale(1, 1, deep).toNonIndexed();
     n.computeVertexNormals(); n.translate(x, (from + to) / 2, z);
     const uv = n.attributes.uv, p = n.attributes.position, nr = n.attributes.normal, around = Math.max(1, Math.round(((four ? 4 : Math.PI) * w * width) / grain));
     for (let i = 0; i < uv.count; i++) if (Math.abs(nr.getY(i)) > 0.9) uv.setXY(i, 0.01, 0.004); else uv.setXY(i, around * uv.getX(i), p.getY(i) / (grain * 2));
     return n;
-  }));
+  })));
 }
 
 /** Pale ribs and bands, and thousands of tiny windows. */

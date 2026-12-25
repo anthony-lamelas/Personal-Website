@@ -70,6 +70,16 @@ export class PixelView {
   });
   private quadScene = new THREE.Scene();
   private quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  /** What the camera took in the last time a picture was drawn. */
+  private taken: THREE.Frustum | null = null;
+  private lens2world = new THREE.Matrix4();
+  private ball = new THREE.Sphere();
+
+  /**
+   * Whether someone standing here could be in the picture, or near enough to its edge to throw a shadow into it.
+   * It goes by the picture before this one, so there's room to spare for however far the camera moves in a frame.
+   */
+  sees = (x: number, y: number, z: number) => !this.taken || this.taken.intersectsSphere(this.ball.set(this.ball.center.set(x, y + 1, z), 5.5));
 
   constructor(private renderer: THREE.WebGLRenderer, private box: HTMLElement, haze: Record<"near" | "far" | "glare" | "low" | "high", THREE.Color>, stars: { value: number }) {
     this.aim(HIGH.pitch);
@@ -260,6 +270,7 @@ export class PixelView {
     }
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
+    this.taken = (this.taken ?? new THREE.Frustum()).setFromProjectionMatrix(this.lens2world.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const u = this.quad.material.uniforms;
     u.sunny.value = THREE.MathUtils.clamp(this.sun.dot(this.right) * 1.3, -1, 1);
     u.camY.value = cam.position.y; u.turned.value = this.yaw; u.tilt.value = this.tilt ? Math.max(s, 0.001) : 0;

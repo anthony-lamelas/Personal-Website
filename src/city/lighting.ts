@@ -138,16 +138,15 @@ export class CityLights {
   private right = new THREE.Vector3();
   private up = new THREE.Vector3();
   private half = 27;
-  private static MAP = 2048;
+  private size = 2048;
 
   constructor(scene: THREE.Scene, hour: number | Lighting) {
     const s = this.sun.shadow;
     this.sun.castShadow = true;
-    s.mapSize.set(CityLights.MAP, CityLights.MAP);
+    s.mapSize.set(this.size, this.size);
     Object.assign(s.camera, { near: 1, far: 130 });
     this.reach(this.half);
     s.bias = -0.0006;
-    s.normalBias = 0.07;
     scene.add(this.sun, this.sun.target, this.ambient);
     if (typeof hour === "number") this.apply(hour);
     else { const one = step(0, hour); this.set(one, one, 0); }
@@ -194,11 +193,32 @@ export class CityLights {
     this.half = half;
     Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
     this.sun.shadow.camera.updateProjectionMatrix();
+    this.steady();
+  }
+
+  /** How finely shadows are drawn: the width of their picture, or 0 for none. A slower computer gets a smaller one. */
+  detail(size: number) {
+    // With none, the sun still counts as throwing them. Saying it doesn't would have every material in the city
+    // made again on the spot: a long pause, on just the computers this is meant to spare.
+    this.sun.shadow.intensity = size ? 1 : 0;
+    if (!size || size === this.size) return;
+    this.size = size;
+    const s = this.sun.shadow;
+    s.mapSize.set(size, size);
+    // The old picture is dropped, and a new one is made the next time shadows are drawn.
+    s.map?.dispose();
+    s.map = null;
+    this.steady();
+  }
+
+  /** Coarser shadows are held a little further off the surfaces they fall on, or those would shade themselves in stripes. */
+  private steady() {
+    this.sun.shadow.normalBias = Math.max(0.07, ((2 * this.half) / this.size) * 1.7);
   }
 
   /** Moves the shadow area with the camera in whole shadow pixels, so edges don't shimmer. */
   follow(p: THREE.Vector3) {
-    const step = (2 * this.half) / CityLights.MAP;
+    const step = (2 * this.half) / this.size;
     const a = Math.round(p.dot(this.right) / step) * step;
     const b = Math.round(p.dot(this.up) / step) * step;
     this.sun.target.position.set(0, 0, 0)

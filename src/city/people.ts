@@ -180,12 +180,15 @@ export class People {
     this.head.rotation.set(p.bow - p.tilt * 0.7, Math.sin(p.phase) * 0.06 * m + Math.sin(p.idle * 0.5) * 0.18 * (1 - m), 0);
   }
 
-  /** Poses and draws everyone within `reach` who isn't behind the camera. Past `close` they're drawn plainly. */
-  update(dt: number, eye: Vec, reach: number, close: number, ahead: Vec) {
+  /**
+   * Poses and draws everyone within `reach` that `seen` says could be in the picture. Past `close` they're drawn
+   * plainly. Most of the people near the visitor are off the edge of the screen, and each one is a lot to draw.
+   */
+  update(dt: number, eye: Vec, reach: number, close: number, ahead: Vec, seen: (x: number, y: number, z: number) => boolean) {
     for (const part of this.parts) part.n = 0;
     for (const p of this.all) {
       const dx = p.x - eye.x, dz = p.z - eye.z, d = dx * dx + dz * dz;
-      if (p.away || d > reach * reach || dx * ahead.x + dz * ahead.z < -34) continue;
+      if (p.away || d > reach * reach || dx * ahead.x + dz * ahead.z < -34 || !seen(p.x, p.y, p.z)) continue;
       const far = d > close * close;
       if (far) {
         p.idle += dt;

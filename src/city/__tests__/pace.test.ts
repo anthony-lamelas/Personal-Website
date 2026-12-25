@@ -38,5 +38,11 @@ describe("easing off on slower computers", () => {
     expect(run(p, 45 * 130, cost)).toBe(8);
     expect(p.level).toBe(LAST);
   });
+  it("eases off when one frame in three comes late, though the usual one is quick", () => {
+    const p = new Pace();
+    let i = 0;
+    run(p, 45 * 3, (l) => (!l && i++ % 3 === 0 ? 1 / 30 : 1 / 60));
+    expect(p.level).toBe(1);
+  });
   it("ignores time spent in the background", () => { const p = new Pace(); run(p, 200, () => 5); expect(p.level).toBe(0); });
 });

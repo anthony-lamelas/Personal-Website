@@ -69,7 +69,7 @@ function wing(s: number) {
     low.z += Math.sin(u * Math.PI);
     return top.lerp(low, v).add(new THREE.Vector3(0, Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 0.3, 0));
   });
-  parts.push(shape(pos, col), k.geometry());
+  parts.push(shape(pos, col), k.geometry(true));
   return mergeGeometries(parts)!;
 }
 
@@ -98,7 +98,7 @@ function trunk() {
       k.bar(foot, toe, 0.08, 0.05, SIDE, 5).bar(toe, [toe[0] + f * 0.03, toe[1] - 0.24, toe[2] - 0.12], 0.05, 0.005, HORN, 4);
     }
   }
-  return mergeGeometries([...parts, k.geometry()])!;
+  return mergeGeometries([...parts, k.geometry(true)])!;
 }
 
 /** Where the head joins on. */
@@ -125,8 +125,8 @@ function skull(pair: (g: THREE.BufferGeometry, bent: boolean) => THREE.Mesh[]) {
     ] as [number, ...P[]][]) up.push(loft(pts.map(([x, y, z]) => [s * x, y, z] as P), [r, r * 0.72, r * 0.38, 0.012], (t) => mix(BACK, HORN, Math.min(1, t * 2.2)), 7, 12).g);
   }
   jaw.position.set(0, -0.16, 0.15);
-  jaw.add(...pair(mergeGeometries([chin, j.geometry()])!, false));
-  head.add(...pair(mergeGeometries([...up, h.geometry()])!, false), new THREE.Mesh(eyes.geometry(), glow(ALWAYS, 0xffffff, { vertexColors: true })), jaw);
+  jaw.add(...pair(mergeGeometries([chin, j.geometry(true)])!, false));
+  head.add(...pair(mergeGeometries([...up, h.geometry(true)])!, false), new THREE.Mesh(eyes.geometry(), glow(ALWAYS, 0xffffff, { vertexColors: true })), jaw);
   head.scale.setScalar(1.15);
   return { head, jaw };
 }
